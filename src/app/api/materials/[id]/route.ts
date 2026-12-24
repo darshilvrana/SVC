@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
-import { deleteMaterialFile, readMaterialFile } from "@/lib/storage/materials";
+import {
+  createSignedMaterialUrl,
+  deleteMaterialFile,
+  isSupabaseObjectKey,
+  readMaterialFile,
+} from "@/lib/storage/materials";
 
 export async function GET(
   _request: Request,
@@ -45,6 +50,22 @@ export async function GET(
     }
   }
 
+  // Supabase private storage: issue short-lived signed URL after authorization
+  if (isSupabaseObjectKey(row.storage_key)) {
+    const signedUrl = await createSignedMaterialUrl(row.storage_key, row.file_name);
+    if (!signedUrl) {
+      return NextResponse.json({ error: "fileMissing" }, { status: 404 });
+    }
+    return NextResponse.redirect(signedUrl, {
+      status: 307,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
+  // Local fallback streaming
   const buffer = readMaterialFile(row.storage_key);
   if (!buffer) {
     return NextResponse.json({ error: "fileMissing" }, { status: 404 });
@@ -56,6 +77,7 @@ export async function GET(
     headers: {
       "Content-Type": row.mime_type,
       "Content-Disposition": `attachment; filename="${safeName}"`,
+      "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });
@@ -121,7 +143,7 @@ export async function DELETE(
   });
 
   if (storageKey) {
-    deleteMaterialFile(storageKey);
+    await deleteMaterialFile(storageKey).catch(() => {});
   }
 
   return NextResponse.json({ ok: true });

@@ -6,7 +6,9 @@ import { writeAuditLog } from "@/lib/db/audit";
 import {
   ALLOWED_MATERIAL_MIME_TYPES,
   MAX_MATERIAL_BYTES,
+  deleteMaterialFile,
   saveMaterialFile,
+  verifyFileSignature,
 } from "@/lib/storage/materials";
 
 export async function GET(request: Request) {
@@ -86,30 +88,45 @@ export async function POST(request: Request) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const storageKey = saveMaterialFile(file.name, buffer);
+  if (!verifyFileSignature(buffer, file.type)) {
+    return NextResponse.json({ error: "invalidFileContent" }, { status: 400 });
+  }
+
+  let storageKey: string;
+  try {
+    storageKey = await saveMaterialFile(file.name, buffer, file.type);
+  } catch {
+    return NextResponse.json({ error: "storageUploadFailed" }, { status: 502 });
+  }
+
   const id = crypto.randomUUID();
+  try {
+    await runInTransaction(async (tx) => {
+      await tx`
+        INSERT INTO study_materials (
+          id, title_en, title_gu, title_hi, description_en,
+          category_id, course_id, subject_id, batch_id,
+          file_name, storage_key, mime_type, file_size, is_published, uploaded_by
+        ) VALUES (
+          ${id}, ${titleEn}, ${titleGu || titleEn}, ${titleHi || titleEn}, ${descriptionEn},
+          ${categoryId}, ${courseId}, ${subjectId}, ${batchId},
+          ${file.name}, ${storageKey}, ${file.type}, ${file.size}, ${isPublished}, ${auth.user.id}
+        )
+      `;
 
-  await runInTransaction(async (tx) => {
-    await tx`
-      INSERT INTO study_materials (
-        id, title_en, title_gu, title_hi, description_en,
-        category_id, course_id, subject_id, batch_id,
-        file_name, storage_key, mime_type, file_size, is_published, uploaded_by
-      ) VALUES (
-        ${id}, ${titleEn}, ${titleGu || titleEn}, ${titleHi || titleEn}, ${descriptionEn},
-        ${categoryId}, ${courseId}, ${subjectId}, ${batchId},
-        ${file.name}, ${storageKey}, ${file.type}, ${file.size}, ${isPublished}, ${auth.user.id}
-      )
-    `;
-
-    await writeAuditLog(tx, {
-      actorUserId: auth.user.id,
-      action: "MATERIAL_UPLOADED",
-      entityType: "STUDY_MATERIAL",
-      entityId: id,
-      newValue: { titleEn, fileName: file.name, fileSize: file.size, courseId, subjectId },
+      await writeAuditLog(tx, {
+        actorUserId: auth.user.id,
+        action: "MATERIAL_UPLOADED",
+        entityType: "STUDY_MATERIAL",
+        entityId: id,
+        newValue: { titleEn, fileName: file.name, fileSize: file.size, courseId, subjectId },
+      });
     });
-  });
+  } catch {
+    // Prevent orphaned cloud/local object if database insert fails
+    await deleteMaterialFile(storageKey).catch(() => {});
+    return NextResponse.json({ error: "createFailed" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true, id }, { status: 201 });
 }

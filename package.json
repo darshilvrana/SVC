@@ -12,6 +12,7 @@
     "setup:admin": "node scripts/setup-admin.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "animejs": "^3.2.2",
     "clsx": "^2.1.1",
     "lucide-react": "^0.544.0",
