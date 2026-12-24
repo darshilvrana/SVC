@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Official SVC Design System — Royal Indigo & Gold */
+  --color-svc-primary: #0B1B5B;
+  --color-svc-primary-dark: #07123E;
+  --color-svc-primary-light: #162E88;
+  --color-svc-surface: #F8FAFC;
+  --color-svc-gold: #F4B400;
+  --color-svc-gold-dark: #D99B00;
+  --color-svc-gold-light: #FDE68A;
+  --color-svc-secondary: #8B5CF6;
+  --color-svc-secondary-dark: #7C3AED;
+  --color-svc-secondary-light: #EDE9FE;
+  --color-svc-text: #0F172A;
+  --color-svc-muted: #64748B;
+  --color-svc-border: #E2E8F0;
+  --color-svc-highlight: #E0E7FF;
+
+  /* Semantic Status Colors */
+  --color-svc-success: #059669;
+  --color-svc-success-bg: #ECFDF5;
+  --color-svc-warning: #D97706;
+  --color-svc-warning-bg: #FFFBEB;
+  --color-svc-danger: #DC2626;
+  --color-svc-danger-bg: #FEF2F2;
+  --color-svc-info: #2563EB;
+  --color-svc-info-bg: #EFF6FF;
+
+  /* Font Stacks */
+  --font-sans: var(--font-jakarta), var(--font-gujarati), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-gujarati: var(--font-gujarati), ui-sans-serif, system-ui, sans-serif;
+  --font-devanagari: var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --svc-shadow-sm: 0 1px 2px rgba(11, 27, 91, 0.05);
+  --svc-shadow-md: 0 4px 14px -2px rgba(11, 27, 91, 0.08), 0 2px 6px -1px rgba(11, 27, 91, 0.04);
+  --svc-shadow-lg: 0 12px 32px -6px rgba(11, 27, 91, 0.14), 0 4px 12px -2px rgba(11, 27, 91, 0.06);
+  --svc-shadow-gold: 0 6px 20px -4px rgba(244, 180, 0, 0.35);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Safe area insets for mobile notch / gesture bar */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Premium Indigo & Gold Utility Gradients */
+.bg-svc-gradient {
+  background: linear-gradient(135deg, #0B1B5B 0%, #132A7A 60%, #1D3B94 100%);
+}
+
+.bg-svc-gradient-deep {
+  background: linear-gradient(160deg, #07123E 0%, #0B1B5B 55%, #162E88 100%);
+}
+
+.bg-svc-gold-gradient {
+  background: linear-gradient(135deg, #FDE047 0%, #F4B400 55%, #D99B00 100%);
+}
+
+.border-svc-gold-subtle {
+  border-color: rgba(244, 180, 0, 0.32);
+}
+
+.svc-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 1rem;
+  box-shadow: var(--svc-shadow-sm);
+  transition: box-shadow 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+}
+
+.svc-card-hover:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--svc-shadow-md);
+  transform: translateY(-2px);
+}
+
+.svc-glass-indigo {
+  background: rgba(11, 27, 91, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Subtle dot grid backdrop for auth & hero areas */
+.svc-dot-pattern {
+  background-image: radial-gradient(rgba(244, 180, 0, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Animista-inspired lightweight CSS animations */
+@keyframes svcFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes svcFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes svcScaleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes svcFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes svcShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes svcPulseSoft {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+.animate-svc-enter {
+  animation: svcFadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-svc-fade {
+  animation: svcFadeIn 0.28s ease-out both;
+}
+
+.animate-svc-scale {
+  animation: svcScaleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-svc-float {
+  animation: svcFloatSlow 6s ease-in-out infinite;
+}
+
+.animate-svc-pulse-soft {
+  animation: svcPulseSoft 4s ease-in-out infinite;
+}
+
+.svc-skeleton {
+  background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
+  background-size: 200% 100%;
+  animation: svcShimmer 1.5s infinite linear;
+}
+
+/* Touch-friendly focus ring */
+.svc-focus:focus-visible {
+  outline: 2px solid #F4B400;
+  outline-offset: 2px;
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(11, 27, 91, 0.18);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(11, 27, 91, 0.32);
+}
+
+/* Respect user motion preferences strictly */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Devanagari and Gujarati vertical line-height breathing room */
+html[lang="gu"] body,
+html[lang="hi"] body {
+  line-height: 1.6;
+}

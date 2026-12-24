@@ -1,0 +1,190 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  username: z.string().trim().min(2, "usernameRequired").max(64, "usernameInvalid"),
+  password: z.string().min(1, "passwordRequired").max(128, "passwordInvalid"),
+  rememberMe: z.boolean().optional().default(false),
+});
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "currentPasswordRequired").max(128),
+    newPassword: z.string().min(8, "newPasswordTooShort").max(128),
+    confirmPassword: z.string().min(1, "confirmPasswordRequired").max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "passwordsDoNotMatch",
+    path: ["confirmPassword"],
+  });
+
+export const localeSchema = z.enum(["en", "gu", "hi"]);
+
+/* ---------- Students ---------- */
+export const createStudentSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  username: z.string().trim().min(3).max(64).optional().or(z.literal("")),
+  studentCode: z.string().trim().min(3).max(40).optional().or(z.literal("")),
+  password: z.string().min(8).max(128).optional().or(z.literal("")),
+  phone: z.string().trim().max(24).optional().or(z.literal("")),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  address: z.string().trim().max(300).optional().or(z.literal("")),
+  guardianName: z.string().trim().max(120).optional().or(z.literal("")),
+  guardianPhone: z.string().trim().max(24).optional().or(z.literal("")),
+  categoryId: z.string().trim().optional().or(z.literal("")),
+  courseId: z.string().trim().optional().or(z.literal("")),
+  batchId: z.string().trim().optional().or(z.literal("")),
+  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
+  joinedAt: z.string().trim().optional().or(z.literal("")),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+  totalFees: z.coerce.number().int().min(0).max(10_000_000).optional(),
+});
+
+export const updateStudentSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(24).optional().or(z.literal("")),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  address: z.string().trim().max(300).optional().or(z.literal("")),
+  guardianName: z.string().trim().max(120).optional().or(z.literal("")),
+  guardianPhone: z.string().trim().max(24).optional().or(z.literal("")),
+  categoryId: z.string().trim().nullable().optional(),
+  courseId: z.string().trim().nullable().optional(),
+  batchId: z.string().trim().nullable().optional(),
+  academicYear: z.string().trim().min(4).max(20).optional(),
+  joinedAt: z.string().trim().optional(),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+  status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]).optional(),
+});
+
+export const resetPasswordSchema = z.object({
+  newPassword: z.string().min(8).max(128).optional().or(z.literal("")),
+});
+
+/* ---------- Fees ---------- */
+export const setTotalFeesSchema = z.object({
+  studentUserId: z.string().trim().min(1),
+  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
+  totalFees: z.coerce.number().int().min(0).max(10_000_000),
+  reason: z.string().trim().max(240).optional().or(z.literal("")),
+});
+
+export const createPaymentSchema = z.object({
+  studentUserId: z.string().trim().min(1),
+  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
+  amount: z.coerce.number().int().min(1).max(10_000_000),
+  description: z.string().trim().min(2).max(240),
+  paymentMethod: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]).default("CASH"),
+  referenceNo: z.string().trim().max(80).optional().or(z.literal("")),
+  status: z.enum(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED", "VOIDED"]).default("CONFIRMED"),
+  paidAt: z.string().trim().optional().or(z.literal("")),
+});
+
+export const updatePaymentSchema = z.object({
+  amount: z.coerce.number().int().min(1).max(10_000_000).optional(),
+  description: z.string().trim().min(2).max(240).optional(),
+  paymentMethod: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]).optional(),
+  referenceNo: z.string().trim().max(80).optional().or(z.literal("")),
+  status: z.enum(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED", "VOIDED"]).optional(),
+  paidAt: z.string().trim().optional(),
+  editReason: z.string().trim().min(2).max(240),
+});
+
+/* ---------- Academic Catalog ---------- */
+export const createCourseSchema = z.object({
+  categoryId: z.string().trim().min(1),
+  code: z.string().trim().min(2).max(32),
+  nameEn: z.string().trim().min(2).max(120),
+  nameGu: z.string().trim().max(120).optional().or(z.literal("")),
+  nameHi: z.string().trim().max(120).optional().or(z.literal("")),
+  descriptionEn: z.string().trim().max(300).optional().or(z.literal("")),
+  levelLabel: z.string().trim().max(60).optional().or(z.literal("")),
+});
+
+export const updateCourseSchema = createCourseSchema.partial().extend({
+  isActive: z.boolean().optional(),
+});
+
+export const createSubjectSchema = z.object({
+  courseId: z.string().trim().min(1),
+  code: z.string().trim().min(2).max(24),
+  nameEn: z.string().trim().min(2).max(120),
+  nameGu: z.string().trim().max(120).optional().or(z.literal("")),
+  nameHi: z.string().trim().max(120).optional().or(z.literal("")),
+});
+
+export const createBatchSchema = z.object({
+  courseId: z.string().trim().min(1),
+  name: z.string().trim().min(2).max(80),
+  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
+});
+
+/* ---------- Timetable ---------- */
+export const timetableEntrySchema = z
+  .object({
+    courseId: z.string().trim().min(1),
+    batchId: z.string().trim().optional().or(z.literal("")),
+    subjectId: z.string().trim().min(1),
+    weekday: z.coerce.number().int().min(1).max(6),
+    startTime: z.string().regex(/^\d{2}:\d{2}$/),
+    endTime: z.string().regex(/^\d{2}:\d{2}$/),
+    teacherName: z.string().trim().max(100).optional().or(z.literal("")),
+    room: z.string().trim().max(60).optional().or(z.literal("")),
+    isPublished: z.boolean().optional().default(true),
+  })
+  .refine((d) => d.endTime > d.startTime, {
+    message: "endTimeAfterStart",
+    path: ["endTime"],
+  });
+
+/* ---------- Schedules ---------- */
+export const scheduleSchema = z.object({
+  titleEn: z.string().trim().min(2).max(160),
+  titleGu: z.string().trim().max(160).optional().or(z.literal("")),
+  titleHi: z.string().trim().max(160).optional().or(z.literal("")),
+  eventType: z
+    .enum(["EXAM", "TEST", "HOLIDAY", "SPECIAL_CLASS", "REVISION", "EVENT"])
+    .default("EVENT"),
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/).optional().or(z.literal("")),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/).optional().or(z.literal("")),
+  descriptionEn: z.string().trim().max(500).optional().or(z.literal("")),
+  targetScope: z.enum(["ALL", "CATEGORY", "COURSE", "BATCH"]).default("ALL"),
+  targetId: z.string().trim().optional().or(z.literal("")),
+  isPublished: z.boolean().optional().default(true),
+  isPublic: z.boolean().optional().default(false),
+});
+
+/* ---------- Announcements ---------- */
+export const announcementSchema = z.object({
+  titleEn: z.string().trim().min(2).max(160),
+  titleGu: z.string().trim().max(160).optional().or(z.literal("")),
+  titleHi: z.string().trim().max(160).optional().or(z.literal("")),
+  bodyEn: z.string().trim().min(2).max(2000),
+  bodyGu: z.string().trim().max(2000).optional().or(z.literal("")),
+  bodyHi: z.string().trim().max(2000).optional().or(z.literal("")),
+  targetScope: z.enum(["ALL", "CATEGORY", "COURSE", "BATCH"]).default("ALL"),
+  targetId: z.string().trim().optional().or(z.literal("")),
+  isImportant: z.boolean().optional().default(false),
+  isPublished: z.boolean().optional().default(true),
+  isPublic: z.boolean().optional().default(false),
+  expiresAt: z.string().trim().optional().or(z.literal("")),
+});
+
+/* ---------- Attendance ---------- */
+export const attendanceBatchSchema = z.object({
+  attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  sessionLabel: z.string().trim().min(1).max(40).default("DEFAULT"),
+  courseId: z.string().trim().optional().or(z.literal("")),
+  batchId: z.string().trim().optional().or(z.literal("")),
+  records: z
+    .array(
+      z.object({
+        studentUserId: z.string().trim().min(1),
+        status: z.enum(["PRESENT", "ABSENT"]),
+        note: z.string().trim().max(200).optional().or(z.literal("")),
+      })
+    )
+    .min(1),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

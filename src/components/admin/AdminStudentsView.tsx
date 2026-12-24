@@ -1,0 +1,545 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import type { EducationCategoryItem, FeeSummary } from "@/lib/types";
+import { useI18n } from "@/components/providers/I18nProvider";
+import { useToast } from "@/components/ui/ToastProvider";
+import { formatCurrencyINR } from "@/lib/utils";
+import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
+import { Modal } from "@/components/ui/Modal";
+
+interface StudentListItem {
+  id: string;
+  username: string;
+  fullName: string;
+  status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+  studentCode: string;
+  categoryName: string | null;
+  courseName: string | null;
+  batchName: string | null;
+  academicYear: string;
+  feeSummary: FeeSummary;
+}
+
+interface BatchOption {
+  id: string;
+  course_id: string;
+  name: string;
+  academic_year: string;
+}
+
+export function AdminStudentsView({
+  categories = [],
+  batches = [],
+}: {
+  categories?: EducationCategoryItem[];
+  batches?: BatchOption[];
+}) {
+  const { t, locale } = useI18n();
+  const { notify } = useToast();
+
+  const [items, setItems] = useState<StudentListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const [q, setQ] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [createdCreds, setCreatedCreds] = useState<{
+    studentCode: string;
+    username: string;
+    temporaryPassword: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const [form, setForm] = useState({
+    fullName: "",
+    username: "",
+    password: "",
+    phone: "",
+    email: "",
+    guardianName: "",
+    guardianPhone: "",
+    address: "",
+    categoryId: "",
+    courseId: "",
+    batchId: "",
+    academicYear: "2026-27",
+    totalFees: "",
+  });
+
+  const allCourses = categories.flatMap((c) => c.courses.map((co) => ({ ...co, categoryId: c.id })));
+  const filteredFormCourses = form.categoryId
+    ? allCourses.filter((c) => c.categoryId === form.categoryId)
+    : allCourses;
+  const filteredFormBatches = form.courseId
+    ? batches.filter((b) => b.course_id === form.courseId)
+    : batches;
+
+  const loadStudents = useCallback(async () => {
+    setLoading(true);
+    try {
+      const sp = new URLSearchParams();
+      if (q.trim()) sp.set("q", q.trim());
+      if (categoryId) sp.set("categoryId", categoryId);
+      if (courseId) sp.set("courseId", courseId);
+      if (statusFilter) sp.set("status", statusFilter);
+      sp.set("page", String(page));
+      sp.set("pageSize", "15");
+      const res = await fetch(`/api/admin/students?${sp.toString()}`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setItems(data.items ?? []);
+      setTotal(data.total ?? 0);
+      setTotalPages(data.totalPages ?? 1);
+    } catch {
+      notify(t.p2.actionFailed, "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [q, categoryId, courseId, statusFilter, page, notify, t.p2.actionFailed]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      void loadStudents();
+    }, 180);
+    return () => window.clearTimeout(id);
+  }, [loadStudents]);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ...form,
+        totalFees: form.totalFees === "" ? undefined : Number(form.totalFees),
+      };
+      const res = await fetch("/api/admin/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        notify(t.p2.actionFailed, "error");
+        return;
+      }
+      setCreateOpen(false);
+      setCreatedCreds(data.credentials);
+      setForm({
+        fullName: "",
+        username: "",
+        password: "",
+        phone: "",
+        email: "",
+        guardianName: "",
+        guardianPhone: "",
+        address: "",
+        categoryId: "",
+        courseId: "",
+        batchId: "",
+        academicYear: "2026-27",
+        totalFees: "",
+      });
+      notify(t.p2.createdSuccess, "success");
+      void loadStudents();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function copyCreds() {
+    if (!createdCreds) return;
+    const text = `Student ID: ${createdCreds.studentCode}\nUsername: ${createdCreds.username}\nPassword: ${createdCreds.temporaryPassword}`;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
+
+  const feeBadge = (status: FeeSummary["status"]) => {
+    if (status === "PAID") return <Badge variant="success">{t.student.feeStatusPaid}</Badge>;
+    if (status === "OVERPAID") return <Badge variant="purple">{t.p2.fees.overpaid}</Badge>;
+    if (status === "PARTIAL") return <Badge variant="warning">{t.student.feeStatusPartial}</Badge>;
+    if (status === "UNPAID") return <Badge variant="danger">{t.student.feeStatusUnpaid}</Badge>;
+    return <Badge variant="neutral">{t.student.feeStatusNotSet}</Badge>;
+  };
+
+  const statusBadge = (st: StudentListItem["status"]) => {
+    if (st === "ACTIVE") return <Badge variant="success">{t.common.active}</Badge>;
+    if (st === "ARCHIVED") return <Badge variant="neutral">{t.common.archived}</Badge>;
+    return <Badge variant="danger">{t.common.inactive}</Badge>;
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title={t.admin.studentsTitle}
+        subtitle={t.admin.studentsSubtitle}
+        action={
+          <Button variant="gold" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>{t.p2.students.addStudent}</span>
+          </Button>
+        }
+      />
+
+      <Card className="p-0 overflow-hidden">
+        {/* Toolbar */}
+        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] p-4 lg:flex-row lg:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+            <Input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t.admin.studentSearchPlaceholder}
+              className="pl-9"
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select
+              value={categoryId}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setCourseId("");
+                setPage(1);
+              }}
+              className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
+            >
+              <option value="">{t.common.category}: {t.common.all}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+              ))}
+            </select>
+            <select
+              value={courseId}
+              onChange={(e) => {
+                setCourseId(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
+            >
+              <option value="">{t.common.course}: {t.common.all}</option>
+              {allCourses
+                .filter((c) => !categoryId || c.categoryId === categoryId)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+                ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
+            >
+              <option value="">{t.common.status}: {t.common.all}</option>
+              <option value="ACTIVE">{t.common.active}</option>
+              <option value="INACTIVE">{t.common.inactive}</option>
+              <option value="ARCHIVED">{t.common.archived}</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
+              <tr>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.studentId}</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.studentName}</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.course}</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.batch}</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.accountStatus}</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.feeStatus}</th>
+                <th className="px-4 py-3 font-semibold whitespace-nowrap text-right">{t.admin.table.actions}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {!loading &&
+                items.map((st) => (
+                  <tr key={st.id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="px-4 py-3 font-bold text-[#0B1B5B] whitespace-nowrap">
+                      {st.studentCode}
+                    </td>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-[#0F172A]">{st.fullName}</p>
+                      <p className="text-[11px] text-[#64748B]">{st.username}</p>
+                    </td>
+                    <td className="px-4 py-3 text-[#334155] whitespace-nowrap">
+                      {st.courseName || t.common.notAssigned}
+                    </td>
+                    <td className="px-4 py-3 text-[#475569] whitespace-nowrap">
+                      {st.batchName || "—"}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">{statusBadge(st.status)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <div className="flex flex-col gap-0.5">
+                        {feeBadge(st.feeSummary.status)}
+                        {st.feeSummary.totalFees > 0 && (
+                          <span className="text-[10px] text-[#64748B]">
+                            {formatCurrencyINR(st.feeSummary.paidFees, locale)} / {formatCurrencyINR(st.feeSummary.totalFees, locale)}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <Link
+                        href={`/admin/students/${st.id}`}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0B1B5B] hover:bg-[#E0E7FF]/50 svc-focus"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>{t.p2.students.viewProfile}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+
+        {loading && (
+          <div className="p-8 text-center text-xs font-medium text-[#64748B]">
+            {t.brand.loading}
+          </div>
+        )}
+
+        {!loading && items.length === 0 && (
+          <div className="p-6">
+            <EmptyState
+              icon={<Users className="h-5 w-5" />}
+              title={t.admin.emptyStudentsTitle}
+              description={t.p2.noRecords}
+              action={
+                <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  <span>{t.p2.students.addStudent}</span>
+                </Button>
+              }
+            />
+          </div>
+        )}
+
+        {total > 0 && (
+          <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-3 text-xs text-[#64748B]">
+            <span>
+              {t.p2.page} {page} {t.p2.of} {totalPages} ({total})
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span>{t.p2.previous}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <span>{t.p2.next}</span>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* Create Student Modal */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title={t.p2.students.addStudent}
+        subtitle={t.p2.students.autoGenerate}
+        size="lg"
+      >
+        <form onSubmit={handleCreate} className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.student.fullName} *
+            </label>
+            <Input
+              required
+              value={form.fullName}
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.p2.students.username}
+            </label>
+            <Input
+              placeholder={t.p2.students.autoGenerate}
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.p2.students.tempPassword}
+            </label>
+            <Input
+              placeholder={t.p2.students.autoGenerate}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.common.category}
+            </label>
+            <select
+              value={form.categoryId}
+              onChange={(e) => setForm({ ...form, categoryId: e.target.value, courseId: "", batchId: "" })}
+              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
+            >
+              <option value="">{t.p2.selectOption}</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.common.course}
+            </label>
+            <select
+              value={form.courseId}
+              onChange={(e) => setForm({ ...form, courseId: e.target.value, batchId: "" })}
+              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
+            >
+              <option value="">{t.p2.selectOption}</option>
+              {filteredFormCourses.map((c) => (
+                <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.common.batch}
+            </label>
+            <select
+              value={form.batchId}
+              onChange={(e) => setForm({ ...form, batchId: e.target.value })}
+              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
+            >
+              <option value="">{t.p2.none}</option>
+              {filteredFormBatches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name} ({b.academic_year})</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.p2.students.initialFees}
+            </label>
+            <Input
+              type="number"
+              min={0}
+              value={form.totalFees}
+              onChange={(e) => setForm({ ...form, totalFees: e.target.value })}
+              placeholder="0"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.student.phone}
+            </label>
+            <Input
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.student.email}
+            </label>
+            <Input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.p2.students.guardianName}
+            </label>
+            <Input
+              value={form.guardianName}
+              onChange={(e) => setForm({ ...form, guardianName: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+              {t.p2.students.guardianPhone}
+            </label>
+            <Input
+              value={form.guardianPhone}
+              onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
+            />
+          </div>
+          <div className="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+              {t.p2.cancel}
+            </Button>
+            <Button type="submit" variant="gold" loading={saving}>
+              {t.p2.create}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* One-time Credentials Reveal Modal */}
+      <Modal
+        open={Boolean(createdCreds)}
+        onClose={() => setCreatedCreds(null)}
+        title={t.p2.students.credentialsTitle}
+        subtitle={t.p2.students.credentialsWarning}
+        size="sm"
+      >
+        {createdCreds && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 space-y-2 text-sm">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#92400E]">{t.student.studentId}:</span>
+                <span className="font-mono font-bold text-[#0B1B5B]">{createdCreds.studentCode}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#92400E]">{t.p2.students.username}:</span>
+                <span className="font-mono font-bold text-[#0B1B5B]">{createdCreds.username}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#92400E]">{t.p2.students.tempPassword}:</span>
+                <span className="font-mono font-bold text-[#0B1B5B]">{createdCreds.temporaryPassword}</span>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="primary" onClick={copyCreds}>
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <span>{copied ? t.common.success : "Copy"}</span>
+              </Button>
+              <Button variant="outline" onClick={() => setCreatedCreds(null)}>
+                {t.common.close}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

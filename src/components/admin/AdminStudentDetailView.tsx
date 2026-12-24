@@ -1,0 +1,669 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, KeyRound, ShieldAlert, Wallet, Plus, Copy, Check } from "lucide-react";
+import type { EducationCategoryItem, FeePaymentItem, FeeSummary } from "@/lib/types";
+import { useI18n } from "@/components/providers/I18nProvider";
+import { useToast } from "@/components/ui/ToastProvider";
+import { formatCurrencyINR, formatDate, getInitials } from "@/lib/utils";
+import { Badge, Button, Card, Input, ProgressBar } from "@/components/ui/primitives";
+import { Modal } from "@/components/ui/Modal";
+import { cn } from "@/lib/utils";
+
+interface StudentDetailPayload {
+  student: {
+    id: string;
+    username: string;
+    fullName: string;
+    status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+    phone: string | null;
+    email: string | null;
+    lastLoginAt: string | null;
+    studentCode: string;
+    categoryId: string | null;
+    courseId: string | null;
+    batchId: string | null;
+    academicYear: string;
+    joinedAt: string;
+    address: string | null;
+    guardianName: string | null;
+    guardianPhone: string | null;
+    notes: string | null;
+    categoryName: string | null;
+    courseName: string | null;
+    batchName: string | null;
+  };
+  fees: {
+    summary: FeeSummary;
+    academicYear: string;
+    payments: FeePaymentItem[];
+  };
+  attendance: {
+    present: number;
+    absent: number;
+    total: number;
+    percentage: number;
+  };
+  attendanceHistory: {
+    id: string;
+    attendance_date: string;
+    session_label: string;
+    status: "PRESENT" | "ABSENT";
+    note: string | null;
+  }[];
+}
+
+export function AdminStudentDetailView({
+  studentId,
+  categories,
+  batches,
+}: {
+  studentId: string;
+  categories: EducationCategoryItem[];
+  batches: { id: string; course_id: string; name: string; academic_year: string }[];
+}) {
+  const { t, locale } = useI18n();
+  const { notify } = useToast();
+
+  const [data, setData] = useState<StudentDetailPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<"overview" | "fees" | "attendance" | "account">("overview");
+  const [saving, setSaving] = useState(false);
+
+  const [editForm, setEditForm] = useState({
+    fullName: "",
+    phone: "",
+    email: "",
+    guardianName: "",
+    guardianPhone: "",
+    address: "",
+    categoryId: "",
+    courseId: "",
+    batchId: "",
+    notes: "",
+  });
+
+  const [totalFeesModal, setTotalFeesModal] = useState(false);
+  const [totalFeesVal, setTotalFeesVal] = useState("0");
+  const [feeReason, setFeeReason] = useState("");
+
+  const [paymentModal, setPaymentModal] = useState(false);
+  const [payForm, setPayForm] = useState({
+    amount: "",
+    description: "",
+    paymentMethod: "CASH" as const,
+    referenceNo: "",
+    status: "CONFIRMED" as const,
+  });
+
+  const [resetResult, setResetResult] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/students/${studentId}`);
+      if (!res.ok) throw new Error();
+      const json = (await res.json()) as StudentDetailPayload;
+      setData(json);
+      setEditForm({
+        fullName: json.student.fullName,
+        phone: json.student.phone ?? "",
+        email: json.student.email ?? "",
+        guardianName: json.student.guardianName ?? "",
+        guardianPhone: json.student.guardianPhone ?? "",
+        address: json.student.address ?? "",
+        categoryId: json.student.categoryId ?? "",
+        courseId: json.student.courseId ?? "",
+        batchId: json.student.batchId ?? "",
+        notes: json.student.notes ?? "",
+      });
+      setTotalFeesVal(String(json.fees.summary.totalFees));
+    } catch {
+      notify(t.p2.actionFailed, "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [studentId, notify, t.p2.actionFailed]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function saveOverview(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/students/${studentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...editForm,
+          categoryId: editForm.categoryId || null,
+          courseId: editForm.courseId || null,
+          batchId: editForm.batchId || null,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      notify(t.p2.updatedSuccess, "success");
+      void load();
+    } catch {
+      notify(t.p2.actionFailed, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function updateStatus(status: "ACTIVE" | "INACTIVE" | "ARCHIVED") {
+    const res = await fetch(`/api/admin/students/${studentId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      notify(t.p2.updatedSuccess, "success");
+      void load();
+    } else {
+      notify(t.p2.actionFailed, "error");
+    }
+  }
+
+  async function handleSetTotalFees(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data) return;
+    const res = await fetch("/api/admin/fees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentUserId: studentId,
+        academicYear: data.student.academicYear,
+        totalFees: Number(totalFeesVal),
+        reason: feeReason,
+      }),
+    });
+    if (res.ok) {
+      setTotalFeesModal(false);
+      setFeeReason("");
+      notify(t.p2.updatedSuccess, "success");
+      void load();
+    } else {
+      notify(t.p2.actionFailed, "error");
+    }
+  }
+
+  async function handleRecordPayment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data) return;
+    const res = await fetch("/api/admin/fees/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        studentUserId: studentId,
+        academicYear: data.student.academicYear,
+        amount: Number(payForm.amount),
+        description: payForm.description,
+        paymentMethod: payForm.paymentMethod,
+        referenceNo: payForm.referenceNo,
+        status: payForm.status,
+      }),
+    });
+    if (res.ok) {
+      setPaymentModal(false);
+      setPayForm({ amount: "", description: "", paymentMethod: "CASH", referenceNo: "", status: "CONFIRMED" });
+      notify(t.p2.createdSuccess, "success");
+      void load();
+    } else {
+      notify(t.p2.actionFailed, "error");
+    }
+  }
+
+  async function handleResetPassword() {
+    if (!window.confirm(t.p2.students.resetConfirm)) return;
+    const res = await fetch(`/api/admin/students/${studentId}/reset-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.temporaryPassword) {
+      setResetResult(json.temporaryPassword);
+      notify(t.p2.updatedSuccess, "success");
+    } else {
+      notify(t.p2.actionFailed, "error");
+    }
+  }
+
+  if (loading || !data) {
+    return <Card className="p-8 text-center text-sm text-[#64748B]">{t.brand.loading}</Card>;
+  }
+
+  const { student, fees, attendance, attendanceHistory } = data;
+  const allCourses = categories.flatMap((c) => c.courses.map((co) => ({ ...co, categoryId: c.id })));
+  const formCourses = editForm.categoryId
+    ? allCourses.filter((c) => c.categoryId === editForm.categoryId)
+    : allCourses;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/admin/students"
+          className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#0B1B5B] hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{t.common.back}</span>
+        </Link>
+        <Badge
+          variant={
+            student.status === "ACTIVE"
+              ? "success"
+              : student.status === "ARCHIVED"
+              ? "neutral"
+              : "danger"
+          }
+        >
+          {student.status}
+        </Badge>
+      </div>
+
+      {/* Header Card */}
+      <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-svc-gradient text-white border-none">
+        <div className="flex items-center gap-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F4B400]/70 bg-white/15 text-lg font-extrabold text-[#FDE68A]">
+            {getInitials(student.fullName)}
+          </div>
+          <div>
+            <h1 className="text-xl font-bold">{student.fullName}</h1>
+            <p className="text-xs text-[#E0E7FF]">
+              {student.studentCode} • {student.courseName || t.common.notAssigned}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <span className="block text-[10px] text-[#FDE68A]">{t.student.remainingFees}</span>
+            <span className="font-bold">{formatCurrencyINR(fees.summary.remainingFees, locale)}</span>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <span className="block text-[10px] text-[#FDE68A]">{t.student.attendancePercent}</span>
+            <span className="font-bold">{attendance.percentage}%</span>
+          </div>
+        </div>
+      </Card>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {(["overview", "fees", "attendance", "account"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setTab(k)}
+            className={cn(
+              "min-h-[40px] rounded-full border px-4 text-xs font-semibold transition-all cursor-pointer svc-focus",
+              tab === k
+                ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
+                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0B1B5B]/40"
+            )}
+          >
+            {t.p2.students.tabs[k]}
+          </button>
+        ))}
+      </div>
+
+      {/* Overview Tab */}
+      {tab === "overview" && (
+        <Card>
+          <form onSubmit={saveOverview} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.student.fullName}</label>
+              <Input
+                value={editForm.fullName}
+                onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.student.phone}</label>
+              <Input
+                value={editForm.phone}
+                onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.student.email}</label>
+              <Input
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.common.category}</label>
+              <select
+                value={editForm.categoryId}
+                onChange={(e) => setEditForm({ ...editForm, categoryId: e.target.value, courseId: "", batchId: "" })}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+              >
+                <option value="">{t.p2.selectOption}</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.common.course}</label>
+              <select
+                value={editForm.courseId}
+                onChange={(e) => setEditForm({ ...editForm, courseId: e.target.value })}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+              >
+                <option value="">{t.p2.selectOption}</option>
+                {formCourses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.common.batch}</label>
+              <select
+                value={editForm.batchId}
+                onChange={(e) => setEditForm({ ...editForm, batchId: e.target.value })}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
+              >
+                <option value="">{t.p2.none}</option>
+                {batches
+                  .filter((b) => !editForm.courseId || b.course_id === editForm.courseId)
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>{b.name} ({b.academic_year})</option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.p2.students.guardianName}</label>
+              <Input
+                value={editForm.guardianName}
+                onChange={(e) => setEditForm({ ...editForm, guardianName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.p2.students.guardianPhone}</label>
+              <Input
+                value={editForm.guardianPhone}
+                onChange={(e) => setEditForm({ ...editForm, guardianPhone: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold">{t.p2.students.address}</label>
+              <Input
+                value={editForm.address}
+                onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2 flex justify-end">
+              <Button type="submit" variant="primary" loading={saving}>
+                {t.p2.save}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      {/* Fees Tab */}
+      {tab === "fees" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setTotalFeesModal(true)}>
+              <Wallet className="h-4 w-4" />
+              <span>{t.p2.fees.setTotalFees}</span>
+            </Button>
+            <Button variant="gold" onClick={() => setPaymentModal(true)}>
+              <Plus className="h-4 w-4" />
+              <span>{t.p2.fees.recordPayment}</span>
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Card>
+              <p className="text-xs text-[#64748B]">{t.student.totalFees}</p>
+              <p className="mt-1 text-xl font-bold text-[#0B1B5B]">
+                {formatCurrencyINR(fees.summary.totalFees, locale)}
+              </p>
+            </Card>
+            <Card className="bg-[#ECFDF5]/60 border-[#A7F3D0]">
+              <p className="text-xs text-[#065F46]">{t.student.paidFees}</p>
+              <p className="mt-1 text-xl font-bold text-[#047857]">
+                {formatCurrencyINR(fees.summary.paidFees, locale)}
+              </p>
+            </Card>
+            <Card className="bg-[#FFFBEB]/70 border-[#FDE68A]">
+              <p className="text-xs text-[#92400E]">{t.student.remainingFees}</p>
+              <p className="mt-1 text-xl font-bold text-[#B45309]">
+                {formatCurrencyINR(fees.summary.remainingFees, locale)}
+              </p>
+            </Card>
+          </div>
+          <Card>
+            <ProgressBar value={fees.summary.progressPercent} tone="gold" />
+            {fees.summary.overpaidAmount > 0 && (
+              <p className="mt-2 text-xs font-semibold text-[#6D28D9]">
+                {t.p2.fees.overpaidNote}: {formatCurrencyINR(fees.summary.overpaidAmount, locale)}
+              </p>
+            )}
+          </Card>
+          <Card className="p-0 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">{t.common.date}</th>
+                    <th className="px-4 py-3 font-semibold">{t.common.description}</th>
+                    <th className="px-4 py-3 font-semibold">{t.p2.fees.method}</th>
+                    <th className="px-4 py-3 font-semibold">{t.common.status}</th>
+                    <th className="px-4 py-3 font-semibold text-right">{t.p2.fees.amount}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {fees.payments.map((p) => (
+                    <tr key={p.id}>
+                      <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
+                      <td className="px-4 py-3 font-medium">{p.description}</td>
+                      <td className="px-4 py-3">{t.p2.fees.methods[p.paymentMethod]}</td>
+                      <td className="px-4 py-3">
+                        <Badge variant={p.status === "CONFIRMED" ? "success" : "neutral"}>
+                          {t.p2.fees.statuses[p.status]}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-right font-bold text-[#0B1B5B]">
+                        {formatCurrencyINR(p.amount, locale)}
+                      </td>
+                    </tr>
+                  ))}
+                  {fees.payments.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
+                        {t.student.noPaymentsTitle}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Attendance Tab */}
+      {tab === "attendance" && (
+        <Card>
+          <div className="mb-4 flex flex-wrap gap-3 text-xs">
+            <Badge variant="success">{t.student.presentDays}: {attendance.present}</Badge>
+            <Badge variant="danger">{t.student.absentDays}: {attendance.absent}</Badge>
+            <Badge variant="indigo">{attendance.percentage}%</Badge>
+          </div>
+          <div className="divide-y divide-[#E2E8F0]">
+            {attendanceHistory.map((h) => (
+              <div key={h.id} className="flex items-center justify-between py-2.5 text-xs">
+                <span>{formatDate(h.attendance_date, locale)} • {h.session_label}</span>
+                <Badge variant={h.status === "PRESENT" ? "success" : "danger"}>
+                  {h.status === "PRESENT" ? t.p2.attendance.present : t.p2.attendance.absent}
+                </Badge>
+              </div>
+            ))}
+            {attendanceHistory.length === 0 && (
+              <p className="py-6 text-center text-xs text-[#64748B]">{t.student.noAttendanceTitle}</p>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Account Tab */}
+      {tab === "account" && (
+        <Card className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+            <div className="rounded-xl border border-[#E2E8F0] p-3">
+              <span className="text-[#64748B]">{t.p2.students.username}</span>
+              <p className="mt-1 font-mono font-bold text-[#0B1B5B]">{student.username}</p>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] p-3">
+              <span className="text-[#64748B]">{t.p2.students.lastLogin}</span>
+              <p className="mt-1 font-bold text-[#0F172A]">
+                {student.lastLoginAt ? formatDate(student.lastLoginAt, locale) : t.p2.students.never}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] p-3">
+              <span className="text-[#64748B]">{t.student.joinedDate}</span>
+              <p className="mt-1 font-bold text-[#0F172A]">{formatDate(student.joinedAt, locale)}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={handleResetPassword}>
+              <KeyRound className="h-4 w-4" />
+              <span>{t.p2.students.resetPassword}</span>
+            </Button>
+            {student.status !== "ACTIVE" && (
+              <Button variant="gold" onClick={() => updateStatus("ACTIVE")}>
+                {t.p2.students.activate}
+              </Button>
+            )}
+            {student.status === "ACTIVE" && (
+              <Button variant="outline" onClick={() => updateStatus("INACTIVE")}>
+                <ShieldAlert className="h-4 w-4" />
+                <span>{t.p2.students.deactivate}</span>
+              </Button>
+            )}
+            {student.status !== "ARCHIVED" && (
+              <Button variant="danger" onClick={() => updateStatus("ARCHIVED")}>
+                {t.p2.students.archive}
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Set Total Fees Modal */}
+      <Modal
+        open={totalFeesModal}
+        onClose={() => setTotalFeesModal(false)}
+        title={t.p2.fees.setTotalFees}
+        size="sm"
+      >
+        <form onSubmit={handleSetTotalFees} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.student.totalFees} (INR)</label>
+            <Input type="number" min={0} required value={totalFeesVal} onChange={(e) => setTotalFeesVal(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.reason}</label>
+            <Input value={feeReason} onChange={(e) => setFeeReason(e.target.value)} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setTotalFeesModal(false)}>{t.p2.cancel}</Button>
+            <Button type="submit" variant="gold">{t.p2.save}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Record Payment Modal */}
+      <Modal
+        open={paymentModal}
+        onClose={() => setPaymentModal(false)}
+        title={t.p2.fees.recordPayment}
+        size="sm"
+      >
+        <form onSubmit={handleRecordPayment} className="space-y-3.5">
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.amount} *</label>
+            <Input type="number" min={1} required value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.common.description} *</label>
+            <Input required value={payForm.description} onChange={(e) => setPayForm({ ...payForm, description: e.target.value })} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.p2.fees.method}</label>
+              <select
+                value={payForm.paymentMethod}
+                onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value as typeof payForm.paymentMethod })}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
+              >
+                {(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"] as const).map((m) => (
+                  <option key={m} value={m}>{t.p2.fees.methods[m]}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.common.status}</label>
+              <select
+                value={payForm.status}
+                onChange={(e) => setPayForm({ ...payForm, status: e.target.value as typeof payForm.status })}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
+              >
+                {(["CONFIRMED", "PENDING", "REJECTED"] as const).map((s) => (
+                  <option key={s} value={s}>{t.p2.fees.statuses[s]}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.referenceNo}</label>
+            <Input value={payForm.referenceNo} onChange={(e) => setPayForm({ ...payForm, referenceNo: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setPaymentModal(false)}>{t.p2.cancel}</Button>
+            <Button type="submit" variant="gold">{t.p2.create}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Password Reset Reveal */}
+      <Modal
+        open={Boolean(resetResult)}
+        onClose={() => setResetResult(null)}
+        title={t.p2.students.credentialsTitle}
+        subtitle={t.p2.students.credentialsWarning}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 font-mono text-sm font-bold text-[#0B1B5B] text-center">
+            {resetResult}
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (resetResult) navigator.clipboard?.writeText(resetResult).catch(() => {});
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), 2000);
+              }}
+            >
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              <span>Copy</span>
+            </Button>
+            <Button variant="outline" onClick={() => setResetResult(null)}>{t.common.close}</Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

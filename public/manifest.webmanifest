@@ -1,0 +1,19 @@
+{
+  "name": "Shree Vidhya Coaching Classes",
+  "short_name": "SVC",
+  "description": "Learn • Grow • Excel — Coaching institute management platform for students and administrators.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1B5B",
+  "theme_color": "#0B1B5B",
+  "orientation": "portrait-primary",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
