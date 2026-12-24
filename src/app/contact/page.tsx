@@ -4,8 +4,7 @@ import { PublicShell } from "@/components/public/PublicShell";
 import { PublicContactView } from "@/components/public/PublicContactView";
 
 export default async function ContactPage() {
-  const user = await getCurrentUser();
-  const siteContent = getPublicSiteContent();
+  const [user, siteContent] = await Promise.all([getCurrentUser(), getPublicSiteContent()]);
   return (
     <PublicShell sessionRole={user?.role ?? null} siteContent={siteContent}>
       <PublicContactView siteContent={siteContent} />

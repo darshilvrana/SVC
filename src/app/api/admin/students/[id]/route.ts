@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
-import { getDb, runInTransaction } from "@/lib/db";
+import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { getStudentAttendanceSummary, getStudentFeeDetails } from "@/lib/db/queries";
 import { updateStudentSchema } from "@/lib/validation";
@@ -13,76 +13,74 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  const db = getDb();
+  const sql = getSql();
 
-  const row = db
-    .prepare(
-      `SELECT
-        u.id, u.username, u.full_name, u.status, u.phone, u.email, u.last_login_at, u.created_at,
-        sp.student_code, sp.category_id, sp.course_id, sp.batch_id, sp.academic_year,
-        sp.joined_at, sp.address, sp.guardian_name, sp.guardian_phone, sp.notes,
-        ec.name_en as category_name, c.name_en as course_name, b.name as batch_name
-       FROM users u
-       JOIN student_profiles sp ON sp.user_id = u.id
-       LEFT JOIN education_categories ec ON ec.id = sp.category_id
-       LEFT JOIN courses c ON c.id = sp.course_id
-       LEFT JOIN batches b ON b.id = sp.batch_id
-       WHERE u.id = ? AND u.role = 'STUDENT'
-       LIMIT 1`
-    )
-    .get(id) as
-    | {
-        id: string;
-        username: string;
-        full_name: string;
-        status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
-        phone: string | null;
-        email: string | null;
-        last_login_at: string | null;
-        created_at: string;
-        student_code: string;
-        category_id: string | null;
-        course_id: string | null;
-        batch_id: string | null;
-        academic_year: string;
-        joined_at: string;
-        address: string | null;
-        guardian_name: string | null;
-        guardian_phone: string | null;
-        notes: string | null;
-        category_name: string | null;
-        course_name: string | null;
-        batch_name: string | null;
-      }
-    | undefined;
+  const rows = await sql<
+    {
+      id: string;
+      username: string;
+      full_name: string;
+      status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+      phone: string | null;
+      email: string | null;
+      last_login_at: Date | string | null;
+      created_at: Date | string;
+      student_code: string;
+      category_id: string | null;
+      course_id: string | null;
+      batch_id: string | null;
+      academic_year: string;
+      joined_at: Date | string;
+      address: string | null;
+      guardian_name: string | null;
+      guardian_phone: string | null;
+      notes: string | null;
+      category_name: string | null;
+      course_name: string | null;
+      batch_name: string | null;
+    }[]
+  >`
+    SELECT
+      u.id, u.username, u.full_name, u.status, u.phone, u.email, u.last_login_at, u.created_at,
+      sp.student_code, sp.category_id, sp.course_id, sp.batch_id, sp.academic_year,
+      sp.joined_at, sp.address, sp.guardian_name, sp.guardian_phone, sp.notes,
+      ec.name_en AS category_name, c.name_en AS course_name, b.name AS batch_name
+    FROM users u
+    JOIN student_profiles sp ON sp.user_id = u.id
+    LEFT JOIN education_categories ec ON ec.id = sp.category_id
+    LEFT JOIN courses c ON c.id = sp.course_id
+    LEFT JOIN batches b ON b.id = sp.batch_id
+    WHERE u.id = ${id} AND u.role = 'STUDENT'
+    LIMIT 1
+  `;
 
+  const row = rows[0];
   if (!row) {
     return NextResponse.json({ error: "notFound" }, { status: 404 });
   }
 
-  const fees = getStudentFeeDetails(id);
-  const attendance = getStudentAttendanceSummary(id);
-  const attendanceHistory = db
-    .prepare(
-      `SELECT id, attendance_date, session_label, status, note
-       FROM attendance_records
-       WHERE student_user_id = ?
-       ORDER BY attendance_date DESC
-       LIMIT 30`
-    )
-    .all(id);
-
-  const auditLogs = db
-    .prepare(
-      `SELECT a.id, a.action, a.entity_type, a.previous_value, a.new_value, a.created_at,
-              u.full_name as actor_name
-       FROM audit_logs a
-       LEFT JOIN users u ON u.id = a.actor_user_id
-       WHERE a.entity_id = ? OR (a.entity_type = 'FEE_ACCOUNT' AND a.entity_id = ?)
-       ORDER BY a.created_at DESC
-       LIMIT 25`
-    )
-    .all(id, fees.accountId ?? "");
+  const [fees, attendance, attendanceHistory, auditLogs] = await Promise.all([
+    getStudentFeeDetails(id),
+    getStudentAttendanceSummary(id),
+    sql<
+      { id: string; attendance_date: Date | string; session_label: string; status: string; note: string | null }[]
+    >`
+      SELECT id, attendance_date, session_label, status, note
+      FROM attendance_records
+      WHERE student_user_id = ${id}
+      ORDER BY attendance_date DESC
+      LIMIT 30
+    `,
+    sql`
+      SELECT a.id, a.action, a.entity_type, a.previous_value, a.new_value, a.created_at,
+             u.full_name AS actor_name
+      FROM audit_logs a
+      LEFT JOIN users u ON u.id = a.actor_user_id
+      WHERE a.entity_id = ${id}
+      ORDER BY a.created_at DESC
+      LIMIT 25
+    `,
+  ]);
 
   return NextResponse.json({
     student: {
@@ -92,14 +90,14 @@ export async function GET(
       status: row.status,
       phone: row.phone,
       email: row.email,
-      lastLoginAt: row.last_login_at,
-      createdAt: row.created_at,
+      lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
+      createdAt: new Date(row.created_at).toISOString(),
       studentCode: row.student_code,
       categoryId: row.category_id,
       courseId: row.course_id,
       batchId: row.batch_id,
       academicYear: row.academic_year,
-      joinedAt: row.joined_at,
+      joinedAt: new Date(row.joined_at).toISOString(),
       address: row.address,
       guardianName: row.guardian_name,
       guardianPhone: row.guardian_phone,
@@ -110,8 +108,17 @@ export async function GET(
     },
     fees,
     attendance,
-    attendanceHistory,
-    auditLogs,
+    attendanceHistory: attendanceHistory.map((h) => ({
+      ...h,
+      attendance_date:
+        h.attendance_date instanceof Date
+          ? h.attendance_date.toISOString().slice(0, 10)
+          : String(h.attendance_date).slice(0, 10),
+    })),
+    auditLogs: auditLogs.map((a) => ({
+      ...a,
+      created_at: new Date(a.created_at as string | Date).toISOString(),
+    })),
   });
 }
 
@@ -141,75 +148,66 @@ export async function PATCH(
   const d = parsed.data;
 
   try {
-    runInTransaction((db) => {
-      const existing = db
-        .prepare(
-          `SELECT u.id, u.full_name, u.status, u.phone, u.email,
-                  sp.category_id, sp.course_id, sp.batch_id, sp.academic_year,
-                  sp.address, sp.guardian_name, sp.guardian_phone, sp.notes, sp.joined_at
-           FROM users u
-           JOIN student_profiles sp ON sp.user_id = u.id
-           WHERE u.id = ? AND u.role = 'STUDENT'`
-        )
-        .get(id) as
-        | {
-            id: string;
-            full_name: string;
-            status: string;
-            phone: string | null;
-            email: string | null;
-            category_id: string | null;
-            course_id: string | null;
-            batch_id: string | null;
-            academic_year: string;
-            address: string | null;
-            guardian_name: string | null;
-            guardian_phone: string | null;
-            notes: string | null;
-            joined_at: string;
-          }
-        | undefined;
+    await runInTransaction(async (tx) => {
+      const rows = await tx<
+        {
+          id: string;
+          full_name: string;
+          status: string;
+          phone: string | null;
+          email: string | null;
+          category_id: string | null;
+          course_id: string | null;
+          batch_id: string | null;
+          academic_year: string;
+          address: string | null;
+          guardian_name: string | null;
+          guardian_phone: string | null;
+          notes: string | null;
+          joined_at: Date | string;
+        }[]
+      >`
+        SELECT u.id, u.full_name, u.status, u.phone, u.email,
+               sp.category_id, sp.course_id, sp.batch_id, sp.academic_year,
+               sp.address, sp.guardian_name, sp.guardian_phone, sp.notes, sp.joined_at
+        FROM users u
+        JOIN student_profiles sp ON sp.user_id = u.id
+        WHERE u.id = ${id} AND u.role = 'STUDENT'
+        LIMIT 1
+      `;
 
-      if (!existing) {
-        throw new Error("NOT_FOUND");
-      }
+      const existing = rows[0];
+      if (!existing) throw new Error("NOT_FOUND");
 
-      db.prepare(
-        `UPDATE users
-         SET full_name = ?, status = ?, phone = ?, email = ?, updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(
-        d.fullName ?? existing.full_name,
-        d.status ?? existing.status,
-        d.phone !== undefined ? (d.phone || null) : existing.phone,
-        d.email !== undefined ? (d.email || null) : existing.email,
-        id
-      );
+      await tx`
+        UPDATE users
+        SET full_name = ${d.fullName ?? existing.full_name},
+            status = ${d.status ?? existing.status},
+            phone = ${d.phone !== undefined ? d.phone || null : existing.phone},
+            email = ${d.email !== undefined ? d.email || null : existing.email},
+            updated_at = NOW()
+        WHERE id = ${id}
+      `;
 
-      db.prepare(
-        `UPDATE student_profiles
-         SET category_id = ?, course_id = ?, batch_id = ?, academic_year = ?,
-             joined_at = ?, address = ?, guardian_name = ?, guardian_phone = ?, notes = ?
-         WHERE user_id = ?`
-      ).run(
-        d.categoryId !== undefined ? (d.categoryId || null) : existing.category_id,
-        d.courseId !== undefined ? (d.courseId || null) : existing.course_id,
-        d.batchId !== undefined ? (d.batchId || null) : existing.batch_id,
-        d.academicYear ?? existing.academic_year,
-        d.joinedAt ?? existing.joined_at,
-        d.address !== undefined ? (d.address || null) : existing.address,
-        d.guardianName !== undefined ? (d.guardianName || null) : existing.guardian_name,
-        d.guardianPhone !== undefined ? (d.guardianPhone || null) : existing.guardian_phone,
-        d.notes !== undefined ? (d.notes || null) : existing.notes,
-        id
-      );
+      await tx`
+        UPDATE student_profiles
+        SET category_id = ${d.categoryId !== undefined ? d.categoryId || null : existing.category_id},
+            course_id = ${d.courseId !== undefined ? d.courseId || null : existing.course_id},
+            batch_id = ${d.batchId !== undefined ? d.batchId || null : existing.batch_id},
+            academic_year = ${d.academicYear ?? existing.academic_year},
+            joined_at = ${d.joinedAt ?? new Date(existing.joined_at).toISOString()},
+            address = ${d.address !== undefined ? d.address || null : existing.address},
+            guardian_name = ${d.guardianName !== undefined ? d.guardianName || null : existing.guardian_name},
+            guardian_phone = ${d.guardianPhone !== undefined ? d.guardianPhone || null : existing.guardian_phone},
+            notes = ${d.notes !== undefined ? d.notes || null : existing.notes}
+        WHERE user_id = ${id}
+      `;
 
-      // Immediately revoke active sessions if deactivated or archived
       if (d.status && d.status !== "ACTIVE") {
-        db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
+        await tx`DELETE FROM sessions WHERE user_id = ${id}`;
       }
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: d.status && d.status !== existing.status ? `STUDENT_STATUS_${d.status}` : "STUDENT_UPDATED",
         entityType: "USER",

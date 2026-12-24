@@ -9,7 +9,7 @@ export default async function LoginPage() {
     redirect(user.role === "ADMIN" ? "/admin" : "/student");
   }
 
-  const adminProvisioned = hasAnyAdmin();
+  const adminProvisioned = await hasAnyAdmin();
 
   return <LoginForm adminProvisioned={adminProvisioned} />;
 }

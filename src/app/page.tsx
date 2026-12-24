@@ -5,11 +5,13 @@ import { PublicShell } from "@/components/public/PublicShell";
 import { PublicHomeView } from "@/components/public/PublicHomeView";
 
 export default async function HomePage() {
-  const user = await getCurrentUser();
-  const categories = getEducationCatalog(false);
-  const announcements = getPublicAnnouncements(4);
-  const events = getPublicEvents(4);
-  const siteContent = getPublicSiteContent();
+  const [user, categories, announcements, events, siteContent] = await Promise.all([
+    getCurrentUser(),
+    getEducationCatalog(false),
+    getPublicAnnouncements(4),
+    getPublicEvents(4),
+    getPublicSiteContent(),
+  ]);
 
   return (
     <PublicShell sessionRole={user?.role ?? null} siteContent={siteContent}>

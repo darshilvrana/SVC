@@ -11,21 +11,21 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  let body: { isPublished?: boolean };
+  let body: { isPublished?: boolean; isPublic?: boolean };
   try {
-    body = (await request.json()) as { isPublished?: boolean };
+    body = (await request.json()) as { isPublished?: boolean; isPublic?: boolean };
   } catch {
     return NextResponse.json({ error: "invalidRequest" }, { status: 400 });
   }
 
-  runInTransaction((db) => {
+  await runInTransaction(async (tx) => {
     if (typeof body.isPublished === "boolean") {
-      db.prepare("UPDATE schedules SET is_published = ? WHERE id = ?").run(
-        body.isPublished ? 1 : 0,
-        id
-      );
+      await tx`UPDATE schedules SET is_published = ${body.isPublished} WHERE id = ${id}`;
     }
-    writeAuditLog(db, {
+    if (typeof body.isPublic === "boolean") {
+      await tx`UPDATE schedules SET is_public = ${body.isPublic} WHERE id = ${id} AND target_scope = 'ALL'`;
+    }
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "SCHEDULE_UPDATED",
       entityType: "SCHEDULE",
@@ -45,9 +45,9 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  runInTransaction((db) => {
-    db.prepare("DELETE FROM schedules WHERE id = ?").run(id);
-    writeAuditLog(db, {
+  await runInTransaction(async (tx) => {
+    await tx`DELETE FROM schedules WHERE id = ${id}`;
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "SCHEDULE_DELETED",
       entityType: "SCHEDULE",

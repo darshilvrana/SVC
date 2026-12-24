@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
-import { getDb, runInTransaction } from "@/lib/db";
+import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { attendanceBatchSchema } from "@/lib/validation";
 
@@ -15,36 +15,31 @@ export async function GET(request: Request) {
   const batchId = (searchParams.get("batchId") ?? "").trim();
   const sessionLabel = (searchParams.get("sessionLabel") ?? "DEFAULT").trim() || "DEFAULT";
 
-  const conditions: string[] = ["u.role = 'STUDENT'", "u.status = 'ACTIVE'"];
-  const params: string[] = [];
+  const sql = getSql();
+  const students = await sql`
+    SELECT u.id, u.full_name, sp.student_code, sp.course_id, sp.batch_id,
+           c.name_en AS course_name, b.name AS batch_name,
+           ar.status AS attendance_status, ar.note
+    FROM users u
+    JOIN student_profiles sp ON sp.user_id = u.id
+    LEFT JOIN courses c ON c.id = sp.course_id
+    LEFT JOIN batches b ON b.id = sp.batch_id
+    LEFT JOIN attendance_records ar
+      ON ar.student_user_id = u.id
+     AND ar.attendance_date = ${date}::date
+     AND ar.session_label = ${sessionLabel}
+    WHERE u.role = 'STUDENT'
+      AND u.status = 'ACTIVE'
+      AND (${courseId} = '' OR sp.course_id = ${courseId})
+      AND (${batchId} = '' OR sp.batch_id = ${batchId})
+    ORDER BY u.full_name ASC
+  `;
 
-  if (courseId) {
-    conditions.push("sp.course_id = ?");
-    params.push(courseId);
-  }
-  if (batchId) {
-    conditions.push("sp.batch_id = ?");
-    params.push(batchId);
-  }
-
-  const db = getDb();
-  const students = db
-    .prepare(
-      `SELECT u.id, u.full_name, sp.student_code, sp.course_id, sp.batch_id,
-              c.name_en as course_name, b.name as batch_name,
-              ar.status as attendance_status, ar.note
-       FROM users u
-       JOIN student_profiles sp ON sp.user_id = u.id
-       LEFT JOIN courses c ON c.id = sp.course_id
-       LEFT JOIN batches b ON b.id = sp.batch_id
-       LEFT JOIN attendance_records ar
-         ON ar.student_user_id = u.id AND ar.attendance_date = ? AND ar.session_label = ?
-       WHERE ${conditions.join(" AND ")}
-       ORDER BY u.full_name ASC`
-    )
-    .all(date, sessionLabel, ...params);
-
-  return NextResponse.json({ date, sessionLabel, items: students });
+  return NextResponse.json({
+    date,
+    sessionLabel,
+    items: students.map((s) => ({ ...s })),
+  });
 }
 
 export async function POST(request: Request) {
@@ -67,33 +62,24 @@ export async function POST(request: Request) {
   }
 
   const d = parsed.data;
-  runInTransaction((db) => {
-    const upsert = db.prepare(
-      `INSERT INTO attendance_records (
-        id, student_user_id, course_id, batch_id, attendance_date, session_label, status, note, recorded_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(student_user_id, attendance_date, session_label) DO UPDATE SET
-        status = excluded.status,
-        note = excluded.note,
-        recorded_by = excluded.recorded_by,
-        updated_at = datetime('now')`
-    );
-
+  await runInTransaction(async (tx) => {
     for (const rec of d.records) {
-      upsert.run(
-        crypto.randomUUID(),
-        rec.studentUserId,
-        d.courseId || null,
-        d.batchId || null,
-        d.attendanceDate,
-        d.sessionLabel,
-        rec.status,
-        rec.note || null,
-        auth.user.id
-      );
+      await tx`
+        INSERT INTO attendance_records (
+          id, student_user_id, course_id, batch_id, attendance_date, session_label, status, note, recorded_by
+        ) VALUES (
+          ${crypto.randomUUID()}, ${rec.studentUserId}, ${d.courseId || null}, ${d.batchId || null},
+          ${d.attendanceDate}::date, ${d.sessionLabel}, ${rec.status}, ${rec.note || null}, ${auth.user.id}
+        )
+        ON CONFLICT (student_user_id, attendance_date, session_label) DO UPDATE SET
+          status = EXCLUDED.status,
+          note = EXCLUDED.note,
+          recorded_by = EXCLUDED.recorded_by,
+          updated_at = NOW()
+      `;
     }
 
-    writeAuditLog(db, {
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "ATTENDANCE_RECORDED",
       entityType: "ATTENDANCE",

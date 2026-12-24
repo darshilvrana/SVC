@@ -26,13 +26,12 @@ export async function POST(request: Request) {
   const code = d.code.toUpperCase();
 
   try {
-    runInTransaction((db) => {
-      db.prepare(
-        `INSERT INTO subjects (id, course_id, code, name_en, name_gu, name_hi)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(id, d.courseId, code, d.nameEn, d.nameGu || d.nameEn, d.nameHi || d.nameEn);
-
-      writeAuditLog(db, {
+    await runInTransaction(async (tx) => {
+      await tx`
+        INSERT INTO subjects (id, course_id, code, name_en, name_gu, name_hi)
+        VALUES (${id}, ${d.courseId}, ${code}, ${d.nameEn}, ${d.nameGu || d.nameEn}, ${d.nameHi || d.nameEn})
+      `;
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "SUBJECT_CREATED",
         entityType: "SUBJECT",

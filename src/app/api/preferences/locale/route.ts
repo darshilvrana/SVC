@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, LOCALE_COOKIE_NAME } from "@/lib/auth/session";
-import { getDb } from "@/lib/db";
+import { getSql, isDatabaseConfigured } from "@/lib/db";
 import { localeSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -18,11 +18,9 @@ export async function POST(request: Request) {
 
   const locale = parsed.data;
   const user = await getCurrentUser();
-  if (user) {
-    const db = getDb();
-    db.prepare(
-      "UPDATE users SET preferred_locale = ?, updated_at = datetime('now') WHERE id = ?"
-    ).run(locale, user.id);
+  if (user && isDatabaseConfigured()) {
+    const sql = getSql();
+    await sql`UPDATE users SET preferred_locale = ${locale}, updated_at = NOW() WHERE id = ${user.id}`;
   }
 
   const response = NextResponse.json({ ok: true, locale });

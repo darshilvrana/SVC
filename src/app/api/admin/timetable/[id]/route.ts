@@ -19,15 +19,15 @@ export async function PATCH(
   }
 
   try {
-    runInTransaction((db) => {
-      const existing = db.prepare("SELECT id FROM timetable_entries WHERE id = ?").get(id);
-      if (!existing) throw new Error("NOT_FOUND");
+    await runInTransaction(async (tx) => {
+      const existing = await tx`SELECT id FROM timetable_entries WHERE id = ${id} LIMIT 1`;
+      if (existing.length === 0) throw new Error("NOT_FOUND");
       if (typeof body.isPublished === "boolean") {
-        db.prepare(
-          "UPDATE timetable_entries SET is_published = ?, updated_at = datetime('now') WHERE id = ?"
-        ).run(body.isPublished ? 1 : 0, id);
+        await tx`
+          UPDATE timetable_entries SET is_published = ${body.isPublished}, updated_at = NOW() WHERE id = ${id}
+        `;
       }
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "TIMETABLE_UPDATED",
         entityType: "TIMETABLE",
@@ -53,9 +53,9 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  runInTransaction((db) => {
-    db.prepare("DELETE FROM timetable_entries WHERE id = ?").run(id);
-    writeAuditLog(db, {
+  await runInTransaction(async (tx) => {
+    await tx`DELETE FROM timetable_entries WHERE id = ${id}`;
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "TIMETABLE_DELETED",
       entityType: "TIMETABLE",

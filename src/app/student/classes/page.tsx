@@ -5,9 +5,11 @@ import { PageHeader } from "@/components/ui/primitives";
 import { ClassesDirectory } from "@/components/shared/ClassesDirectory";
 
 export default async function StudentAllClassesPage() {
-  const locale = await getRequestLocale();
+  const [locale, categories] = await Promise.all([
+    getRequestLocale(),
+    getEducationCatalog(false),
+  ]);
   const t = getDictionary(locale);
-  const categories = getEducationCatalog();
 
   return (
     <div>

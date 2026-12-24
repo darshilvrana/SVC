@@ -28,22 +28,20 @@ export async function POST(
   const tempPassword = parsed.data.newPassword?.trim() || generateTempPassword(10);
 
   try {
-    runInTransaction((db) => {
-      const existing = db
-        .prepare("SELECT id, username FROM users WHERE id = ? AND role = 'STUDENT'")
-        .get(id) as { id: string; username: string } | undefined;
-
+    await runInTransaction(async (tx) => {
+      const rows = await tx<{ id: string; username: string }[]>`
+        SELECT id, username FROM users WHERE id = ${id} AND role = 'STUDENT' LIMIT 1
+      `;
+      const existing = rows[0];
       if (!existing) throw new Error("NOT_FOUND");
 
-      db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").run(
-        hashPassword(tempPassword),
-        id
-      );
+      await tx`
+        UPDATE users SET password_hash = ${hashPassword(tempPassword)}, updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      await tx`DELETE FROM sessions WHERE user_id = ${id}`;
 
-      // Force re-login on existing sessions after credential reset
-      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
-
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "STUDENT_PASSWORD_RESET",
         entityType: "USER",

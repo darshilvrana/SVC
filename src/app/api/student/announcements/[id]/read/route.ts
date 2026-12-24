@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiStudent } from "@/lib/auth/guards";
-import { getDb } from "@/lib/db";
+import { getSql } from "@/lib/db";
 
 export async function POST(
   _request: Request,
@@ -10,12 +10,13 @@ export async function POST(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  const db = getDb();
+  const sql = getSql();
 
-  db.prepare(
-    `INSERT OR IGNORE INTO announcement_reads (announcement_id, user_id)
-     VALUES (?, ?)`
-  ).run(id, auth.user.id);
+  await sql`
+    INSERT INTO announcement_reads (announcement_id, user_id)
+    VALUES (${id}, ${auth.user.id})
+    ON CONFLICT (announcement_id, user_id) DO NOTHING
+  `;
 
   return NextResponse.json({ ok: true });
 }

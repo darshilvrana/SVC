@@ -4,6 +4,6 @@ import { StudentAnnouncementsView } from "@/components/student/StudentAnnounceme
 
 export default async function StudentAnnouncementsPage() {
   const user = await requireRole("STUDENT");
-  const items = getStudentTargetedAnnouncements(user);
+  const items = await getStudentTargetedAnnouncements(user);
   return <StudentAnnouncementsView initialItems={items} />;
 }

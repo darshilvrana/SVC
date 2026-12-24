@@ -1,20 +1,31 @@
 import { requireRole } from "@/lib/auth/session";
-import { getDb } from "@/lib/db";
+import { getSql } from "@/lib/db";
 import { getStudentAttendanceSummary } from "@/lib/db/queries";
 import { StudentAttendanceView } from "@/components/student/StudentAttendanceView";
 
 export default async function StudentAttendancePage() {
   const user = await requireRole("STUDENT");
-  const summary = getStudentAttendanceSummary(user.id);
-  const history = getDb()
-    .prepare(
-      `SELECT id, attendance_date, session_label, status
-       FROM attendance_records
-       WHERE student_user_id = ?
-       ORDER BY attendance_date DESC
-       LIMIT 60`
-    )
-    .all(user.id) as { id: string; attendance_date: string; session_label: string; status: "PRESENT" | "ABSENT" }[];
+  const sql = getSql();
+  const [summary, rows] = await Promise.all([
+    getStudentAttendanceSummary(user.id),
+    sql<
+      { id: string; attendance_date: Date | string; session_label: string; status: "PRESENT" | "ABSENT" }[]
+    >`
+      SELECT id, attendance_date, session_label, status
+      FROM attendance_records
+      WHERE student_user_id = ${user.id}
+      ORDER BY attendance_date DESC
+      LIMIT 60
+    `,
+  ]);
 
-  return <StudentAttendanceView summary={summary} history={history.map((h) => ({ ...h }))} />;
+  const history = rows.map((h) => ({
+    ...h,
+    attendance_date:
+      h.attendance_date instanceof Date
+        ? h.attendance_date.toISOString().slice(0, 10)
+        : String(h.attendance_date).slice(0, 10),
+  }));
+
+  return <StudentAttendanceView summary={summary} history={history} />;
 }

@@ -10,11 +10,10 @@ export default async function CourseDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = getPublicCourseBySlug(slug);
+  const data = await getPublicCourseBySlug(slug);
   if (!data) notFound();
 
-  const user = await getCurrentUser();
-  const siteContent = getPublicSiteContent();
+  const [user, siteContent] = await Promise.all([getCurrentUser(), getPublicSiteContent()]);
 
   return (
     <PublicShell sessionRole={user?.role ?? null} siteContent={siteContent}>

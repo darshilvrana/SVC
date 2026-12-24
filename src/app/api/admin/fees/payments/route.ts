@@ -28,51 +28,42 @@ export async function POST(request: Request) {
   const paymentId = crypto.randomUUID();
 
   try {
-    runInTransaction((db) => {
-      const student = db
-        .prepare("SELECT id FROM users WHERE id = ? AND role = 'STUDENT'")
-        .get(d.studentUserId);
-      if (!student) throw new Error("NOT_FOUND");
+    await runInTransaction(async (tx) => {
+      const student = await tx`SELECT id FROM users WHERE id = ${d.studentUserId} AND role = 'STUDENT' LIMIT 1`;
+      if (student.length === 0) throw new Error("NOT_FOUND");
 
-      let account = db
-        .prepare(
-          `SELECT id FROM fee_accounts
-           WHERE student_user_id = ? AND academic_year = ?`
-        )
-        .get(d.studentUserId, d.academicYear) as { id: string } | undefined;
+      const accounts = await tx<{ id: string }[]>`
+        SELECT id FROM fee_accounts
+        WHERE student_user_id = ${d.studentUserId} AND academic_year = ${d.academicYear}
+        LIMIT 1
+      `;
 
-      if (!account) {
-        const newAccountId = crypto.randomUUID();
-        db.prepare(
-          `INSERT INTO fee_accounts (id, student_user_id, academic_year, total_fees)
-           VALUES (?, ?, ?, 0)`
-        ).run(newAccountId, d.studentUserId, d.academicYear);
-        account = { id: newAccountId };
+      let accountId = accounts[0]?.id;
+      if (!accountId) {
+        accountId = crypto.randomUUID();
+        await tx`
+          INSERT INTO fee_accounts (id, student_user_id, academic_year, total_fees)
+          VALUES (${accountId}, ${d.studentUserId}, ${d.academicYear}, 0)
+        `;
       }
 
-      db.prepare(
-        `INSERT INTO fee_payments (
+      await tx`
+        INSERT INTO fee_payments (
           id, fee_account_id, amount, description, payment_method, reference_no, status, paid_at, recorded_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        paymentId,
-        account.id,
-        d.amount,
-        d.description,
-        d.paymentMethod,
-        d.referenceNo || null,
-        d.status,
-        d.paidAt || new Date().toISOString(),
-        auth.user.id
-      );
+        ) VALUES (
+          ${paymentId}, ${accountId}, ${d.amount}, ${d.description},
+          ${d.paymentMethod}, ${d.referenceNo || null}, ${d.status},
+          ${d.paidAt || new Date().toISOString()}, ${auth.user.id}
+        )
+      `;
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "PAYMENT_RECORDED",
         entityType: "FEE_PAYMENT",
         entityId: paymentId,
         newValue: {
-          feeAccountId: account.id,
+          feeAccountId: accountId,
           amount: d.amount,
           status: d.status,
           paymentMethod: d.paymentMethod,

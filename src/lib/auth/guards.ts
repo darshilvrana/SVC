@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getDb } from "@/lib/db";
+import { getSql } from "@/lib/db";
 import type { SessionUser } from "@/lib/types";
 
 export async function requireApiUser(): Promise<
@@ -45,23 +45,23 @@ export async function requireApiStudent(): Promise<
   return res;
 }
 
-export function generateStudentCode(academicYear = "2026-27"): string {
-  const db = getDb();
+export async function generateStudentCode(academicYear = "2026-27"): Promise<string> {
+  const sql = getSql();
   const yearPrefix = academicYear.replace(/[^0-9]/g, "").slice(0, 4) || "2026";
   const prefix = `SVC-${yearPrefix}-`;
 
-  const row = db
-    .prepare(
-      `SELECT student_code FROM student_profiles
-       WHERE student_code LIKE ?
-       ORDER BY student_code DESC
-       LIMIT 1`
-    )
-    .get(`${prefix}%`) as { student_code: string } | undefined;
+  const rows = await sql<{ student_code: string }[]>`
+    SELECT student_code
+    FROM student_profiles
+    WHERE student_code LIKE ${`${prefix}%`}
+    ORDER BY student_code DESC
+    LIMIT 1
+  `;
 
   let nextNum = 1;
-  if (row?.student_code) {
-    const suffix = row.student_code.slice(prefix.length);
+  const lastCode = rows[0]?.student_code;
+  if (lastCode) {
+    const suffix = lastCode.slice(prefix.length);
     const parsed = Number.parseInt(suffix, 10);
     if (!Number.isNaN(parsed) && parsed >= 1) {
       nextNum = parsed + 1;

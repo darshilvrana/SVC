@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireApiAdmin } from "@/lib/auth/guards";
-import { getDb, runInTransaction } from "@/lib/db";
+import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 
 const localizedField = z.object({
@@ -18,17 +18,10 @@ export async function GET() {
   const auth = await requireApiAdmin();
   if (auth.error) return auth.error;
 
-  const db = getDb();
-  const rows = db
-    .prepare("SELECT key, value_en, value_gu, value_hi, is_published, updated_at FROM site_content")
-    .all() as {
-    key: string;
-    value_en: string;
-    value_gu: string;
-    value_hi: string;
-    is_published: number;
-    updated_at: string;
-  }[];
+  const sql = getSql();
+  const rows = await sql<
+    { key: string; value_en: string; value_gu: string; value_hi: string }[]
+  >`SELECT key, value_en, value_gu, value_hi FROM site_content`;
 
   const entries: Record<string, { en: string; gu: string; hi: string }> = {};
   for (const r of rows) {
@@ -66,24 +59,21 @@ export async function PUT(request: Request) {
     "whatsappUrl",
   ]);
 
-  runInTransaction((db) => {
-    const upsert = db.prepare(
-      `INSERT INTO site_content (key, value_en, value_gu, value_hi, is_published, updated_by, updated_at)
-       VALUES (?, ?, ?, ?, 1, ?, datetime('now'))
-       ON CONFLICT(key) DO UPDATE SET
-         value_en = excluded.value_en,
-         value_gu = excluded.value_gu,
-         value_hi = excluded.value_hi,
-         updated_by = excluded.updated_by,
-         updated_at = datetime('now')`
-    );
-
+  await runInTransaction(async (tx) => {
     for (const [key, val] of Object.entries(parsed.data.entries)) {
       if (!allowedKeys.has(key)) continue;
-      upsert.run(key, val.en.trim(), val.gu.trim(), val.hi.trim(), auth.user.id);
+      await tx`
+        INSERT INTO site_content (key, value_en, value_gu, value_hi, is_published, updated_by, updated_at)
+        VALUES (${key}, ${val.en.trim()}, ${val.gu.trim()}, ${val.hi.trim()}, TRUE, ${auth.user.id}, NOW())
+        ON CONFLICT (key) DO UPDATE SET
+          value_en = EXCLUDED.value_en,
+          value_gu = EXCLUDED.value_gu,
+          value_hi = EXCLUDED.value_hi,
+          updated_by = EXCLUDED.updated_by,
+          updated_at = NOW()
+      `;
     }
-
-    writeAuditLog(db, {
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "SITE_CONTENT_UPDATED",
       entityType: "SITE_CONTENT",

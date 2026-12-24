@@ -1,8 +1,8 @@
 import { getAdminDashboardStats } from "@/lib/db/queries";
 import { AdminFeesView } from "@/components/admin/AdminFeesView";
 
-export default function AdminFeesPage() {
-  const stats = getAdminDashboardStats();
+export default async function AdminFeesPage() {
+  const stats = await getAdminDashboardStats();
   return (
     <AdminFeesView
       totalExpected={stats.totalExpectedFees}

@@ -24,13 +24,12 @@ export async function POST(request: Request) {
   const d = parsed.data;
   const id = crypto.randomUUID();
 
-  runInTransaction((db) => {
-    db.prepare(
-      `INSERT INTO batches (id, course_id, name, academic_year)
-       VALUES (?, ?, ?, ?)`
-    ).run(id, d.courseId, d.name, d.academicYear);
-
-    writeAuditLog(db, {
+  await runInTransaction(async (tx) => {
+    await tx`
+      INSERT INTO batches (id, course_id, name, academic_year)
+      VALUES (${id}, ${d.courseId}, ${d.name}, ${d.academicYear})
+    `;
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "BATCH_CREATED",
       entityType: "BATCH",

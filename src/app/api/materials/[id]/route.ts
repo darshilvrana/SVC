@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
-import { getDb, runInTransaction } from "@/lib/db";
+import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { deleteMaterialFile, readMaterialFile } from "@/lib/storage/materials";
 
@@ -12,33 +12,31 @@ export async function GET(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  const db = getDb();
-  const row = db
-    .prepare(
-      `SELECT id, file_name, storage_key, mime_type, is_published, category_id, course_id, batch_id
-       FROM study_materials WHERE id = ? LIMIT 1`
-    )
-    .get(id) as
-    | {
-        id: string;
-        file_name: string;
-        storage_key: string;
-        mime_type: string;
-        is_published: number;
-        category_id: string | null;
-        course_id: string | null;
-        batch_id: string | null;
-      }
-    | undefined;
+  const sql = getSql();
+  const rows = await sql<
+    {
+      id: string;
+      file_name: string;
+      storage_key: string;
+      mime_type: string;
+      is_published: boolean;
+      category_id: string | null;
+      course_id: string | null;
+      batch_id: string | null;
+    }[]
+  >`
+    SELECT id, file_name, storage_key, mime_type, is_published, category_id, course_id, batch_id
+    FROM study_materials WHERE id = ${id} LIMIT 1
+  `;
 
+  const row = rows[0];
   if (!row) {
     return NextResponse.json({ error: "notFound" }, { status: 404 });
   }
 
-  // Strict student access check
   if (auth.user.role === "STUDENT") {
     const allowed =
-      row.is_published === 1 &&
+      row.is_published &&
       (!row.category_id || row.category_id === auth.user.categoryId) &&
       (!row.course_id || row.course_id === auth.user.courseId) &&
       (!row.batch_id || row.batch_id === auth.user.batchId);
@@ -78,13 +76,13 @@ export async function PATCH(
     return NextResponse.json({ error: "invalidRequest" }, { status: 400 });
   }
 
-  runInTransaction((db) => {
+  await runInTransaction(async (tx) => {
     if (typeof body.isPublished === "boolean") {
-      db.prepare(
-        "UPDATE study_materials SET is_published = ?, updated_at = datetime('now') WHERE id = ?"
-      ).run(body.isPublished ? 1 : 0, id);
+      await tx`
+        UPDATE study_materials SET is_published = ${body.isPublished}, updated_at = NOW() WHERE id = ${id}
+      `;
     }
-    writeAuditLog(db, {
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "MATERIAL_UPDATED",
       entityType: "STUDY_MATERIAL",
@@ -106,14 +104,14 @@ export async function DELETE(
   const { id } = await context.params;
   let storageKey: string | null = null;
 
-  runInTransaction((db) => {
-    const existing = db
-      .prepare("SELECT storage_key FROM study_materials WHERE id = ?")
-      .get(id) as { storage_key: string } | undefined;
-    if (existing) {
-      storageKey = existing.storage_key;
-      db.prepare("DELETE FROM study_materials WHERE id = ?").run(id);
-      writeAuditLog(db, {
+  await runInTransaction(async (tx) => {
+    const existing = await tx<{ storage_key: string }[]>`
+      SELECT storage_key FROM study_materials WHERE id = ${id} LIMIT 1
+    `;
+    if (existing[0]) {
+      storageKey = existing[0].storage_key;
+      await tx`DELETE FROM study_materials WHERE id = ${id}`;
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "MATERIAL_DELETED",
         entityType: "STUDY_MATERIAL",

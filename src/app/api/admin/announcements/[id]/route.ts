@@ -11,27 +11,24 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  let body: { isPublished?: boolean; isImportant?: boolean };
+  let body: { isPublished?: boolean; isImportant?: boolean; isPublic?: boolean };
   try {
-    body = (await request.json()) as { isPublished?: boolean; isImportant?: boolean };
+    body = (await request.json()) as { isPublished?: boolean; isImportant?: boolean; isPublic?: boolean };
   } catch {
     return NextResponse.json({ error: "invalidRequest" }, { status: 400 });
   }
 
-  runInTransaction((db) => {
+  await runInTransaction(async (tx) => {
     if (typeof body.isPublished === "boolean") {
-      db.prepare("UPDATE announcements SET is_published = ? WHERE id = ?").run(
-        body.isPublished ? 1 : 0,
-        id
-      );
+      await tx`UPDATE announcements SET is_published = ${body.isPublished} WHERE id = ${id}`;
     }
     if (typeof body.isImportant === "boolean") {
-      db.prepare("UPDATE announcements SET is_important = ? WHERE id = ?").run(
-        body.isImportant ? 1 : 0,
-        id
-      );
+      await tx`UPDATE announcements SET is_important = ${body.isImportant} WHERE id = ${id}`;
     }
-    writeAuditLog(db, {
+    if (typeof body.isPublic === "boolean") {
+      await tx`UPDATE announcements SET is_public = ${body.isPublic} WHERE id = ${id} AND target_scope = 'ALL'`;
+    }
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "ANNOUNCEMENT_UPDATED",
       entityType: "ANNOUNCEMENT",
@@ -51,9 +48,9 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  runInTransaction((db) => {
-    db.prepare("DELETE FROM announcements WHERE id = ?").run(id);
-    writeAuditLog(db, {
+  await runInTransaction(async (tx) => {
+    await tx`DELETE FROM announcements WHERE id = ${id}`;
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "ANNOUNCEMENT_DELETED",
       entityType: "ANNOUNCEMENT",

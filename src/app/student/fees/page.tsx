@@ -4,6 +4,6 @@ import { StudentFeesView } from "@/components/student/StudentFeesView";
 
 export default async function StudentFeesPage() {
   const user = await requireRole("STUDENT");
-  const details = getStudentFeeDetails(user.id);
+  const details = await getStudentFeeDetails(user.id);
   return <StudentFeesView feeSummary={details.summary} payments={details.payments} />;
 }

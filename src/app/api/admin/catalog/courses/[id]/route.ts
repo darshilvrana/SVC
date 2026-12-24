@@ -26,34 +26,33 @@ export async function PATCH(
 
   const d = parsed.data;
   try {
-    runInTransaction((db) => {
-      const existing = db.prepare("SELECT * FROM courses WHERE id = ?").get(id) as
-        | {
-            name_en: string;
-            name_gu: string;
-            name_hi: string;
-            description_en: string;
-            level_label: string;
-            is_active: number;
-          }
-        | undefined;
+    await runInTransaction(async (tx) => {
+      const rows = await tx<
+        {
+          name_en: string;
+          name_gu: string;
+          name_hi: string;
+          description_en: string;
+          level_label: string;
+          is_active: boolean;
+        }[]
+      >`SELECT name_en, name_gu, name_hi, description_en, level_label, is_active FROM courses WHERE id = ${id} LIMIT 1`;
+
+      const existing = rows[0];
       if (!existing) throw new Error("NOT_FOUND");
 
-      db.prepare(
-        `UPDATE courses
-         SET name_en = ?, name_gu = ?, name_hi = ?, description_en = ?, level_label = ?, is_active = ?
-         WHERE id = ?`
-      ).run(
-        d.nameEn ?? existing.name_en,
-        d.nameGu ?? existing.name_gu,
-        d.nameHi ?? existing.name_hi,
-        d.descriptionEn ?? existing.description_en,
-        d.levelLabel ?? existing.level_label,
-        d.isActive !== undefined ? (d.isActive ? 1 : 0) : existing.is_active,
-        id
-      );
+      await tx`
+        UPDATE courses
+        SET name_en = ${d.nameEn ?? existing.name_en},
+            name_gu = ${d.nameGu ?? existing.name_gu},
+            name_hi = ${d.nameHi ?? existing.name_hi},
+            description_en = ${d.descriptionEn ?? existing.description_en},
+            level_label = ${d.levelLabel ?? existing.level_label},
+            is_active = ${d.isActive !== undefined ? d.isActive : existing.is_active}
+        WHERE id = ${id}
+      `;
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "COURSE_UPDATED",
         entityType: "COURSE",

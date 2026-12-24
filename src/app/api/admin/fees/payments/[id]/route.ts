@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
-import { runInTransaction } from "@/lib/db";
+import { runInTransaction, toNumber } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { updatePaymentSchema } from "@/lib/validation";
 
@@ -30,57 +30,53 @@ export async function PATCH(
   const d = parsed.data;
 
   try {
-    runInTransaction((db) => {
-      const existing = db
-        .prepare("SELECT * FROM fee_payments WHERE id = ?")
-        .get(id) as
-        | {
-            amount: number;
-            description: string;
-            payment_method: string;
-            reference_no: string | null;
-            status: string;
-            paid_at: string;
-          }
-        | undefined;
+    await runInTransaction(async (tx) => {
+      const rows = await tx<
+        {
+          amount: string;
+          description: string;
+          payment_method: string;
+          reference_no: string | null;
+          status: string;
+          paid_at: Date | string;
+        }[]
+      >`SELECT amount::text, description, payment_method, reference_no, status, paid_at FROM fee_payments WHERE id = ${id} LIMIT 1`;
 
+      const existing = rows[0];
       if (!existing) throw new Error("NOT_FOUND");
 
-      db.prepare(
-        `UPDATE fee_payments
-         SET amount = ?, description = ?, payment_method = ?, reference_no = ?,
-             status = ?, paid_at = ?, updated_by = ?, edit_reason = ?, updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(
-        d.amount ?? existing.amount,
-        d.description ?? existing.description,
-        d.paymentMethod ?? existing.payment_method,
-        d.referenceNo !== undefined ? (d.referenceNo || null) : existing.reference_no,
-        d.status ?? existing.status,
-        d.paidAt ?? existing.paid_at,
-        auth.user.id,
-        d.editReason,
-        id
-      );
+      await tx`
+        UPDATE fee_payments
+        SET amount = ${d.amount ?? toNumber(existing.amount)},
+            description = ${d.description ?? existing.description},
+            payment_method = ${d.paymentMethod ?? existing.payment_method},
+            reference_no = ${d.referenceNo !== undefined ? d.referenceNo || null : existing.reference_no},
+            status = ${d.status ?? existing.status},
+            paid_at = ${d.paidAt ?? new Date(existing.paid_at).toISOString()},
+            updated_by = ${auth.user.id},
+            edit_reason = ${d.editReason},
+            updated_at = NOW()
+        WHERE id = ${id}
+      `;
 
-      writeAuditLog(db, {
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "PAYMENT_UPDATED",
         entityType: "FEE_PAYMENT",
         entityId: id,
         previousValue: {
-          amount: existing.amount,
+          amount: toNumber(existing.amount),
           status: existing.status,
           paymentMethod: existing.payment_method,
           description: existing.description,
           referenceNo: existing.reference_no,
         },
         newValue: {
-          amount: d.amount ?? existing.amount,
+          amount: d.amount ?? toNumber(existing.amount),
           status: d.status ?? existing.status,
           paymentMethod: d.paymentMethod ?? existing.payment_method,
           description: d.description ?? existing.description,
-          referenceNo: d.referenceNo !== undefined ? (d.referenceNo || null) : existing.reference_no,
+          referenceNo: d.referenceNo !== undefined ? d.referenceNo || null : existing.reference_no,
           editReason: d.editReason,
         },
       });

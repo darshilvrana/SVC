@@ -5,9 +5,11 @@ import { PublicShell } from "@/components/public/PublicShell";
 import { PublicCoursesView } from "@/components/public/PublicCoursesView";
 
 export default async function CoursesPage() {
-  const user = await getCurrentUser();
-  const categories = getEducationCatalog(false);
-  const siteContent = getPublicSiteContent();
+  const [user, categories, siteContent] = await Promise.all([
+    getCurrentUser(),
+    getEducationCatalog(false),
+    getPublicSiteContent(),
+  ]);
   return (
     <PublicShell sessionRole={user?.role ?? null} siteContent={siteContent}>
       <PublicCoursesView categories={categories} />

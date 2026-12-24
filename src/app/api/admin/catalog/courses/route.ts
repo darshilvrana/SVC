@@ -29,23 +29,16 @@ export async function POST(request: Request) {
   const code = d.code.toUpperCase();
 
   try {
-    runInTransaction((db) => {
-      db.prepare(
-        `INSERT INTO courses (
+    await runInTransaction(async (tx) => {
+      await tx`
+        INSERT INTO courses (
           id, category_id, code, name_en, name_gu, name_hi, description_en, level_label, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 99)`
-      ).run(
-        id,
-        d.categoryId,
-        code,
-        d.nameEn,
-        d.nameGu || d.nameEn,
-        d.nameHi || d.nameEn,
-        d.descriptionEn || "",
-        d.levelLabel || ""
-      );
-
-      writeAuditLog(db, {
+        ) VALUES (
+          ${id}, ${d.categoryId}, ${code}, ${d.nameEn}, ${d.nameGu || d.nameEn},
+          ${d.nameHi || d.nameEn}, ${d.descriptionEn || ""}, ${d.levelLabel || ""}, 99
+        )
+      `;
+      await writeAuditLog(tx, {
         actorUserId: auth.user.id,
         action: "COURSE_CREATED",
         entityType: "COURSE",

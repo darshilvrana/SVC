@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
-import { getDb, runInTransaction } from "@/lib/db";
+import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import {
   ALLOWED_MATERIAL_MIME_TYPES,
@@ -16,49 +16,41 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const subjectId = (searchParams.get("subjectId") ?? "").trim();
 
-  const db = getDb();
+  const sql = getSql();
   if (auth.user.role === "ADMIN") {
-    const rows = db
-      .prepare(
-        `SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
-                m.category_id, m.course_id, m.subject_id, m.batch_id,
-                m.file_name, m.mime_type, m.file_size, m.is_published, m.created_at,
-                c.name_en as course_name, s.name_en as subject_name, u.full_name as uploaded_by_name
-         FROM study_materials m
-         LEFT JOIN courses c ON c.id = m.course_id
-         LEFT JOIN subjects s ON s.id = m.subject_id
-         LEFT JOIN users u ON u.id = m.uploaded_by
-         ${subjectId ? "WHERE m.subject_id = ?" : ""}
-         ORDER BY m.created_at DESC`
-      )
-      .all(...(subjectId ? [subjectId] : []));
-    return NextResponse.json({ items: rows });
+    const rows = await sql`
+      SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
+             m.category_id, m.course_id, m.subject_id, m.batch_id,
+             m.file_name, m.mime_type, m.file_size, m.is_published, m.created_at,
+             c.name_en AS course_name, s.name_en AS subject_name, u.full_name AS uploaded_by_name
+      FROM study_materials m
+      LEFT JOIN courses c ON c.id = m.course_id
+      LEFT JOIN subjects s ON s.id = m.subject_id
+      LEFT JOIN users u ON u.id = m.uploaded_by
+      WHERE (${subjectId} = '' OR m.subject_id = ${subjectId})
+      ORDER BY m.created_at DESC
+    `;
+    return NextResponse.json({
+      items: rows.map((r) => ({ ...r, is_published: r.is_published ? 1 : 0 })),
+    });
   }
 
-  // Student-scoped view: only published materials targeting them or unassigned/global
-  const rows = db
-    .prepare(
-      `SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
-              m.course_id, m.subject_id, m.file_name, m.mime_type, m.file_size, m.created_at,
-              c.name_en as course_name, s.name_en as subject_name
-       FROM study_materials m
-       LEFT JOIN courses c ON c.id = m.course_id
-       LEFT JOIN subjects s ON s.id = m.subject_id
-       WHERE m.is_published = 1
-         AND (m.category_id IS NULL OR m.category_id = ?)
-         AND (m.course_id IS NULL OR m.course_id = ?)
-         AND (m.batch_id IS NULL OR m.batch_id = ?)
-         ${subjectId ? "AND m.subject_id = ?" : ""}
-       ORDER BY m.created_at DESC`
-    )
-    .all(
-      auth.user.categoryId ?? "",
-      auth.user.courseId ?? "",
-      auth.user.batchId ?? "",
-      ...(subjectId ? [subjectId] : [])
-    );
+  const rows = await sql`
+    SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
+           m.course_id, m.subject_id, m.file_name, m.mime_type, m.file_size, m.created_at,
+           c.name_en AS course_name, s.name_en AS subject_name
+    FROM study_materials m
+    LEFT JOIN courses c ON c.id = m.course_id
+    LEFT JOIN subjects s ON s.id = m.subject_id
+    WHERE m.is_published = TRUE
+      AND (m.category_id IS NULL OR m.category_id = ${auth.user.categoryId ?? ""})
+      AND (m.course_id IS NULL OR m.course_id = ${auth.user.courseId ?? ""})
+      AND (m.batch_id IS NULL OR m.batch_id = ${auth.user.batchId ?? ""})
+      AND (${subjectId} = '' OR m.subject_id = ${subjectId})
+    ORDER BY m.created_at DESC
+  `;
 
-  return NextResponse.json({ items: rows });
+  return NextResponse.json({ items: rows.map((r) => ({ ...r })) });
 }
 
 export async function POST(request: Request) {
@@ -97,32 +89,20 @@ export async function POST(request: Request) {
   const storageKey = saveMaterialFile(file.name, buffer);
   const id = crypto.randomUUID();
 
-  runInTransaction((db) => {
-    db.prepare(
-      `INSERT INTO study_materials (
+  await runInTransaction(async (tx) => {
+    await tx`
+      INSERT INTO study_materials (
         id, title_en, title_gu, title_hi, description_en,
         category_id, course_id, subject_id, batch_id,
         file_name, storage_key, mime_type, file_size, is_published, uploaded_by
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      id,
-      titleEn,
-      titleGu || titleEn,
-      titleHi || titleEn,
-      descriptionEn,
-      categoryId,
-      courseId,
-      subjectId,
-      batchId,
-      file.name,
-      storageKey,
-      file.type,
-      file.size,
-      isPublished ? 1 : 0,
-      auth.user.id
-    );
+      ) VALUES (
+        ${id}, ${titleEn}, ${titleGu || titleEn}, ${titleHi || titleEn}, ${descriptionEn},
+        ${categoryId}, ${courseId}, ${subjectId}, ${batchId},
+        ${file.name}, ${storageKey}, ${file.type}, ${file.size}, ${isPublished}, ${auth.user.id}
+      )
+    `;
 
-    writeAuditLog(db, {
+    await writeAuditLog(tx, {
       actorUserId: auth.user.id,
       action: "MATERIAL_UPLOADED",
       entityType: "STUDY_MATERIAL",

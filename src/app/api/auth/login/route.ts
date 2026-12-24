@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { getSql } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
 import { createSession, LOCALE_COOKIE_NAME } from "@/lib/auth/session";
 import {
@@ -46,27 +46,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const db = getDb();
-  const user = db
-    .prepare(
-      `SELECT u.id, u.username, u.password_hash, u.full_name, u.role, u.status, u.preferred_locale
-       FROM users u
-       LEFT JOIN student_profiles sp ON sp.user_id = u.id
-       WHERE lower(u.username) = ? OR lower(sp.student_code) = ?
-       LIMIT 1`
-    )
-    .get(username, username) as
-    | {
-        id: string;
-        username: string;
-        password_hash: string;
-        full_name: string;
-        role: "ADMIN" | "STUDENT";
-        status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
-        preferred_locale: "en" | "gu" | "hi";
-      }
-    | undefined;
+  const sql = getSql();
+  const rows = await sql<
+    {
+      id: string;
+      username: string;
+      password_hash: string;
+      full_name: string;
+      role: "ADMIN" | "STUDENT";
+      status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+      preferred_locale: "en" | "gu" | "hi";
+    }[]
+  >`
+    SELECT u.id, u.username, u.password_hash, u.full_name, u.role, u.status, u.preferred_locale
+    FROM users u
+    LEFT JOIN student_profiles sp ON sp.user_id = u.id
+    WHERE LOWER(u.username) = ${username} OR LOWER(sp.student_code) = ${username}
+    LIMIT 1
+  `;
 
+  const user = rows[0];
   if (!user || !verifyPassword(password, user.password_hash)) {
     recordFailedLogin(rateKey);
     return NextResponse.json({ error: "invalidCredentials" }, { status: 401 });
@@ -77,7 +76,7 @@ export async function POST(request: Request) {
   }
 
   clearLoginRateLimit(rateKey);
-  db.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").run(user.id);
+  await sql`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
   await createSession(user.id, rememberMe, request.headers.get("user-agent"));
 
   const response = NextResponse.json({
