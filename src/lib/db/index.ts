@@ -4,8 +4,11 @@ export type SqlClient = postgres.Sql;
 export type TxClient = postgres.TransactionSql;
 export type DbClient = SqlClient | TxClient;
 
+const POOL_VERSION = 3;
+
 const globalForPg = globalThis as typeof globalThis & {
   __svcPgSql?: SqlClient;
+  __svcPgSqlVersion?: number;
 };
 
 export function isDatabaseConfigured(): boolean {
@@ -13,7 +16,7 @@ export function isDatabaseConfigured(): boolean {
 }
 
 export function getSql(): SqlClient {
-  if (globalForPg.__svcPgSql) {
+  if (globalForPg.__svcPgSql && globalForPg.__svcPgSqlVersion === POOL_VERSION) {
     return globalForPg.__svcPgSql;
   }
 
@@ -29,14 +32,18 @@ export function getSql(): SqlClient {
   const sql = postgres(connectionString, {
     // Required for Supabase Transaction Pooler (PgBouncer port 6543)
     prepare: false,
-    // Keep pool compact for serverless deployments
-    max: Number(process.env.DATABASE_POOL_MAX ?? 5),
+    // Skip extra pg_type metadata round-trip on every new connection
+    fetch_types: false,
+    // Allow parallel Server Component queries without stalling on one socket
+    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
     idle_timeout: 20,
     connect_timeout: 15,
+    max_lifetime: 60 * 5,
     ssl: useSsl ? "require" : false,
   });
 
   globalForPg.__svcPgSql = sql;
+  globalForPg.__svcPgSqlVersion = POOL_VERSION;
   return sql;
 }
 
@@ -55,6 +62,21 @@ export function toNumber(value: unknown): number {
     return Number.isFinite(parsed) ? parsed : 0;
   }
   return 0;
+}
+
+export function toIsoStringSafe(value: unknown): string {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? new Date().toISOString() : value.toISOString();
+  }
+  if (typeof value === "string" && value.trim()) {
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+    // Handle PostgreSQL space-separated format ("YYYY-MM-DD HH:mm:ss+00")
+    const normalized = new Date(value.replace(" ", "T"));
+    if (!Number.isNaN(normalized.getTime())) return normalized.toISOString();
+    return value;
+  }
+  return new Date().toISOString();
 }
 
 export async function hasAnyAdmin(): Promise<boolean> {

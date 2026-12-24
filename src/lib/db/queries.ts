@@ -1,4 +1,4 @@
-import { getSql, isDatabaseConfigured, toNumber } from "@/lib/db";
+import { getSql, isDatabaseConfigured, toIsoStringSafe, toNumber } from "@/lib/db";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary, SessionUser } from "@/lib/types";
 
 export function computeFeeSummary(totalFees: number, confirmedPaid: number): FeeSummary {
@@ -377,98 +377,99 @@ export async function getStudentTargetedAnnouncements(user: SessionUser) {
 export async function getAdminDashboardStats() {
   const sql = getSql();
 
-  const [
-    studentCounts,
-    catalogCounts,
-    feeTotals,
-    collectedTotals,
-    eventCounts,
-    announcementCounts,
-    categoryDistribution,
-    recentPayments,
-    recentAdmissions,
-  ] = await Promise.all([
-    sql<{ total: string; active: string }[]>`
-      SELECT
-        COUNT(*)::text AS total,
-        COALESCE(SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END), 0)::text AS active
-      FROM users WHERE role = 'STUDENT'
-    `,
-    sql<{ categories: string; courses: string }[]>`
-      SELECT
-        (SELECT COUNT(*)::text FROM education_categories WHERE is_active = TRUE) AS categories,
-        (SELECT COUNT(*)::text FROM courses WHERE is_active = TRUE) AS courses
-    `,
-    sql<{ expected: string }[]>`SELECT COALESCE(SUM(total_fees), 0)::text AS expected FROM fee_accounts`,
-    sql<{ collected: string }[]>`SELECT COALESCE(SUM(amount), 0)::text AS collected FROM fee_payments WHERE status = 'CONFIRMED'`,
-    sql<{ c: string }[]>`SELECT COUNT(*)::text AS c FROM schedules WHERE is_published = TRUE AND event_date >= CURRENT_DATE`,
-    sql<{ c: string }[]>`SELECT COUNT(*)::text AS c FROM announcements`,
-    sql<
-      { id: string; slug: string; name_en: string; name_gu: string; name_hi: string; student_count: string }[]
-    >`
-      SELECT ec.id, ec.slug, ec.name_en, ec.name_gu, ec.name_hi,
-             COUNT(sp.user_id)::text AS student_count
-      FROM education_categories ec
-      LEFT JOIN student_profiles sp ON sp.category_id = ec.id
-      WHERE ec.is_active = TRUE
-      GROUP BY ec.id
-      ORDER BY ec.sort_order ASC
-    `,
-    sql<
-      {
-        id: string;
-        amount: string;
-        payment_method: string;
-        status: string;
-        paid_at: Date | string;
-        description: string;
-        student_name: string;
-        student_code: string | null;
-      }[]
-    >`
-      SELECT fp.id, fp.amount::text, fp.payment_method, fp.status, fp.paid_at, fp.description,
-             u.full_name AS student_name, sp.student_code
-      FROM fee_payments fp
-      JOIN fee_accounts fa ON fa.id = fp.fee_account_id
-      JOIN users u ON u.id = fa.student_user_id
-      LEFT JOIN student_profiles sp ON sp.user_id = u.id
-      ORDER BY fp.created_at DESC
-      LIMIT 5
-    `,
-    sql<
-      {
-        id: string;
-        full_name: string;
-        status: string;
-        created_at: Date | string;
-        student_code: string;
-        course_name: string | null;
-      }[]
-    >`
-      SELECT u.id, u.full_name, u.status, u.created_at, sp.student_code, c.name_en AS course_name
-      FROM users u
-      JOIN student_profiles sp ON sp.user_id = u.id
-      LEFT JOIN courses c ON c.id = sp.course_id
-      WHERE u.role = 'STUDENT'
-      ORDER BY u.created_at DESC
-      LIMIT 5
-    `,
-  ]);
+  // Single round-trip for all scalar KPI metrics (fast over remote pooler)
+  const summaryRows = await sql<
+    {
+      total_students: string;
+      active_students: string;
+      total_categories: string;
+      total_courses: string;
+      expected_fees: string;
+      collected_fees: string;
+      upcoming_events: string;
+      announcements_count: string;
+    }[]
+  >`
+    SELECT
+      (SELECT COUNT(*)::text FROM users WHERE role = 'STUDENT') AS total_students,
+      (SELECT COUNT(*)::text FROM users WHERE role = 'STUDENT' AND status = 'ACTIVE') AS active_students,
+      (SELECT COUNT(*)::text FROM education_categories WHERE is_active = TRUE) AS total_categories,
+      (SELECT COUNT(*)::text FROM courses WHERE is_active = TRUE) AS total_courses,
+      (SELECT COALESCE(SUM(total_fees), 0)::text FROM fee_accounts) AS expected_fees,
+      (SELECT COALESCE(SUM(amount), 0)::text FROM fee_payments WHERE status = 'CONFIRMED') AS collected_fees,
+      (SELECT COUNT(*)::text FROM schedules WHERE is_published = TRUE AND event_date >= CURRENT_DATE) AS upcoming_events,
+      (SELECT COUNT(*)::text FROM announcements) AS announcements_count
+  `;
 
-  const totalExpectedFees = toNumber(feeTotals[0]?.expected);
-  const totalCollectedFees = toNumber(collectedTotals[0]?.collected);
+  const s = summaryRows[0];
+
+  const categoryDistribution = await sql<
+    { id: string; slug: string; name_en: string; name_gu: string; name_hi: string; student_count: string }[]
+  >`
+    SELECT ec.id, ec.slug, ec.name_en, ec.name_gu, ec.name_hi,
+           COUNT(sp.user_id)::text AS student_count
+    FROM education_categories ec
+    LEFT JOIN student_profiles sp ON sp.category_id = ec.id
+    WHERE ec.is_active = TRUE
+    GROUP BY ec.id
+    ORDER BY ec.sort_order ASC
+  `;
+
+  const recentPayments = await sql<
+    {
+      id: string;
+      amount: string;
+      payment_method: string;
+      status: string;
+      paid_at: Date | string;
+      description: string;
+      student_name: string;
+      student_code: string | null;
+    }[]
+  >`
+    SELECT fp.id, fp.amount::text, fp.payment_method, fp.status, fp.paid_at, fp.description,
+           u.full_name AS student_name, sp.student_code
+    FROM fee_payments fp
+    JOIN fee_accounts fa ON fa.id = fp.fee_account_id
+    JOIN users u ON u.id = fa.student_user_id
+    LEFT JOIN student_profiles sp ON sp.user_id = u.id
+    ORDER BY fp.created_at DESC
+    LIMIT 5
+  `;
+
+  const recentAdmissions = await sql<
+    {
+      id: string;
+      full_name: string;
+      status: string;
+      created_at: Date | string;
+      student_code: string;
+      course_name: string | null;
+    }[]
+  >`
+    SELECT u.id, u.full_name, u.status, u.created_at, sp.student_code, c.name_en AS course_name
+    FROM users u
+    JOIN student_profiles sp ON sp.user_id = u.id
+    LEFT JOIN courses c ON c.id = sp.course_id
+    WHERE u.role = 'STUDENT'
+    ORDER BY u.created_at DESC
+    LIMIT 5
+  `;
+
+  const totalExpectedFees = toNumber(s?.expected_fees);
+  const totalCollectedFees = toNumber(s?.collected_fees);
   const outstandingFees = Math.max(0, Math.round((totalExpectedFees - totalCollectedFees) * 100) / 100);
 
   return {
-    totalStudents: Number.parseInt(studentCounts[0]?.total ?? "0", 10) || 0,
-    activeStudents: Number.parseInt(studentCounts[0]?.active ?? "0", 10) || 0,
-    totalCategories: Number.parseInt(catalogCounts[0]?.categories ?? "0", 10) || 0,
-    totalCourses: Number.parseInt(catalogCounts[0]?.courses ?? "0", 10) || 0,
+    totalStudents: Number.parseInt(s?.total_students ?? "0", 10) || 0,
+    activeStudents: Number.parseInt(s?.active_students ?? "0", 10) || 0,
+    totalCategories: Number.parseInt(s?.total_categories ?? "0", 10) || 0,
+    totalCourses: Number.parseInt(s?.total_courses ?? "0", 10) || 0,
     totalExpectedFees,
     totalCollectedFees,
     outstandingFees,
-    upcomingEventsCount: Number.parseInt(eventCounts[0]?.c ?? "0", 10) || 0,
-    announcementsCount: Number.parseInt(announcementCounts[0]?.c ?? "0", 10) || 0,
+    upcomingEventsCount: Number.parseInt(s?.upcoming_events ?? "0", 10) || 0,
+    announcementsCount: Number.parseInt(s?.announcements_count ?? "0", 10) || 0,
     categoryDistribution: categoryDistribution.map((r) => ({
       ...r,
       student_count: Number.parseInt(r.student_count ?? "0", 10) || 0,
@@ -476,11 +477,11 @@ export async function getAdminDashboardStats() {
     recentPayments: recentPayments.map((r) => ({
       ...r,
       amount: toNumber(r.amount),
-      paid_at: new Date(r.paid_at).toISOString(),
+      paid_at: toIsoStringSafe(r.paid_at),
     })),
     recentAdmissions: recentAdmissions.map((r) => ({
       ...r,
-      created_at: new Date(r.created_at).toISOString(),
+      created_at: toIsoStringSafe(r.created_at),
     })),
   };
 }
@@ -508,6 +509,6 @@ export async function getRecentAuditLogs(limit = 15) {
   `;
   return rows.map((r) => ({
     ...r,
-    created_at: new Date(r.created_at).toISOString(),
+    created_at: toIsoStringSafe(r.created_at),
   }));
 }

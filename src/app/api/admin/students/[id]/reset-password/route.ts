@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin, generateTempPassword } from "@/lib/auth/guards";
+import { invalidateSessionCacheByUserId } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
 import { runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
@@ -40,6 +41,7 @@ export async function POST(
         WHERE id = ${id}
       `;
       await tx`DELETE FROM sessions WHERE user_id = ${id}`;
+      invalidateSessionCacheByUserId(id);
 
       await writeAuditLog(tx, {
         actorUserId: auth.user.id,

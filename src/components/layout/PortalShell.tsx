@@ -154,6 +154,7 @@ export function PortalShell({
             <Link
               key={item.href}
               href={item.href}
+              prefetch
               onClick={() => setDrawerOpen(false)}
               className={cn(
                 "group relative flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-all svc-focus",
@@ -291,6 +292,7 @@ export function PortalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch
                 className={cn(
                   "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors svc-focus",
                   active ? "text-[#0B1B5B]" : "text-[#64748B]"

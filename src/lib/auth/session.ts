@@ -10,6 +10,31 @@ export const LOCALE_COOKIE_NAME = "svc_locale";
 
 const SHORT_SESSION_SECONDS = 60 * 60 * 24; // 1 day
 const REMEMBER_SESSION_SECONDS = 60 * 60 * 24 * 14; // 14 days
+const SESSION_CACHE_TTL_MS = 15_000; // 15s in-memory cache cuts remote DB round-trips on rapid navigation
+
+interface CachedSession {
+  user: SessionUser;
+  expiresAtMs: number;
+  cachedUntilMs: number;
+}
+
+const globalForSessionCache = globalThis as typeof globalThis & {
+  __svcSessionCache?: Map<string, CachedSession>;
+};
+
+function getSessionCache(): Map<string, CachedSession> {
+  if (!globalForSessionCache.__svcSessionCache) {
+    globalForSessionCache.__svcSessionCache = new Map();
+  }
+  return globalForSessionCache.__svcSessionCache;
+}
+
+export function invalidateSessionCacheByUserId(userId: string): void {
+  const cache = getSessionCache();
+  for (const [k, v] of cache.entries()) {
+    if (v.user.id === userId) cache.delete(k);
+  }
+}
 
 function shouldUseSecureCookie(): boolean {
   if (process.env.SVC_COOKIE_SECURE === "false") return false;
@@ -53,6 +78,7 @@ export async function revokeCurrentSession(): Promise<void> {
   if (token && isDatabaseConfigured()) {
     const sql = getSql();
     const tokenHash = hashSessionToken(token);
+    getSessionCache().delete(tokenHash);
     await sql`DELETE FROM sessions WHERE token_hash = ${tokenHash}`;
   }
 
@@ -72,8 +98,14 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  const sql = getSql();
   const tokenHash = hashSessionToken(token);
+  const now = Date.now();
+  const cached = getSessionCache().get(tokenHash);
+  if (cached && cached.cachedUntilMs > now && cached.expiresAtMs > now) {
+    return cached.user;
+  }
+
+  const sql = getSql();
 
   const rows = await sql<
     {
@@ -128,7 +160,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     return null;
   }
 
-  return {
+  const user: SessionUser = {
     id: row.id,
     username: row.username,
     fullName: row.full_name,
@@ -151,6 +183,14 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     joinedAt: row.joined_at ? new Date(row.joined_at).toISOString() : null,
     lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
   };
+
+  getSessionCache().set(tokenHash, {
+    user,
+    expiresAtMs: expiresMs,
+    cachedUntilMs: Date.now() + SESSION_CACHE_TTL_MS,
+  });
+
+  return user;
 }
 
 export async function requireRole(role: UserRole): Promise<SessionUser> {

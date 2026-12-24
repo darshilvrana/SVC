@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
+import { invalidateSessionCacheByUserId } from "@/lib/auth/session";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { getStudentAttendanceSummary, getStudentFeeDetails } from "@/lib/db/queries";
@@ -205,6 +206,7 @@ export async function PATCH(
 
       if (d.status && d.status !== "ACTIVE") {
         await tx`DELETE FROM sessions WHERE user_id = ${id}`;
+        invalidateSessionCacheByUserId(id);
       }
 
       await writeAuditLog(tx, {
