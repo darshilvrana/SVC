@@ -46,13 +46,11 @@ export function NotificationsView({ initialItems }: { initialItems: NotifRow[] }
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<Bell className="h-6 w-6" />}
-            title={t.phase5c.notifications.title}
-            description={t.phase5c.notifications.empty}
-          />
-        </Card>
+        <EmptyState
+          icon={<Bell className="h-6 w-6" />}
+          title={t.phase5c.notifications.title}
+          description={t.phase5c.notifications.empty}
+        />
       ) : (
         <div className="space-y-3">
           {items.map((n) => (

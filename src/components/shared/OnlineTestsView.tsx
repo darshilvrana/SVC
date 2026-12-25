@@ -148,13 +148,11 @@ export function OnlineTestsView({
       <PageHeader title={t.phase5b.tests.title} subtitle={t.phase5b.tests.subtitle} />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<Clock className="h-6 w-6" />}
-            title={t.phase5b.tests.title}
-            description={t.phase5b.tests.noTests}
-          />
-        </Card>
+        <EmptyState
+          icon={<Clock className="h-6 w-6" />}
+          title={t.phase5b.tests.title}
+          description={t.phase5b.tests.noTests}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {items.map((ot) => (

@@ -128,13 +128,11 @@ export function LeavesView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<CalendarDays className="h-6 w-6" />}
-            title={t.stage3.leaves.title}
-            description={t.stage3.leaves.noLeaves}
-          />
-        </Card>
+        <EmptyState
+          icon={<CalendarDays className="h-6 w-6" />}
+          title={t.stage3.leaves.title}
+          description={t.stage3.leaves.noLeaves}
+        />
       ) : (
         <div className="space-y-3">
           {items.map((lr) => (

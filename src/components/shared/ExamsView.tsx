@@ -103,13 +103,11 @@ export function ExamsView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<GraduationCap className="h-6 w-6" />}
-            title={t.phase5b.exams.title}
-            description={t.phase5b.exams.noExams}
-          />
-        </Card>
+        <EmptyState
+          icon={<GraduationCap className="h-6 w-6" />}
+          title={t.phase5b.exams.title}
+          description={t.phase5b.exams.noExams}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {items.map((ex) => (

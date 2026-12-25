@@ -99,13 +99,11 @@ export function ChaptersView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<Layers className="h-6 w-6" />}
-            title={t.phase5b.chapters.title}
-            description={t.phase5b.chapters.noChapters}
-          />
-        </Card>
+        <EmptyState
+          icon={<Layers className="h-6 w-6" />}
+          title={t.phase5b.chapters.title}
+          description={t.phase5b.chapters.noChapters}
+        />
       ) : (
         <div className="space-y-3">
           {items.map((ch) => {

@@ -107,13 +107,11 @@ export function QuestionBankView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<BookOpen className="h-6 w-6" />}
-            title={t.phase5b.questions.title}
-            description={t.phase5b.questions.noQuestions}
-          />
-        </Card>
+        <EmptyState
+          icon={<BookOpen className="h-6 w-6" />}
+          title={t.phase5b.questions.title}
+          description={t.phase5b.questions.noQuestions}
+        />
       ) : (
         <div className="space-y-3">
           {items.map((q) => (

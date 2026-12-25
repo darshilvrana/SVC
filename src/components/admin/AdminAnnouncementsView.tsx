@@ -109,13 +109,11 @@ export function AdminAnnouncementsView() {
           </Card>
         ))}
         {items.length === 0 && (
-          <Card>
-            <EmptyState
-              icon={<Megaphone className="h-5 w-5" />}
-              title={t.student.noAnnouncementsTitle}
-              description={t.p2.noRecords}
-            />
-          </Card>
+          <EmptyState
+            icon={<Megaphone className="h-6 w-6" />}
+            title={t.student.noAnnouncementsTitle}
+            description={t.p2.noRecords}
+          />
         )}
       </div>
 

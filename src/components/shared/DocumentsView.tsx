@@ -100,13 +100,11 @@ export function DocumentsView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<FolderOpen className="h-6 w-6" />}
-            title={t.stage3.documents.title}
-            description={t.stage3.documents.noDocs}
-          />
-        </Card>
+        <EmptyState
+          icon={<FolderOpen className="h-6 w-6" />}
+          title={t.stage3.documents.title}
+          description={t.stage3.documents.noDocs}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {items.map((d) => (
