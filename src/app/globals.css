@@ -290,6 +290,62 @@ body {
   }
 }
 
+@keyframes svcOrbitCw {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes svcOrbitCcw {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes svcRipple {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes svcLoaderBeam {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
+}
+
+@keyframes svcGoldShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.animate-svc-orbit-cw {
+  animation: svcOrbitCw 8s linear infinite;
+}
+
+.animate-svc-orbit-ccw {
+  animation: svcOrbitCcw 5.5s linear infinite;
+}
+
+.animate-svc-ripple {
+  animation: svcRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-svc-loader-beam {
+  animation: svcLoaderBeam 1.45s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.svc-gold-shimmer-text {
+  background: linear-gradient(90deg, #FFFFFF 0%, #FDE68A 40%, #F4B400 50%, #FDE68A 60%, #FFFFFF 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: svcGoldShimmer 4s linear infinite;
+}
+
 /* Respect user motion preferences strictly */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
