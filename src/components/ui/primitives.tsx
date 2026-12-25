@@ -65,12 +65,28 @@ export function Button({
 export function Card({
   className,
   hoverable = false,
+  accent,
   children,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { hoverable?: boolean }) {
+}: React.HTMLAttributes<HTMLDivElement> & {
+  hoverable?: boolean;
+  accent?: "indigo" | "gold" | "purple" | "subtle";
+}) {
+  const accentStyles = {
+    indigo: "border-t-2 border-t-[#0B1B5B]",
+    gold: "border-t-2 border-t-[#F4B400]",
+    purple: "border-t-2 border-t-[#8B5CF6]",
+    subtle: "bg-[#F8FAFC]/80 border-[#E2E8F0]",
+  };
+
   return (
     <div
-      className={cn("svc-card p-5", hoverable && "svc-card-hover", className)}
+      className={cn(
+        "svc-card p-5",
+        hoverable && "svc-card-hover",
+        accent && accentStyles[accent],
+        className
+      )}
       {...props}
     >
       {children}
@@ -168,26 +184,38 @@ export function ProgressBar({
 export function PageHeader({
   title,
   subtitle,
+  eyebrow,
   badge,
   action,
 }: {
   title: string;
   subtitle?: string;
+  eyebrow?: string;
   badge?: React.ReactNode;
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between animate-svc-fade">
+    <div className="mb-6 flex flex-col gap-3 pb-4 border-b border-[#E2E8F0]/80 sm:flex-row sm:items-end sm:justify-between animate-svc-fade">
       <div className="min-w-0">
-        {badge && <div className="mb-2">{badge}</div>}
-        <h1 className="text-xl font-bold tracking-tight text-[#0B1B5B] sm:text-2xl">
-          {title}
+        {badge ? (
+          <div className="mb-2">{badge}</div>
+        ) : eyebrow ? (
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-[#D99B00]">
+            {eyebrow}
+          </p>
+        ) : null}
+        <h1 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#0B1B5B] sm:text-2xl">
+          <span
+            className="hidden sm:inline-block h-6 w-1 rounded-full bg-gradient-to-b from-[#F4B400] to-[#0B1B5B]"
+            aria-hidden="true"
+          />
+          <span className="truncate">{title}</span>
         </h1>
         {subtitle && (
-          <p className="mt-1 text-sm text-[#64748B] max-w-2xl">{subtitle}</p>
+          <p className="mt-1.5 text-sm text-[#64748B] max-w-2xl leading-relaxed">{subtitle}</p>
         )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="shrink-0 flex flex-wrap items-center gap-2">{action}</div>}
     </div>
   );
 }
@@ -209,16 +237,22 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-6 py-10 text-center",
+        "relative overflow-hidden flex flex-col items-center justify-center rounded-2xl border border-[#E2E8F0] bg-gradient-to-b from-white via-[#F8FAFC] to-[#F1F5F9]/70 px-6 py-12 text-center shadow-[0_2px_10px_-4px_rgba(11,27,91,0.06)]",
         className
       )}
     >
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E0E7FF] text-[#0B1B5B]">
+      <div
+        className="pointer-events-none absolute -top-10 h-28 w-28 rounded-full bg-[#E0E7FF]/70 blur-2xl"
+        aria-hidden="true"
+      />
+      <div className="relative mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C7D2FE] bg-gradient-to-br from-[#E0E7FF] to-white text-[#0B1B5B] shadow-sm">
         {icon}
       </div>
-      <h3 className="text-sm font-semibold text-[#0F172A] sm:text-base">{title}</h3>
-      <p className="mt-1 max-w-md text-xs text-[#64748B] sm:text-sm">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="relative text-base font-bold text-[#0B1B5B]">{title}</h3>
+      <p className="relative mt-1.5 max-w-md text-xs text-[#64748B] sm:text-sm leading-relaxed">
+        {description}
+      </p>
+      {action && <div className="relative mt-5">{action}</div>}
     </div>
   );
 }
@@ -299,6 +333,41 @@ export function StatCard({
 /* ---------------- Skeleton ---------------- */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("svc-skeleton rounded-lg", className)} aria-hidden="true" />;
+}
+
+export function SkeletonCard({ className }: { className?: string }) {
+  return (
+    <div className={cn("svc-card p-5 space-y-3", className)} aria-hidden="true">
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-3.5 w-24" />
+        <Skeleton className="h-9 w-9 rounded-xl" />
+      </div>
+      <Skeleton className="h-7 w-28" />
+      <Skeleton className="h-3 w-36" />
+    </div>
+  );
+}
+
+/* ---------------- Responsive Table Shell ---------------- */
+export function TableShell({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "svc-card overflow-hidden p-0",
+        className
+      )}
+    >
+      <div className="overflow-x-auto [scrollbar-width:thin]">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 /* ---------------- Back Pill Button (Unified Site-Wide) ---------------- */

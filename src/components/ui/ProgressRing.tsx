@@ -4,7 +4,7 @@ import React, { useId } from "react";
 
 export function ProgressRing({
   value,
-  size = 132,
+  size = 140,
   strokeWidth = 11,
   color = "#F4B400",
   colorEnd,
@@ -32,6 +32,10 @@ export function ProgressRing({
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
 
+  // Strict inner safe width so labels (including EN/GU/HI) never touch the stroke
+  const innerDiameter = Math.max(48, size - strokeWidth * 2 - 14);
+  const safeTextWidth = Math.floor(innerDiameter * 0.84);
+
   const endStop = colorEnd ?? (variant === "dark" ? "#FDE047" : "#F4B400");
   const track = variant === "dark" ? "rgba(255, 255, 255, 0.14)" : trackColor;
 
@@ -42,14 +46,14 @@ export function ProgressRing({
     >
       {/* Subtle ambient outer halo */}
       <div
-        className="pointer-events-none absolute inset-2 rounded-full blur-xl opacity-30 transition-opacity duration-500"
+        className="pointer-events-none absolute inset-2 rounded-full blur-xl opacity-25 transition-opacity duration-500"
         style={{ background: `radial-gradient(circle, ${color} 0%, transparent 70%)` }}
         aria-hidden="true"
       />
       <svg
         width={size}
         height={size}
-        className="-rotate-90 drop-shadow-[0_4px_12px_rgba(11,27,91,0.16)]"
+        className="-rotate-90 drop-shadow-[0_4px_12px_rgba(11,27,91,0.14)]"
         aria-hidden="true"
       >
         <defs>
@@ -70,9 +74,9 @@ export function ProgressRing({
         <circle
           cx={size / 2}
           cy={size / 2}
-          r={Math.max(4, radius - strokeWidth * 0.8)}
+          r={Math.max(4, radius - strokeWidth * 0.85)}
           fill="none"
-          stroke={variant === "dark" ? "rgba(255,255,255,0.08)" : "rgba(11,27,91,0.05)"}
+          stroke={variant === "dark" ? "rgba(255,255,255,0.08)" : "rgba(11,27,91,0.06)"}
           strokeWidth={1}
           strokeDasharray="3 5"
         />
@@ -103,17 +107,20 @@ export function ProgressRing({
         />
       </svg>
 
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+      <div
+        className="absolute flex flex-col items-center justify-center text-center"
+        style={{ width: safeTextWidth }}
+      >
         <span
-          className={`tabular-nums font-extrabold tracking-tight ${
-            size >= 136 ? "text-3xl" : "text-2xl"
+          className={`tabular-nums font-extrabold tracking-tight leading-none ${
+            size >= 140 ? "text-[1.75rem]" : size >= 118 ? "text-2xl" : "text-xl"
           } ${variant === "dark" ? "text-white" : "text-[#0B1B5B]"}`}
         >
           {clamped}%
         </span>
         {label && (
           <span
-            className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.08em] leading-tight ${
+            className={`mt-1 text-[8.5px] sm:text-[9px] font-bold uppercase tracking-[0.06em] leading-[1.2] break-words ${
               variant === "dark" ? "text-[#FDE68A]" : "text-[#64748B]"
             }`}
           >
@@ -122,7 +129,7 @@ export function ProgressRing({
         )}
         {sublabel && (
           <span
-            className={`text-[10px] font-medium ${
+            className={`mt-0.5 text-[9px] font-medium leading-tight ${
               variant === "dark" ? "text-[#CBD5E1]" : "text-[#94A3B8]"
             }`}
           >
