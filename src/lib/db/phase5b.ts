@@ -281,7 +281,16 @@ export async function getPerformanceAnalytics(user: SessionUser) {
 
   const myAttempts =
     user.role === "STUDENT"
-      ? await sql`
+      ? await sql<
+          {
+            id: string;
+            title: string;
+            status: string;
+            total_score: string;
+            max_score: string;
+            submitted_at: Date | string | null;
+          }[]
+        >`
           SELECT ta.id, ot.title, ta.status, ta.total_score::text, ta.max_score::text, ta.submitted_at
           FROM test_attempts ta
           JOIN online_tests ot ON ot.id = ta.test_id
@@ -299,7 +308,9 @@ export async function getPerformanceAnalytics(user: SessionUser) {
     publishedMarkEntries: Number.parseInt(markAgg[0]?.total_entries ?? "0", 10) || 0,
     averagePublishedMark: markAgg[0]?.avg_marks ? Math.round(toNumber(markAgg[0].avg_marks) * 100) / 100 : null,
     myAttempts: myAttempts.map((a) => ({
-      ...a,
+      id: a.id,
+      title: a.title,
+      status: a.status,
       submitted_at: a.submitted_at ? toIsoStringSafe(a.submitted_at) : null,
       total_score: toNumber(a.total_score),
       max_score: toNumber(a.max_score),

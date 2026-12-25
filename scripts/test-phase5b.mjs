@@ -114,4 +114,29 @@ check("trilingual phase5b keys exist in EN, GU, and HI dictionaries", () => {
   }
 });
 
+check("report card API & page enforce strict role, ownership, and published-only rules", () => {
+  const api = read("src/app/api/exams/[id]/report-card/route.ts");
+  assert.match(api, /requireApiUser\(\)/);
+  assert.ok(api.includes("targetStudentId = auth.user.id"));
+  assert.ok(api.includes("isParentLinkedToStudent"));
+  assert.ok(api.includes("matchesTeacherAssignment"));
+  assert.ok(api.includes("resultsNotPublished"));
+  assert.ok(api.includes('"no-store"'));
+
+  const page = read("src/app/report-cards/[examId]/page.tsx");
+  assert.ok(page.includes("getCurrentUser"));
+  assert.ok(page.includes("isParentLinkedToStudent"));
+  assert.ok(page.includes("matchesTeacherAssignment"));
+
+  const mw = read("src/middleware.ts");
+  assert.ok(mw.includes('"/report-cards/:path*"'));
+});
+
+check("interactive analytics renders real SVG charts with zero fabricated data", () => {
+  const src = read("src/components/shared/AnalyticsView.tsx");
+  assert.ok(src.includes("<svg"));
+  assert.ok(src.includes("onMouseEnter"));
+  assert.ok(src.includes("data.publishedMarkEntries === 0"));
+});
+
 console.log(`\nALL ${passed} PHASE 5B CHECKS PASSED`);
