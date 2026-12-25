@@ -14,7 +14,10 @@ export interface AuthoritativeBalance {
 /**
  * Computes an authoritative student fee balance using integer-paise math:
  * Remaining = Assigned fees + Adjustments - Confirmed payments + Reversals.
- * Gracefully degrades to assigned - confirmed if optional 0008 tables are absent.
+ *
+ * Migrations 0008 and 0009 are verified live. Database errors propagate directly
+ * to the caller / transaction boundary so PostgreSQL never continues inside an
+ * aborted transaction (25P02).
  */
 export async function getAuthoritativeAccountBalance(
   db: DbClient,
@@ -32,29 +35,20 @@ export async function getAuthoritativeAccountBalance(
   `;
   const confirmedPaymentsTotal = toNumber(paidRows[0]?.paid ?? 0);
 
-  let adjustmentsTotal = 0;
-  let reversalsTotal = 0;
+  const adjRows = await db<{ adj: string }[]>`
+    SELECT COALESCE(SUM(amount), 0)::text AS adj
+    FROM fee_adjustments
+    WHERE fee_account_id = ${feeAccountId}
+  `;
+  const adjustmentsTotal = toNumber(adjRows[0]?.adj ?? 0);
 
-  try {
-    const adjRows = await db<{ adj: string }[]>`
-      SELECT COALESCE(SUM(amount), 0)::text AS adj
-      FROM fee_adjustments
-      WHERE fee_account_id = ${feeAccountId}
-    `;
-    adjustmentsTotal = toNumber(adjRows[0]?.adj ?? 0);
-
-    const revRows = await db<{ rev: string }[]>`
-      SELECT COALESCE(SUM(pr.reversal_amount), 0)::text AS rev
-      FROM payment_reversals pr
-      JOIN fee_payments fp ON fp.id = pr.payment_id
-      WHERE fp.fee_account_id = ${feeAccountId}
-    `;
-    reversalsTotal = toNumber(revRows[0]?.rev ?? 0);
-  } catch {
-    // Graceful compatibility if migration 0008 has not been applied yet
-    adjustmentsTotal = 0;
-    reversalsTotal = 0;
-  }
+  const revRows = await db<{ rev: string }[]>`
+    SELECT COALESCE(SUM(pr.reversal_amount), 0)::text AS rev
+    FROM payment_reversals pr
+    JOIN fee_payments fp ON fp.id = pr.payment_id
+    WHERE fp.fee_account_id = ${feeAccountId}
+  `;
+  const reversalsTotal = toNumber(revRows[0]?.rev ?? 0);
 
   return computeLedgerBalance({
     assignedFees,

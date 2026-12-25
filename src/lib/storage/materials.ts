@@ -130,7 +130,12 @@ export function verifyFileSignature(buffer: Buffer, mimeType: string): boolean {
 }
 
 export function buildSafeObjectPath(fileName: string, folder = "materials"): string {
-  const safeFolder = folder.replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "materials";
+  const safeFolder =
+    folder
+      .split("/")
+      .map((seg) => seg.replace(/[^a-z0-9_-]/gi, "").toLowerCase())
+      .filter(Boolean)
+      .join("/") || "materials";
   const now = new Date();
   const yyyy = now.getUTCFullYear();
   const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
@@ -281,26 +286,48 @@ export async function createSignedUploadTarget(
 }
 
 /**
- * Downloads the uploaded object header (up to 512 bytes) to verify magic-byte signature
- * and confirm existence before finalizing a database record.
+ * Verifies an uploaded object against authoritative Supabase Storage metadata:
+ * existence, actual stored byte size (never trusting client-supplied fileSize),
+ * and magic-byte header signature.
  */
 export async function verifyUploadedObject(
   storageKey: string,
   mimeType: string
-): Promise<{ exists: boolean; validSignature: boolean }> {
+): Promise<{ exists: boolean; actualSize: number; validSignature: boolean }> {
   if (!isSupabaseObjectKey(storageKey) || !isSupabaseStorageConfigured()) {
-    return { exists: false, validSignature: false };
+    return { exists: false, actualSize: 0, validSignature: false };
   }
   const objectPath = storageKey.slice(SUPABASE_PREFIX.length);
-  const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase.storage
-    .from(getBucketName())
-    .download(objectPath);
-
-  if (error || !data) {
-    return { exists: false, validSignature: false };
+  if (!objectPath || objectPath.includes("..") || objectPath.includes("\\")) {
+    return { exists: false, actualSize: 0, validSignature: false };
   }
+
+  const supabase = getSupabaseAdmin();
+  const bucket = supabase.storage.from(getBucketName());
+
+  const dir = path.posix.dirname(objectPath);
+  const fileName = path.posix.basename(objectPath);
+  let metadataSize: number | null = null;
+  if (dir && dir !== "." && fileName) {
+    const { data: listed } = await bucket.list(dir, { limit: 100, search: fileName });
+    const entry = listed?.find((item) => item.name === fileName);
+    const rawSize = entry?.metadata && typeof entry.metadata.size === "number" ? entry.metadata.size : null;
+    if (rawSize !== null && Number.isFinite(rawSize)) {
+      metadataSize = rawSize;
+    }
+  }
+
+  const { data, error } = await bucket.download(objectPath);
+  if (error || !data) {
+    return { exists: false, actualSize: 0, validSignature: false };
+  }
+
+  const actualSize = metadataSize !== null ? metadataSize : data.size;
   const slice = data.slice(0, 512);
   const buffer = Buffer.from(await slice.arrayBuffer());
-  return { exists: true, validSignature: verifyFileSignature(buffer, mimeType) };
+  return {
+    exists: true,
+    actualSize,
+    validSignature: verifyFileSignature(buffer, mimeType),
+  };
 }

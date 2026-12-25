@@ -72,44 +72,27 @@ export async function POST(request: Request) {
 
       const prevBalance = await getAuthoritativeAccountBalance(tx, accountId);
 
-      // Include idempotency_key when column exists (migration 0009)
-      if (idempotencyKey) {
-        await tx`
-          INSERT INTO fee_payments (
-            id, fee_account_id, amount, description, payment_method, reference_no, status, paid_at, recorded_by, idempotency_key
-          ) VALUES (
-            ${paymentId}, ${accountId}, ${d.amount}, ${d.description},
-            ${d.paymentMethod}, ${d.referenceNo?.trim() || null}, ${d.status},
-            ${d.paidAt || new Date().toISOString()}, ${auth.user.id}, ${idempotencyKey}
-          )
-        `;
-      } else {
-        await tx`
-          INSERT INTO fee_payments (
-            id, fee_account_id, amount, description, payment_method, reference_no, status, paid_at, recorded_by
-          ) VALUES (
-            ${paymentId}, ${accountId}, ${d.amount}, ${d.description},
-            ${d.paymentMethod}, ${d.referenceNo?.trim() || null}, ${d.status},
-            ${d.paidAt || new Date().toISOString()}, ${auth.user.id}
-          )
-        `;
-      }
+      // Always insert payment + receipt atomically; any failure rolls back the transaction.
+      await tx`
+        INSERT INTO fee_payments (
+          id, fee_account_id, amount, description, payment_method, reference_no, status, paid_at, recorded_by, idempotency_key
+        ) VALUES (
+          ${paymentId}, ${accountId}, ${d.amount}, ${d.description},
+          ${d.paymentMethod}, ${d.referenceNo?.trim() || null}, ${d.status},
+          ${d.paidAt || new Date().toISOString()}, ${auth.user.id}, ${idempotencyKey}
+        )
+      `;
 
       const newBalance = await getAuthoritativeAccountBalance(tx, accountId);
 
-      // Atomically create receipt record when payment_receipts table is present (migration 0008)
-      try {
-        await tx`
-          INSERT INTO payment_receipts (
-            id, payment_id, receipt_number, previous_balance, remaining_balance, issued_by
-          ) VALUES (
-            ${crypto.randomUUID()}, ${paymentId}, ${receiptNumber},
-            ${prevBalance.remainingBalance}, ${newBalance.remainingBalance}, ${auth.user.id}
-          )
-        `;
-      } catch {
-        // Graceful fallback if migration 0008 is not yet applied
-      }
+      await tx`
+        INSERT INTO payment_receipts (
+          id, payment_id, receipt_number, previous_balance, remaining_balance, issued_by
+        ) VALUES (
+          ${crypto.randomUUID()}, ${paymentId}, ${receiptNumber},
+          ${prevBalance.remainingBalance}, ${newBalance.remainingBalance}, ${auth.user.id}
+        )
+      `;
 
       await writeAuditLog(tx, {
         actorUserId: auth.user.id,

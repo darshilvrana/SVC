@@ -71,7 +71,8 @@ check("direct-to-Supabase signed upload APIs enforce auth, MIME, size, prefix, a
 
   const fin = read("src/app/api/documents/finalize/route.ts");
   assert.match(fin, /requireApiUser\(\)/);
-  assert.ok(fin.includes("expectedPrefix"));
+  assert.ok(fin.includes("authorizeDocumentUpload"));
+  assert.ok(fin.includes("isExpectedUserDocumentStorageKey"));
   assert.ok(fin.includes("verifyUploadedObject"));
   assert.ok(fin.includes("deleteMaterialFile"));
 });

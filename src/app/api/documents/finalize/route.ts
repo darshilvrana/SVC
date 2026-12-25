@@ -1,29 +1,33 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
-import { runInTransaction } from "@/lib/db";
+import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
-import { isParentLinkedToStudent } from "@/lib/db/stage3";
+import {
+  authorizeDocumentUpload,
+  hasAllowedDocumentExtension,
+  isExpectedUserDocumentStorageKey,
+  VALID_DOCUMENT_CATEGORIES,
+} from "@/lib/storage/document-auth";
 import {
   ALLOWED_MATERIAL_MIME_TYPES,
   deleteMaterialFile,
-  isSupabaseObjectKey,
   MAX_MATERIAL_BYTES,
   verifyUploadedObject,
 } from "@/lib/storage/materials";
 
-const VALID_CATEGORIES = new Set([
-  "STUDENT_DOC",
-  "PARENT_DOC",
-  "ASSIGNMENT_ATTACHMENT",
-  "SUBMISSION_ATTACHMENT",
-  "LEAVE_DOC",
-  "ACADEMIC_DOC",
-]);
-
 /**
- * Verifies a direct-to-Supabase uploaded object (existence + magic-byte signature)
- * before writing the database row. Deletes spoofed/failed objects safely.
+ * Finalizes a direct-to-Supabase uploaded document.
+ *
+ * Strict ordering:
+ * 1. Authenticate.
+ * 2. Validate input (category, title, extension, MIME). Client fileSize is NOT trusted.
+ * 3. Independently enforce role, ownership, and teacher/parent scope (zero deletion on failure).
+ * 4. Validate server-generated, user-scoped storage path (prevents cross-user finalization).
+ * 5. Reject already-finalized storage keys (one-time finalization, zero deletion).
+ * 6. Verify actual object existence, authoritative byte size (<= 15 MB), and magic bytes.
+ * 7. Write DB row + audit log atomically using the server-measured file size.
+ * 8. Safely clean up ONLY this user's unfinalized invalid/failed object.
  */
 export async function POST(request: Request) {
   const auth = await requireApiUser();
@@ -33,7 +37,6 @@ export async function POST(request: Request) {
     storageKey?: string;
     fileName?: string;
     mimeType?: string;
-    fileSize?: number;
     title?: string;
     description?: string;
     category?: string;
@@ -50,55 +53,67 @@ export async function POST(request: Request) {
   const storageKey = String(body.storageKey ?? "").trim();
   const fileName = String(body.fileName ?? "").trim();
   const mimeType = String(body.mimeType ?? "").trim();
-  const fileSize = Number(body.fileSize ?? 0);
   const title = String(body.title ?? "").trim();
   const description = String(body.description ?? "").trim();
   const category = String(body.category ?? "").trim().toUpperCase();
-  const expectedPrefix = `supabase:documents/${category.toLowerCase()}/`;
+  const courseId = typeof body.courseId === "string" ? body.courseId.trim() || null : null;
+  const batchId = typeof body.batchId === "string" ? body.batchId.trim() || null : null;
 
-  if (
-    !storageKey ||
-    !isSupabaseObjectKey(storageKey) ||
-    !storageKey.startsWith(expectedPrefix) ||
-    storageKey.includes("..") ||
-    !fileName ||
-    !title ||
-    !VALID_CATEGORIES.has(category)
-  ) {
+  if (!storageKey || !fileName || !title || !VALID_DOCUMENT_CATEGORIES.has(category)) {
     return NextResponse.json({ error: "validationError" }, { status: 400 });
   }
-
-  if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > MAX_MATERIAL_BYTES) {
-    return NextResponse.json({ error: "invalidFileSize" }, { status: 400 });
-  }
-  if (!ALLOWED_MATERIAL_MIME_TYPES.has(mimeType)) {
+  if (!hasAllowedDocumentExtension(fileName) || !ALLOWED_MATERIAL_MIME_TYPES.has(mimeType)) {
     return NextResponse.json({ error: "unsupportedFileType" }, { status: 400 });
   }
 
-  let studentUserId: string | null = String(body.studentUserId ?? "").trim() || null;
-  if (auth.user.role === "STUDENT") {
-    studentUserId = auth.user.id;
-    if (category === "ACADEMIC_DOC" || category === "ASSIGNMENT_ATTACHMENT") {
-      await deleteMaterialFile(storageKey);
-      return NextResponse.json({ error: "forbidden" }, { status: 403 });
-    }
-  } else if (auth.user.role === "PARENT") {
-    if (!studentUserId || !(await isParentLinkedToStudent(auth.user.id, studentUserId, true))) {
-      await deleteMaterialFile(storageKey);
-      return NextResponse.json({ error: "forbidden" }, { status: 403 });
-    }
+  // Independent authorization check BEFORE inspecting or deleting any storage object
+  const authz = await authorizeDocumentUpload(auth.user, {
+    category,
+    studentUserId: typeof body.studentUserId === "string" ? body.studentUserId : null,
+    courseId,
+    batchId,
+  });
+  if (!authz.allowed) {
+    return NextResponse.json({ error: authz.error }, { status: authz.status });
   }
 
+  // Strict user-scoped storage path check prevents cross-user finalization / path traversal
+  if (!isExpectedUserDocumentStorageKey(storageKey, category, auth.user.id)) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
+  // One-time finalization guard: never overwrite or delete an already-finalized document
+  const sql = getSql();
+  const existing = await sql<{ id: string }[]>`
+    SELECT id FROM documents WHERE storage_key = ${storageKey} LIMIT 1
+  `;
+  if (existing.length > 0) {
+    return NextResponse.json({ error: "alreadyFinalized" }, { status: 409 });
+  }
+
+  // Inspect authoritative Supabase Storage metadata and header magic bytes
   const verification = await verifyUploadedObject(storageKey, mimeType);
   if (!verification.exists) {
     return NextResponse.json({ error: "uploadedObjectMissing" }, { status: 404 });
   }
+
+  if (
+    !Number.isFinite(verification.actualSize) ||
+    verification.actualSize <= 0 ||
+    verification.actualSize > MAX_MATERIAL_BYTES
+  ) {
+    await deleteMaterialFile(storageKey);
+    return NextResponse.json({ error: "invalidFileSize" }, { status: 400 });
+  }
+
   if (!verification.validSignature) {
     await deleteMaterialFile(storageKey);
     return NextResponse.json({ error: "invalidFileContent" }, { status: 400 });
   }
 
+  const authoritativeSize = verification.actualSize;
   const id = crypto.randomUUID();
+
   try {
     await runInTransaction(async (tx) => {
       await tx`
@@ -107,8 +122,8 @@ export async function POST(request: Request) {
           file_name, storage_key, mime_type, file_size, uploaded_by, is_active
         ) VALUES (
           ${id}, ${category}, ${title}, ${description || null},
-          ${studentUserId}, ${body.courseId || null}, ${body.batchId || null},
-          ${fileName}, ${storageKey}, ${mimeType}, ${fileSize}, ${auth.user.id}, TRUE
+          ${authz.resolvedStudentUserId}, ${courseId}, ${batchId},
+          ${fileName}, ${storageKey}, ${mimeType}, ${authoritativeSize}, ${auth.user.id}, TRUE
         )
       `;
       await writeAuditLog(tx, {
@@ -116,13 +131,28 @@ export async function POST(request: Request) {
         action: "DOCUMENT_UPLOADED_DIRECT",
         entityType: "DOCUMENT",
         entityId: id,
-        newValue: { category, title, fileSize, studentUserId },
+        newValue: {
+          category,
+          title,
+          fileSize: authoritativeSize,
+          studentUserId: authz.resolvedStudentUserId,
+        },
       });
     });
-  } catch {
+  } catch (err) {
+    const pgCode =
+      typeof err === "object" && err && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
+    if (pgCode === "23505") {
+      return NextResponse.json({ error: "alreadyFinalized" }, { status: 409 });
+    }
     await deleteMaterialFile(storageKey);
     return NextResponse.json({ error: "uploadFailed" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, id, title, fileName }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, id, title, fileName, fileSize: authoritativeSize },
+    { status: 201 }
+  );
 }
