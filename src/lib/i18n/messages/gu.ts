@@ -819,4 +819,18 @@ export const gu: TranslationDictionary = {
       empty: "હજુ કોઈ ઓડિટ ઘટના નોંધાઈ નથી.",
     },
   },
+  print: {
+    printSavePdf: "પ્રિન્ટ / PDF સાચવો",
+    reportCardTitle: "શૈક્ષણિક રિપોર્ટ કાર્ડ",
+    receiptTitle: "ચુકવણી રસીદ",
+    amountPaid: "ચૂકવેલ રકમ",
+    paymentDate: "ચુકવણી તારીખ",
+    paymentMode: "ચુકવણી માધ્યમ",
+    reference: "સંદર્ભ નંબર",
+    authorizedSignatory: "અધિકૃત હસ્તાક્ષર — શ્રી વિદ્યા કોચિંગ ક્લાસીસ",
+    parentFeesTitle: "ફી અને રસીદો",
+    parentFeesSubtitle: "તમારા ચકાસાયેલા બાળકોની અધિકૃત ફી વિગતો અને ચુકવણી રસીદો.",
+    idCardsTitle: "વિદ્યાર્થી ID કાર્ડ",
+    idCardsSubtitle: "સક્રિય વિદ્યાર્થીઓ માટે પ્રિન્ટ કરવા યોગ્ય SVC ID કાર્ડ.",
+  },
 };

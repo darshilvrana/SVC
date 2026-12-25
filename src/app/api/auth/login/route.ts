@@ -5,9 +5,9 @@ import { createSession, LOCALE_COOKIE_NAME } from "@/lib/auth/session";
 import { getPortalHome } from "@/lib/auth/permissions";
 import type { UserRole } from "@/lib/types";
 import {
-  checkLoginRateLimit,
-  clearLoginRateLimit,
-  recordFailedLogin,
+  checkLoginRateLimitShared,
+  clearLoginRateLimitShared,
+  recordFailedLoginShared,
 } from "@/lib/auth/rate-limit";
 import { loginSchema } from "@/lib/validation";
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const { password, rememberMe } = parsed.data;
   const rateKey = getClientKey(request, username);
 
-  const limit = checkLoginRateLimit(rateKey);
+  const limit = await checkLoginRateLimitShared(rateKey);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "rateLimited", retryAfterSeconds: limit.retryAfterSeconds },
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
   const user = rows[0];
   if (!user || !verifyPassword(password, user.password_hash)) {
-    recordFailedLogin(rateKey);
+    await recordFailedLoginShared(rateKey);
     return NextResponse.json({ error: "invalidCredentials" }, { status: 401 });
   }
 
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "accountInactive" }, { status: 403 });
   }
 
-  clearLoginRateLimit(rateKey);
+  await clearLoginRateLimitShared(rateKey);
   await sql`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
   await createSession(user.id, rememberMe, request.headers.get("user-agent"));
 

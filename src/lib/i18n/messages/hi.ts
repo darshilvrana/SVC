@@ -819,4 +819,18 @@ export const hi: TranslationDictionary = {
       empty: "अभी कोई ऑडिट घटना दर्ज नहीं है।",
     },
   },
+  print: {
+    printSavePdf: "प्रिंट / PDF सहेजें",
+    reportCardTitle: "शैक्षणिक रिपोर्ट कार्ड",
+    receiptTitle: "भुगतान रसीद",
+    amountPaid: "भुगतान राशि",
+    paymentDate: "भुगतान तिथि",
+    paymentMode: "माध्यम",
+    reference: "संदर्भ संख्या",
+    authorizedSignatory: "अधिकृत हस्ताक्षरकर्ता — श्री विद्या कोचिंग क्लासेस",
+    parentFeesTitle: "फ़ीस एवं रसीदें",
+    parentFeesSubtitle: "आपके सत्यापित जुड़े हुए बच्चों का अधिकृत फ़ीस सारांश और भुगतान रसीदें।",
+    idCardsTitle: "विद्यार्थी ID कार्ड",
+    idCardsSubtitle: "सक्रिय विद्यार्थियों के लिए प्रिंट करने योग्य SVC ID कार्ड।",
+  },
 };

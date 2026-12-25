@@ -817,6 +817,20 @@ export const en = {
       empty: "No audit events recorded yet.",
     },
   },
+  print: {
+    printSavePdf: "Print / Save as PDF",
+    reportCardTitle: "Academic Report Card",
+    receiptTitle: "Payment Receipt",
+    amountPaid: "Amount Paid",
+    paymentDate: "Payment Date",
+    paymentMode: "Mode",
+    reference: "Reference",
+    authorizedSignatory: "Authorized Signatory — Shree Vidhya Coaching Classes",
+    parentFeesTitle: "Fees & Receipts",
+    parentFeesSubtitle: "Authorized fee summaries and payment receipts for your verified linked children.",
+    idCardsTitle: "Student ID Cards",
+    idCardsSubtitle: "Print-ready SVC-branded ID cards for active students.",
+  },
 } as const;
 
 type DeepString<T> = {

@@ -254,3 +254,53 @@ export async function deleteMaterialFile(storageKey: string): Promise<void> {
     }
   }
 }
+
+/**
+ * Generates a short-lived direct-to-Supabase signed upload URL so files up to 15 MB
+ * bypass Vercel's 4.5 MB serverless request body limit without exposing service keys.
+ */
+export async function createSignedUploadTarget(
+  folder: string,
+  fileName: string
+): Promise<{ storageKey: string; signedUrl: string; token: string } | null> {
+  if (!isSupabaseStorageConfigured()) return null;
+  const objectPath = buildSafeObjectPath(fileName, folder);
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.storage
+    .from(getBucketName())
+    .createSignedUploadUrl(objectPath, { upsert: false });
+
+  if (error || !data?.signedUrl || !data?.token) {
+    return null;
+  }
+  return {
+    storageKey: `${SUPABASE_PREFIX}${objectPath}`,
+    signedUrl: data.signedUrl,
+    token: data.token,
+  };
+}
+
+/**
+ * Downloads the uploaded object header (up to 512 bytes) to verify magic-byte signature
+ * and confirm existence before finalizing a database record.
+ */
+export async function verifyUploadedObject(
+  storageKey: string,
+  mimeType: string
+): Promise<{ exists: boolean; validSignature: boolean }> {
+  if (!isSupabaseObjectKey(storageKey) || !isSupabaseStorageConfigured()) {
+    return { exists: false, validSignature: false };
+  }
+  const objectPath = storageKey.slice(SUPABASE_PREFIX.length);
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.storage
+    .from(getBucketName())
+    .download(objectPath);
+
+  if (error || !data) {
+    return { exists: false, validSignature: false };
+  }
+  const slice = data.slice(0, 512);
+  const buffer = Buffer.from(await slice.arrayBuffer());
+  return { exists: true, validSignature: verifyFileSignature(buffer, mimeType) };
+}

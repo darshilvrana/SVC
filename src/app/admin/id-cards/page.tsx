@@ -1,11 +1,13 @@
-import { requireRole } from "@/lib/auth/session";
+import { getRequestLocale, requireRole } from "@/lib/auth/session";
+import { getDictionary } from "@/lib/i18n";
 import { getSql } from "@/lib/db";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Card, PageHeader } from "@/components/ui/primitives";
 import { PrintButton } from "@/components/shared/PrintButton";
 
 export default async function AdminIdCardsPage() {
-  await requireRole("ADMIN");
+  const [, locale] = await Promise.all([requireRole("ADMIN"), getRequestLocale()]);
+  const t = getDictionary(locale);
   const sql = getSql();
   const students = await sql<
     {
@@ -31,9 +33,9 @@ export default async function AdminIdCardsPage() {
     <div className="space-y-6">
       <div className="print:hidden">
         <PageHeader
-          title="Student ID Cards"
-          subtitle="Print-ready SVC-branded ID cards for active students."
-          action={<PrintButton label="Print ID Cards" />}
+          title={t.print.idCardsTitle}
+          subtitle={t.print.idCardsSubtitle}
+          action={<PrintButton label={t.print.printSavePdf} />}
         />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

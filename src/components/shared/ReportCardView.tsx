@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Printer } from "lucide-react";
+import { useI18n } from "@/components/providers/I18nProvider";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 
@@ -47,6 +48,7 @@ export interface ReportCardPayload {
 }
 
 export function ReportCardView({ data }: { data: ReportCardPayload }) {
+  const { t } = useI18n();
   const { exam, reportCard, attendance } = data;
 
   return (
@@ -54,7 +56,7 @@ export function ReportCardView({ data }: { data: ReportCardPayload }) {
       <div className="flex items-center justify-end gap-2 print:hidden">
         <Button variant="gold" onClick={() => window.print()}>
           <Printer className="h-4 w-4" aria-hidden="true" />
-          <span>Print / Save as PDF</span>
+          <span>{t.print.printSavePdf}</span>
         </Button>
       </div>
 
@@ -64,7 +66,7 @@ export function ReportCardView({ data }: { data: ReportCardPayload }) {
           <SvcLogo variant="dark" showTagline />
           <div className="text-center sm:text-right">
             <h1 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
-              Academic Report Card
+              {t.print.reportCardTitle}
             </h1>
             <p className="text-xs font-semibold text-[#475569]">
               {exam.name} • {exam.academicYear}

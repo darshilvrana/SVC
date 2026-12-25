@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, getRequestLocale } from "@/lib/auth/session";
+import { getDictionary } from "@/lib/i18n";
 import { getSql, toIsoStringSafe, toNumber } from "@/lib/db";
 import { isParentLinkedToStudent } from "@/lib/db/stage3";
 import { formatCurrencyINR } from "@/lib/utils";
@@ -12,8 +13,9 @@ export default async function PaymentReceiptPage({
 }: {
   params: Promise<{ paymentId: string }>;
 }) {
-  const user = await getCurrentUser();
+  const [user, locale] = await Promise.all([getCurrentUser(), getRequestLocale()]);
   if (!user) redirect("/login");
+  const t = getDictionary(locale);
 
   const { paymentId } = await params;
   const sql = getSql();
@@ -61,13 +63,13 @@ export default async function PaymentReceiptPage({
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-6">
       <div className="flex justify-end print:hidden">
-        <PrintButton />
+        <PrintButton label={t.print.printSavePdf} />
       </div>
       <Card className="border-2 border-[#0B1B5B]/20 bg-white p-8 space-y-6 print:border-[#0B1B5B] print:shadow-none">
         <div className="flex flex-col items-center justify-between gap-4 border-b-2 border-[#F4B400] pb-4 sm:flex-row">
           <SvcLogo variant="dark" showTagline />
           <div className="text-center sm:text-right">
-            <h1 className="text-lg font-extrabold text-[#0B1B5B]">Payment Receipt</h1>
+            <h1 className="text-lg font-extrabold text-[#0B1B5B]">{t.print.receiptTitle}</h1>
             <p className="font-mono text-xs text-[#475569]">{receiptNo}</p>
           </div>
         </div>
@@ -104,17 +106,17 @@ export default async function PaymentReceiptPage({
 
         <div className="flex items-center justify-between rounded-xl border border-[#F4B400]/45 bg-[#FFFBEB] p-4">
           <div>
-            <p className="text-xs text-[#64748B]">Amount Paid</p>
+            <p className="text-xs text-[#64748B]">{t.print.amountPaid}</p>
             <p className="text-2xl font-extrabold text-[#0B1B5B]">
-              {formatCurrencyINR(toNumber(row.amount), "en")}
+              {formatCurrencyINR(toNumber(row.amount), locale)}
             </p>
           </div>
           <Badge variant={row.status === "CONFIRMED" ? "success" : "warning"}>{row.status}</Badge>
         </div>
 
-        <p className="text-xs text-[#475569]">Description: {row.description}</p>
+        <p className="text-xs text-[#475569]">{t.common.description}: {row.description}</p>
         <div className="border-t border-[#E2E8F0] pt-8 text-right text-xs text-[#64748B]">
-          Authorized Signatory — Shree Vidhya Coaching Classes
+          {t.print.authorizedSignatory}
         </div>
       </Card>
     </div>

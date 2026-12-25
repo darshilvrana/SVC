@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Wallet, Printer } from "lucide-react";
-import { requireRole } from "@/lib/auth/session";
+import { getRequestLocale, requireRole } from "@/lib/auth/session";
 import { getSql, toIsoStringSafe, toNumber } from "@/lib/db";
-import { computeLedgerBalance } from "@/lib/finance";
+import { getAuthoritativeAccountBalance } from "@/lib/db/finance";
+import { getDictionary } from "@/lib/i18n";
 import { formatCurrencyINR } from "@/lib/utils";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/primitives";
 
 export default async function ParentFeesPage() {
-  const user = await requireRole("PARENT");
+  const [user, locale] = await Promise.all([requireRole("PARENT"), getRequestLocale()]);
+  const t = getDictionary(locale);
   const sql = getSql();
 
   const accounts = await sql<
@@ -17,16 +19,10 @@ export default async function ParentFeesPage() {
       student_name: string;
       student_code: string;
       academic_year: string;
-      total_fees: string;
-      paid_fees: string;
     }[]
   >`
     SELECT fa.id AS account_id, fa.student_user_id, u.full_name AS student_name,
-           sp.student_code, fa.academic_year, fa.total_fees::text,
-           COALESCE((
-             SELECT SUM(fp.amount) FROM fee_payments fp
-             WHERE fp.fee_account_id = fa.id AND fp.status = 'CONFIRMED'
-           ), 0)::text AS paid_fees
+           sp.student_code, fa.academic_year
     FROM parent_student_links l
     JOIN fee_accounts fa ON fa.student_user_id = l.student_user_id
     JOIN users u ON u.id = l.student_user_id
@@ -34,6 +30,11 @@ export default async function ParentFeesPage() {
     WHERE l.parent_user_id = ${user.id} AND l.is_verified = TRUE
     ORDER BY u.full_name ASC, fa.academic_year DESC
   `;
+
+  const balances = new Map<string, Awaited<ReturnType<typeof getAuthoritativeAccountBalance>>>();
+  for (const acc of accounts) {
+    balances.set(acc.account_id, await getAuthoritativeAccountBalance(sql, acc.account_id));
+  }
 
   const payments = await sql<
     {
@@ -61,8 +62,8 @@ export default async function ParentFeesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Fees & Receipts"
-        subtitle="Authorized fee summaries and payment receipts for your verified linked children."
+        title={t.print.parentFeesTitle}
+        subtitle={t.print.parentFeesSubtitle}
       />
 
       {accounts.length === 0 ? (
@@ -76,12 +77,7 @@ export default async function ParentFeesPage() {
       ) : (
         <div className="space-y-5">
           {accounts.map((acc) => {
-            const bal = computeLedgerBalance({
-              assignedFees: toNumber(acc.total_fees),
-              adjustmentsTotal: 0,
-              confirmedPaymentsTotal: toNumber(acc.paid_fees),
-              reversalsTotal: 0,
-            });
+            const bal = balances.get(acc.account_id)!;
             const accPayments = payments.filter((p) => p.fee_account_id === acc.account_id);
 
             return (

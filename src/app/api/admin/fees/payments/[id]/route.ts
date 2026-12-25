@@ -45,6 +45,15 @@ export async function PATCH(
       const existing = rows[0];
       if (!existing) throw new Error("NOT_FOUND");
 
+      // Prevent silent in-place mutation of amount or status on CONFIRMED payments
+      if (existing.status === "CONFIRMED") {
+        const amountChanged = d.amount !== undefined && d.amount !== toNumber(existing.amount);
+        const statusChanged = d.status !== undefined && d.status !== existing.status;
+        if (amountChanged || statusChanged) {
+          throw new Error("CONFIRMED_PAYMENT_LOCKED");
+        }
+      }
+
       await tx`
         UPDATE fee_payments
         SET amount = ${d.amount ?? toNumber(existing.amount)},
@@ -84,6 +93,12 @@ export async function PATCH(
   } catch (err) {
     if (err instanceof Error && err.message === "NOT_FOUND") {
       return NextResponse.json({ error: "notFound" }, { status: 404 });
+    }
+    if (err instanceof Error && err.message === "CONFIRMED_PAYMENT_LOCKED") {
+      return NextResponse.json(
+        { error: "useReversalForConfirmedPayment" },
+        { status: 409 }
+      );
     }
     return NextResponse.json({ error: "updateFailed" }, { status: 500 });
   }
