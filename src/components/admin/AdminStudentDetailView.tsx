@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check } from "lucide-react";
+import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check, Phone, Mail, ClipboardCheck } from "lucide-react";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -261,30 +261,79 @@ export function AdminStudentDetailView({
         </Badge>
       </div>
 
-      {/* Header Card */}
-      <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-svc-gradient text-white border-none">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F4B400]/70 bg-white/15 text-lg font-extrabold text-[#FDE68A]">
-            {getInitials(student.fullName)}
+      {/* Royal Indigo Profile Hero (matching Parents) */}
+      <div className="relative overflow-hidden rounded-3xl bg-svc-gradient px-5 py-6 text-white shadow-[0_14px_34px_-12px_rgba(11,27,91,0.4)] sm:px-7">
+        <div
+          className="svc-dot-pattern pointer-events-none absolute inset-0 opacity-30"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#F4B400]/50 bg-white/10 text-lg font-extrabold text-[#F4B400] shadow-inner">
+              {getInitials(student.fullName)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="truncate text-xl font-extrabold sm:text-2xl">{student.fullName}</h1>
+                <Badge
+                  variant={
+                    student.status === "ACTIVE"
+                      ? "success"
+                      : student.status === "ARCHIVED"
+                      ? "neutral"
+                      : "danger"
+                  }
+                >
+                  {student.status}
+                </Badge>
+              </div>
+              <p className="mt-1 font-mono text-xs text-[#E0E7FF]">
+                {student.studentCode} • {student.courseName || t.common.notAssigned}
+                {student.batchName ? ` • ${student.batchName}` : ""}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#CBD5E1]">
+                {student.phone && (
+                  <span className="inline-flex items-center gap-1">
+                    <Phone className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+                    {student.phone}
+                  </span>
+                )}
+                {student.email && (
+                  <span className="inline-flex items-center gap-1">
+                    <Mail className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+                    {student.email}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold">{student.fullName}</h1>
-            <p className="text-xs text-[#E0E7FF]">
-              {student.studentCode} • {student.courseName || t.common.notAssigned}
-            </p>
+
+          <div className="flex flex-wrap gap-2.5 self-start sm:self-center">
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5">
+              <Wallet className="h-4 w-4 text-[#F4B400]" aria-hidden="true" />
+              <div className="leading-tight">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#CBD5E1]">
+                  {t.student.remainingFees}
+                </p>
+                <p className="text-base font-extrabold text-white tabular-nums">
+                  {formatCurrencyINR(fees.summary.remainingFees, locale)}
+                </p>
+              </div>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5">
+              <ClipboardCheck className="h-4 w-4 text-[#F4B400]" aria-hidden="true" />
+              <div className="leading-tight">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[#CBD5E1]">
+                  {t.student.attendancePercent}
+                </p>
+                <p className="text-base font-extrabold text-white tabular-nums">
+                  {attendance.percentage}%
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <div className="rounded-xl bg-white/10 px-3 py-2">
-            <span className="block text-[10px] text-[#FDE68A]">{t.student.remainingFees}</span>
-            <span className="font-bold">{formatCurrencyINR(fees.summary.remainingFees, locale)}</span>
-          </div>
-          <div className="rounded-xl bg-white/10 px-3 py-2">
-            <span className="block text-[10px] text-[#FDE68A]">{t.student.attendancePercent}</span>
-            <span className="font-bold">{attendance.percentage}%</span>
-          </div>
-        </div>
-      </Card>
+      </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download, AlertCircle, Sparkles } from "lucide-react";
+import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download, AlertCircle, Sparkles, UserCheck, Wallet } from "lucide-react";
 import type { EducationCategoryItem, FeeSummary } from "@/lib/types";
 import {
   DEFAULT_BRANCH,
@@ -14,7 +14,7 @@ import {
 import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatCurrencyINR } from "@/lib/utils";
+import { formatCurrencyINR, getInitials } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 
@@ -258,11 +258,19 @@ export function AdminStudentsView({
     return <Badge variant="danger">{t.common.inactive}</Badge>;
   };
 
+  const activeCount = items.filter((st) => st.status === "ACTIVE").length;
+  const collectedTotal = items.reduce((acc, st) => acc + (st.feeSummary.paidFees ?? 0), 0);
+
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title={t.admin.studentsTitle}
         subtitle={t.admin.studentsSubtitle}
+        badge={
+          <Badge variant="indigo">
+            {total} Total • {activeCount} Active
+          </Badge>
+        }
         action={
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -285,10 +293,51 @@ export function AdminStudentsView({
         }
       />
 
+      {/* Quick KPI Stats (matching Parents) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Card accent="indigo" className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+              Total Students
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#0B1B5B] tabular-nums">{total}</p>
+          </div>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E0E7FF] text-[#0B1B5B]">
+            <Users className="h-5 w-5" aria-hidden="true" />
+          </span>
+        </Card>
+        <Card className="p-4 border-t-2 border-t-[#059669] flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#065F46]">
+              Active (This Page)
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#047857] tabular-nums">
+              {activeCount}
+            </p>
+          </div>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D1FAE5] text-[#047857]">
+            <UserCheck className="h-5 w-5" aria-hidden="true" />
+          </span>
+        </Card>
+        <Card accent="gold" className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">
+              Fees Collected (Page)
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#B45309] tabular-nums">
+              {formatCurrencyINR(collectedTotal, locale)}
+            </p>
+          </div>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+            <Wallet className="h-5 w-5" aria-hidden="true" />
+          </span>
+        </Card>
+      </div>
+
       <Card className="p-0 overflow-hidden">
-        {/* Toolbar */}
-        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] p-4 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
+        {/* Toolbar — Search + Side-by-Side Fixed-Width Filter Dropdowns */}
+        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] p-4 xl:flex-row xl:items-center">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <Input
               value={q}
@@ -300,49 +349,58 @@ export function AdminStudentsView({
               className="pl-9"
             />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Select
-              value={categoryId}
-              onChange={(e) => {
-                setCategoryId(e.target.value);
-                setCourseId("");
-                setPage(1);
-              }}
-              className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
-            >
-              <option value="">{t.common.category}: {t.common.all}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
-              ))}
-            </Select>
-            <Select
-              value={courseId}
-              onChange={(e) => {
-                setCourseId(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
-            >
-              <option value="">{t.common.course}: {t.common.all}</option>
-              {allCourses
-                .filter((c) => !categoryId || c.categoryId === categoryId)
-                .map((c) => (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:flex xl:items-center xl:shrink-0">
+            <div className="xl:w-[180px]">
+              <Select
+                size="md"
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setCourseId("");
+                  setPage(1);
+                }}
+                className="text-xs"
+              >
+                <option value="">{t.common.category}: {t.common.all}</option>
+                {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
                 ))}
-            </Select>
-            <Select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
-            >
-              <option value="">{t.common.status}: {t.common.all}</option>
-              <option value="ACTIVE">{t.common.active}</option>
-              <option value="INACTIVE">{t.common.inactive}</option>
-              <option value="ARCHIVED">{t.common.archived}</option>
-            </Select>
+              </Select>
+            </div>
+            <div className="xl:w-[185px]">
+              <Select
+                size="md"
+                value={courseId}
+                onChange={(e) => {
+                  setCourseId(e.target.value);
+                  setPage(1);
+                }}
+                className="text-xs"
+              >
+                <option value="">{t.common.course}: {t.common.all}</option>
+                {allCourses
+                  .filter((c) => !categoryId || c.categoryId === categoryId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
+                  ))}
+              </Select>
+            </div>
+            <div className="xl:w-[150px]">
+              <Select
+                size="md"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="text-xs"
+              >
+                <option value="">{t.common.status}: {t.common.all}</option>
+                <option value="ACTIVE">{t.common.active}</option>
+                <option value="INACTIVE">{t.common.inactive}</option>
+                <option value="ARCHIVED">{t.common.archived}</option>
+              </Select>
+            </div>
           </div>
         </div>
 
@@ -368,8 +426,15 @@ export function AdminStudentsView({
                       {st.studentCode}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-[#0F172A]">{st.fullName}</p>
-                      <p className="text-[11px] text-[#64748B]">{st.username}</p>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B1B5B] to-[#1E3A8A] text-xs font-bold text-[#F4B400]">
+                          {getInitials(st.fullName)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-[#0F172A]">{st.fullName}</p>
+                          <p className="font-mono text-[11px] text-[#64748B]">{st.username}</p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-[#334155] whitespace-nowrap">
                       {st.courseName || t.common.notAssigned}
