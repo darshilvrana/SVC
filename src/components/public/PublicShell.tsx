@@ -29,6 +29,7 @@ export function PublicShell({
     { href: "/", label: t.pub.nav.home },
     { href: "/about", label: t.pub.nav.about },
     { href: "/courses", label: t.pub.nav.courses },
+    { href: "/fees", label: t.phase5c.feesNav },
     { href: "/announcements", label: t.pub.nav.announcements },
     { href: "/events", label: t.pub.nav.events },
     { href: "/contact", label: t.pub.nav.contact },

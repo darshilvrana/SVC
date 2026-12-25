@@ -29,5 +29,7 @@ export const config = {
     "/student/:path*",
     "/parent/:path*",
     "/report-cards/:path*",
+    "/receipts/:path*",
+    "/notifications",
   ],
 };

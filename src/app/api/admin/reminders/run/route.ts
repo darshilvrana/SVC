@@ -1,0 +1,72 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { requireApiAdmin } from "@/lib/auth/guards";
+import { getSql, runInTransaction } from "@/lib/db";
+
+/**
+ * Provider-neutral idempotent reminder runner.
+ * Triggered either by authenticated OWNER/ADMIN or by an external scheduler
+ * presenting `Authorization: Bearer <CRON_SECRET>`.
+ */
+export async function POST(request: Request) {
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const authHeader = request.headers.get("authorization") ?? "";
+  const isCronAuthorized = Boolean(cronSecret && authHeader === `Bearer ${cronSecret}`);
+
+  if (!isCronAuthorized) {
+    const auth = await requireApiAdmin();
+    if (auth.error) return auth.error;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const jobKey = "DAILY_EXAMS_AND_FEES";
+  const sql = getSql();
+
+  const existing = await sql<{ id: string }[]>`
+    SELECT id FROM reminder_runs WHERE job_key = ${jobKey} AND period_key = ${today} LIMIT 1
+  `;
+  if (existing[0]) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "alreadyRanForPeriod" });
+  }
+
+  let createdCount = 0;
+  await runInTransaction(async (tx) => {
+    const upcomingExams = await tx<{ id: string; name: string; course_id: string; exam_date: string }[]>`
+      SELECT id, name, course_id, exam_date::text
+      FROM examinations
+      WHERE status = 'SCHEDULED'
+        AND exam_date = (CURRENT_DATE + INTERVAL '1 day')::date
+    `;
+
+    for (const exam of upcomingExams) {
+      const students = await tx<{ user_id: string }[]>`
+        SELECT sp.user_id
+        FROM student_profiles sp
+        JOIN users u ON u.id = sp.user_id
+        WHERE u.status = 'ACTIVE' AND sp.course_id = ${exam.course_id}
+      `;
+      for (const st of students) {
+        const dedupeKey = `EXAM_REMINDER:${exam.id}:${st.user_id}:${today}`;
+        const res = await tx`
+          INSERT INTO notifications (id, recipient_user_id, category, title, body, link_path, dedupe_key)
+          VALUES (
+            ${crypto.randomUUID()}, ${st.user_id}, 'EXAM',
+            ${`Upcoming Exam: ${exam.name}`},
+            ${`Scheduled for ${exam.exam_date}. Please check your portal for details.`},
+            '/student/exams', ${dedupeKey}
+          )
+          ON CONFLICT (dedupe_key) DO NOTHING
+          RETURNING id
+        `;
+        createdCount += res.length;
+      }
+    }
+
+    await tx`
+      INSERT INTO reminder_runs (id, job_key, period_key, created_count, status)
+      VALUES (${crypto.randomUUID()}, ${jobKey}, ${today}, ${createdCount}, 'COMPLETED')
+    `;
+  });
+
+  return NextResponse.json({ ok: true, createdCount, periodKey: today });
+}

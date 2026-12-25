@@ -761,6 +761,62 @@ export const en = {
       updated: "Progress updated.",
     },
   },
+  phase5c: {
+    feesNav: "Fees",
+    feeStructuresNav: "Fee Structure",
+    calendarNav: "Attendance Calendar",
+    notificationsNav: "Notifications",
+    idCardsNav: "ID Cards",
+    certificatesNav: "Certificates",
+    auditNav: "Audit Log",
+    publicFees: {
+      title: "Fee Structure",
+      subtitle: "Transparent INR fee plans across School Standards, Commerce, and Diploma courses.",
+      courseCol: "Course / Standard",
+      m3: "3 Months",
+      m6: "6 Months",
+      m12: "1 Year",
+      contactForFees: "Contact for fees",
+      note: "Final fees are confirmed by the SVC office at admission. No hidden charges.",
+    },
+    adminFees: {
+      title: "Public Fee Structure",
+      subtitle: "Configure 3-month, 6-month, and 1-year INR plans used for the public page and student auto-assignment.",
+      savePlan: "Save Fee Plan",
+      saved: "Fee plan saved.",
+      exportCsv: "Export Fees CSV",
+    },
+    notifications: {
+      title: "Notifications",
+      subtitle: "Updates for assignments, exams, leaves, attendance, and fees.",
+      markAllRead: "Mark All Read",
+      empty: "You're all caught up — no notifications yet.",
+    },
+    calendar: {
+      title: "Attendance Calendar",
+      subtitle: "Monthly view of recorded attendance. Holidays and unmarked days never count as absences.",
+      present: "Present",
+      absent: "Absent",
+      percentage: "Attendance",
+    },
+    certificates: {
+      title: "Certificates",
+      subtitle: "Issue and manage authorized academic certificates.",
+      issue: "Issue Certificate",
+      issued: "Certificate issued.",
+      empty: "No certificates issued yet.",
+    },
+    idCards: {
+      title: "Student ID Cards",
+      subtitle: "Print-ready SVC-branded ID cards for active students.",
+      print: "Print ID Cards",
+    },
+    audit: {
+      title: "Admin Audit Dashboard",
+      subtitle: "Recent administrative, financial, academic, and security audit events.",
+      empty: "No audit events recorded yet.",
+    },
+  },
 } as const;
 
 type DeepString<T> = {

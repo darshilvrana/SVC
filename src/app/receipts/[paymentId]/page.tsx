@@ -1,0 +1,118 @@
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { getSql, toIsoStringSafe, toNumber } from "@/lib/db";
+import { isParentLinkedToStudent } from "@/lib/db/stage3";
+import { formatCurrencyINR } from "@/lib/utils";
+import { SvcLogo } from "@/components/brand/SvcLogo";
+import { Badge, Card } from "@/components/ui/primitives";
+
+export default async function PaymentReceiptPage({
+  params,
+}: {
+  params: Promise<{ paymentId: string }>;
+}) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const { paymentId } = await params;
+  const sql = getSql();
+  const rows = await sql<
+    {
+      id: string;
+      amount: string;
+      payment_method: string;
+      reference_no: string | null;
+      description: string;
+      paid_at: Date | string;
+      status: string;
+      student_user_id: string;
+      student_name: string;
+      student_code: string;
+      course_name: string | null;
+      batch_name: string | null;
+      academic_year: string;
+    }[]
+  >`
+    SELECT fp.id, fp.amount::text, fp.payment_method, fp.reference_no, fp.description,
+           fp.paid_at, fp.status, fa.student_user_id, u.full_name AS student_name,
+           sp.student_code, c.name_en AS course_name, b.name AS batch_name,
+           fa.academic_year
+    FROM fee_payments fp
+    JOIN fee_accounts fa ON fa.id = fp.fee_account_id
+    JOIN users u ON u.id = fa.student_user_id
+    JOIN student_profiles sp ON sp.user_id = u.id
+    LEFT JOIN courses c ON c.id = sp.course_id
+    LEFT JOIN batches b ON b.id = sp.batch_id
+    WHERE fp.id = ${paymentId}
+    LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row) notFound();
+
+  const isAdmin = user.role === "OWNER" || user.role === "ADMIN";
+  const isOwnerStudent = user.role === "STUDENT" && row.student_user_id === user.id;
+  const isLinkedParent =
+    user.role === "PARENT" && (await isParentLinkedToStudent(user.id, row.student_user_id, true));
+  if (!isAdmin && !isOwnerStudent && !isLinkedParent) notFound();
+
+  const receiptNo = `SVC-PAY-${row.id.slice(0, 8).toUpperCase()}`;
+
+  return (
+    <div className="mx-auto max-w-2xl p-6">
+      <Card className="border-2 border-[#0B1B5B]/20 bg-white p-8 space-y-6">
+        <div className="flex flex-col items-center justify-between gap-4 border-b-2 border-[#F4B400] pb-4 sm:flex-row">
+          <SvcLogo variant="dark" showTagline />
+          <div className="text-center sm:text-right">
+            <h1 className="text-lg font-extrabold text-[#0B1B5B]">Payment Receipt</h1>
+            <p className="font-mono text-xs text-[#475569]">{receiptNo}</p>
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-4 text-xs">
+          <div>
+            <dt className="text-[#64748B]">Student</dt>
+            <dd className="text-sm font-bold text-[#0F172A]">{row.student_name}</dd>
+          </div>
+          <div>
+            <dt className="text-[#64748B]">Student ID</dt>
+            <dd className="font-mono text-sm font-bold text-[#0B1B5B]">{row.student_code}</dd>
+          </div>
+          <div>
+            <dt className="text-[#64748B]">Course / Batch</dt>
+            <dd className="font-semibold text-[#0F172A]">
+              {row.course_name || "—"}
+              {row.batch_name ? ` (${row.batch_name})` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[#64748B]">Payment Date</dt>
+            <dd className="font-semibold text-[#0F172A]">{toIsoStringSafe(row.paid_at).slice(0, 10)}</dd>
+          </div>
+          <div>
+            <dt className="text-[#64748B]">Mode</dt>
+            <dd className="font-semibold text-[#0F172A]">{row.payment_method}</dd>
+          </div>
+          <div>
+            <dt className="text-[#64748B]">Reference</dt>
+            <dd className="font-mono text-[#0F172A]">{row.reference_no || "—"}</dd>
+          </div>
+        </dl>
+
+        <div className="flex items-center justify-between rounded-xl border border-[#F4B400]/45 bg-[#FFFBEB] p-4">
+          <div>
+            <p className="text-xs text-[#64748B]">Amount Paid</p>
+            <p className="text-2xl font-extrabold text-[#0B1B5B]">
+              {formatCurrencyINR(toNumber(row.amount), "en")}
+            </p>
+          </div>
+          <Badge variant={row.status === "CONFIRMED" ? "success" : "warning"}>{row.status}</Badge>
+        </div>
+
+        <p className="text-xs text-[#475569]">Description: {row.description}</p>
+        <div className="border-t border-[#E2E8F0] pt-8 text-right text-xs text-[#64748B]">
+          Authorized Signatory — Shree Vidhya Coaching Classes
+        </div>
+      </Card>
+    </div>
+  );
+}

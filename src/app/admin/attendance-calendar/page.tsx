@@ -1,0 +1,25 @@
+import { requireRole } from "@/lib/auth/session";
+import { getSql } from "@/lib/db";
+import { AttendanceCalendarView } from "@/components/shared/AttendanceCalendarView";
+
+export default async function AdminAttendanceCalendarPage() {
+  await requireRole("ADMIN");
+  const sql = getSql();
+  const rows = await sql<{ attendance_date: string; present_cnt: string; absent_cnt: string }[]>`
+    SELECT attendance_date::text,
+           SUM(CASE WHEN status = 'PRESENT' THEN 1 ELSE 0 END)::text AS present_cnt,
+           SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END)::text AS absent_cnt
+    FROM attendance_records
+    GROUP BY attendance_date
+    ORDER BY attendance_date DESC
+  `;
+  return (
+    <AttendanceCalendarView
+      records={rows.map((r) => ({
+        date: r.attendance_date,
+        present: Number.parseInt(r.present_cnt, 10) || 0,
+        absent: Number.parseInt(r.absent_cnt, 10) || 0,
+      }))}
+    />
+  );
+}
