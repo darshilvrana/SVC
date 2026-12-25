@@ -272,18 +272,18 @@ export function AdminDashboardView({
       {/* Category Distribution & Audit Activity */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E0E7FF] text-[#0B1B5B]">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E0E7FF] text-[#0B1B5B]">
                 <Layers className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="text-base font-extrabold text-[#0B1B5B]">
+              <h2 className="truncate text-sm font-extrabold text-[#0B1B5B] sm:text-base">
                 {t.admin.categoryDistribution}
               </h2>
             </div>
             <Link
               href="/admin/classes"
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[#0B1B5B] hover:bg-[#E0E7FF]/50"
+              className="inline-flex min-h-[32px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[11px] font-bold text-[#0B1B5B] hover:border-[#0B1B5B]/30 hover:bg-[#E0E7FF]/50"
             >
               {t.common.viewAll}
             </Link>
@@ -312,16 +312,18 @@ export function AdminDashboardView({
         </Card>
 
         <Card className="p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D28D9]">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D28D9]">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               </span>
-              <h2 className="text-base font-extrabold text-[#0B1B5B]">{t.admin.recentActivity}</h2>
+              <h2 className="truncate text-sm font-extrabold text-[#0B1B5B] sm:text-base">
+                {t.admin.recentActivity}
+              </h2>
             </div>
             <Link
               href="/admin/audit"
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[#0B1B5B] hover:bg-[#E0E7FF]/50"
+              className="inline-flex min-h-[32px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-[11px] font-bold text-[#0B1B5B] hover:border-[#0B1B5B]/30 hover:bg-[#E0E7FF]/50"
             >
               {t.common.viewAll}
             </Link>

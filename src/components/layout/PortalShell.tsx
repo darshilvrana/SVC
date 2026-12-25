@@ -41,6 +41,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 interface NavItem {
   href: string;
   label: string;
+  mobileLabel?: string;
   icon: React.ComponentType<{ className?: string }>;
   mobilePrimary?: boolean;
 }
@@ -229,7 +230,7 @@ export function PortalShell({
           id: "academics",
           label: gl.academics,
           items: [
-            { href: "/admin/classes", label: t.nav.admin.classes, icon: GraduationCap, mobilePrimary: true },
+            { href: "/admin/classes", label: t.nav.admin.classes, mobileLabel: "Classes", icon: GraduationCap, mobilePrimary: true },
             { href: "/admin/timetable", label: t.nav.admin.timetable, icon: Clock },
             { href: "/admin/schedules", label: t.nav.admin.schedules, icon: CalendarDays },
             { href: "/admin/assignments", label: t.stage3.assignmentsNav, icon: FileText },
@@ -332,10 +333,10 @@ export function PortalShell({
         label: gl.childAcademics,
         defaultOpen: true,
         items: [
-          { href: "/parent/assignments", label: t.stage3.assignmentsNav, icon: BookOpen, mobilePrimary: true },
+          { href: "/parent/assignments", label: t.stage3.assignmentsNav, mobileLabel: "Tasks", icon: BookOpen, mobilePrimary: true },
           { href: "/parent/exams", label: t.phase5b.examsNav, icon: GraduationCap },
           { href: "/parent/attendance-calendar", label: t.nav.student.attendance, icon: ClipboardCheck },
-          { href: "/parent/documents", label: t.stage3.documentsNav, icon: FolderOpen, mobilePrimary: true },
+          { href: "/parent/documents", label: t.stage3.documentsNav, mobileLabel: "Docs", icon: FolderOpen, mobilePrimary: true },
         ],
       },
       {
@@ -690,8 +691,8 @@ export function PortalShell({
                   href={item.href}
                   prefetch
                   className={cn(
-                    "flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors svc-focus",
-                    active ? "text-[#0B1B5B]" : "text-[#64748B]"
+                    "flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10.5px] font-semibold tracking-[-0.01em] transition-colors svc-focus",
+                    active ? "text-[#0B1B5B]" : "text-[#64748B] hover:text-[#0B1B5B]"
                   )}
                 >
                   <span
@@ -702,7 +703,9 @@ export function PortalShell({
                   >
                     <Icon className="h-[18px] w-[18px]" />
                   </span>
-                  <span className="max-w-full truncate leading-none">{item.label}</span>
+                  <span className="max-w-full whitespace-nowrap truncate leading-none">
+                    {item.mobileLabel ?? item.label}
+                  </span>
                 </Link>
               );
             })}
