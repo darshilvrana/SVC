@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import type { EducationCategoryItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -184,10 +184,24 @@ export function AdminStudentsView({
         title={t.admin.studentsTitle}
         subtitle={t.admin.studentsSubtitle}
         action={
-          <Button variant="gold" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>{t.p2.students.addStudent}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`/api/admin/students/export?${new URLSearchParams({
+                ...(q.trim() ? { q: q.trim() } : {}),
+                ...(categoryId ? { categoryId } : {}),
+                ...(courseId ? { courseId } : {}),
+                ...(statusFilter ? { status: statusFilter } : {}),
+              }).toString()}`}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-sm font-semibold text-[#0B1B5B] shadow-xs transition-colors hover:bg-[#E0E7FF]/40 svc-focus"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>{t.stage2.exportCsv}</span>
+            </a>
+            <Button variant="gold" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{t.p2.students.addStudent}</span>
+            </Button>
+          </div>
         }
       />
 

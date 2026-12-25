@@ -90,6 +90,7 @@ export function PortalShell({
       ? [
           { href: "/admin", label: t.nav.admin.dashboard, icon: LayoutDashboard, mobilePrimary: true },
           { href: "/admin/students", label: t.nav.admin.students, icon: Users, mobilePrimary: true },
+          { href: "/admin/teachers", label: t.stage2.teachersNav, icon: BookOpen },
           { href: "/admin/fees", label: t.nav.admin.fees, icon: Wallet, mobilePrimary: true },
           { href: "/admin/classes", label: t.nav.admin.classes, icon: GraduationCap, mobilePrimary: true },
           { href: "/admin/timetable", label: t.nav.admin.timetable, icon: Clock },
@@ -103,6 +104,10 @@ export function PortalShell({
       : portal === "teacher"
       ? [
           { href: "/teacher", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
+          { href: "/teacher/classes", label: t.stage2.teacherPortal.myClasses, icon: BookOpen, mobilePrimary: true },
+          { href: "/teacher/students", label: t.stage2.teacherPortal.myStudents, icon: Users, mobilePrimary: true },
+          { href: "/teacher/attendance", label: t.stage2.teacherPortal.attendance, icon: ClipboardCheck, mobilePrimary: true },
+          { href: "/teacher/profile", label: t.stage2.teacherPortal.myProfile, icon: User, mobilePrimary: true },
         ]
       : [
           { href: "/parent", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },

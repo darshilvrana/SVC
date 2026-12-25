@@ -186,5 +186,55 @@ export const attendanceBatchSchema = z.object({
     .min(1),
 });
 
+/* ---------- Teachers (Phase 5A Stage 2) ---------- */
+export const createTeacherSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  username: z.string().trim().min(3).max(64).optional().or(z.literal("")),
+  employeeCode: z.string().trim().min(3).max(40).optional().or(z.literal("")),
+  password: z.string().min(8).max(128).optional().or(z.literal("")),
+  phone: z.string().trim().max(24).optional().or(z.literal("")),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  specialization: z.string().trim().max(160).optional().or(z.literal("")),
+  qualification: z.string().trim().max(160).optional().or(z.literal("")),
+  joinedAt: z.string().trim().optional().or(z.literal("")),
+  bio: z.string().trim().max(500).optional().or(z.literal("")),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const updateTeacherSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(24).optional().or(z.literal("")),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  specialization: z.string().trim().max(160).optional().or(z.literal("")),
+  qualification: z.string().trim().max(160).optional().or(z.literal("")),
+  joinedAt: z.string().trim().optional().or(z.literal("")),
+  bio: z.string().trim().max(500).optional().or(z.literal("")),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+  status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]).optional(),
+});
+
+export const teacherAssignmentSchema = z.object({
+  courseId: z.string().trim().min(1),
+  subjectId: z.string().trim().optional().or(z.literal("")),
+  batchId: z.string().trim().optional().or(z.literal("")),
+  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
+});
+
+export const teacherAttendanceSchema = z.object({
+  attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  sessionLabel: z.string().trim().min(1).max(40).default("DEFAULT"),
+  courseId: z.string().trim().min(1),
+  batchId: z.string().trim().optional().or(z.literal("")),
+  records: z
+    .array(
+      z.object({
+        studentUserId: z.string().trim().min(1),
+        status: z.enum(["PRESENT", "ABSENT"]),
+        note: z.string().trim().max(200).optional().or(z.literal("")),
+      })
+    )
+    .min(1),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

@@ -122,3 +122,29 @@ export function generateTempPassword(length = 10): string {
   }
   return out;
 }
+
+export async function generateEmployeeCode(year?: string): Promise<string> {
+  const sql = getSql();
+  const yearPrefix = (year ?? new Date().getFullYear().toString()).replace(/[^0-9]/g, "").slice(0, 4) || "2026";
+  const prefix = `TCH-${yearPrefix}-`;
+
+  const rows = await sql<{ employee_code: string }[]>`
+    SELECT employee_code
+    FROM teacher_profiles
+    WHERE employee_code LIKE ${`${prefix}%`}
+    ORDER BY employee_code DESC
+    LIMIT 1
+  `;
+
+  let nextNum = 1;
+  const lastCode = rows[0]?.employee_code;
+  if (lastCode) {
+    const suffix = lastCode.slice(prefix.length);
+    const parsed = Number.parseInt(suffix, 10);
+    if (!Number.isNaN(parsed) && parsed >= 1) {
+      nextNum = parsed + 1;
+    }
+  }
+
+  return `${prefix}${String(nextNum).padStart(4, "0")}`;
+}
