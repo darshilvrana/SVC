@@ -49,20 +49,20 @@ export function StudentAttendanceView({
         subtitle={t.student.attendanceSubtitle}
       />
 
-      {/* Premium Royal Indigo & Gold Hero Overview */}
-      <div className="relative overflow-hidden rounded-3xl bg-svc-gradient-deep p-6 text-white shadow-[0_20px_44px_-16px_rgba(11,27,91,0.45)] sm:p-8">
+      {/* Premium Royal Indigo & Gold Hero Overview — Compact on Mobile */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-svc-gradient-deep p-4 text-white shadow-[0_16px_36px_-14px_rgba(11,27,91,0.45)] sm:p-6 lg:p-8">
         <div className="svc-dot-pattern absolute inset-0 opacity-35 pointer-events-none" aria-hidden="true" />
-        <div className="animate-svc-pulse-soft pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#8B5CF6]/25 blur-3xl" aria-hidden="true" />
-        <div className="animate-svc-float pointer-events-none absolute -bottom-20 -left-16 h-56 w-56 rounded-full bg-[#F4B400]/18 blur-3xl" aria-hidden="true" />
+        <div className="animate-svc-pulse-soft pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-[#8B5CF6]/25 blur-3xl" aria-hidden="true" />
+        <div className="animate-svc-float pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-[#F4B400]/18 blur-3xl" aria-hidden="true" />
 
-        <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+        <div className="relative z-10 grid grid-cols-1 items-center gap-4 sm:gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Glowing Gradient Progress Ring */}
           <div className="flex flex-col items-center justify-center lg:col-span-4">
-            <div className="rounded-full bg-white/5 p-3 ring-1 ring-white/12 backdrop-blur-xs">
+            <div className="rounded-full bg-white/5 p-2 ring-1 ring-white/12 backdrop-blur-xs sm:p-3">
               <ProgressRing
                 value={summary.percentage}
-                size={156}
-                strokeWidth={12}
+                size={118}
+                strokeWidth={10}
                 color={ringColor}
                 colorEnd={ringEnd}
                 variant="dark"
@@ -70,58 +70,58 @@ export function StudentAttendanceView({
               />
             </div>
             <span
-              className={`mt-4 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-bold tracking-wide ${standing.tone}`}
+              className={`mt-2.5 inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[10px] font-bold tracking-wide sm:mt-3.5 sm:px-3.5 sm:py-1 sm:text-[11px] ${standing.tone}`}
             >
               <Sparkles className="h-3 w-3" aria-hidden="true" />
               {standing.label}
             </span>
           </div>
 
-          {/* Crisp KPI Breakdown Tiles */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 lg:col-span-8">
-            <div className="group rounded-2xl border border-white/14 bg-white/8 p-5 backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#34D399]/50 hover:bg-white/12">
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#10B981]/20 text-[#6EE7B7]">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+          {/* Crisp 3-Column KPI Breakdown Tiles (compact side-by-side even on mobile) */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3.5 lg:col-span-8">
+            <div className="group rounded-xl sm:rounded-2xl border border-white/14 bg-white/8 p-2.5 text-center backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#34D399]/50 hover:bg-white/12 sm:p-4 sm:text-left lg:p-5">
+              <div className="flex items-center justify-center sm:justify-between">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#10B981]/20 text-[#6EE7B7] sm:h-9 sm:w-9 sm:rounded-xl">
+                  <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#A7F3D0]">
+                <span className="hidden text-[10px] font-bold uppercase tracking-wider text-[#A7F3D0] sm:inline">
                   {t.p2.attendance.present}
                 </span>
               </div>
-              <p className="mt-4 tabular-nums text-3xl font-extrabold text-white">
+              <p className="mt-2 tabular-nums text-xl font-extrabold text-white sm:mt-3 sm:text-2xl lg:text-3xl">
                 {summary.present}
               </p>
-              <p className="mt-0.5 text-xs text-[#CBD5E1]">{t.student.presentDays}</p>
+              <p className="mt-0.5 truncate text-[10px] text-[#CBD5E1] sm:text-xs">{t.student.presentDays}</p>
             </div>
 
-            <div className="group rounded-2xl border border-white/14 bg-white/8 p-5 backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F87171]/50 hover:bg-white/12">
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EF4444]/20 text-[#FCA5A5]">
-                  <XCircle className="h-5 w-5" aria-hidden="true" />
+            <div className="group rounded-xl sm:rounded-2xl border border-white/14 bg-white/8 p-2.5 text-center backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F87171]/50 hover:bg-white/12 sm:p-4 sm:text-left lg:p-5">
+              <div className="flex items-center justify-center sm:justify-between">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EF4444]/20 text-[#FCA5A5] sm:h-9 sm:w-9 sm:rounded-xl">
+                  <XCircle className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FECACA]">
+                <span className="hidden text-[10px] font-bold uppercase tracking-wider text-[#FECACA] sm:inline">
                   {t.p2.attendance.absent}
                 </span>
               </div>
-              <p className="mt-4 tabular-nums text-3xl font-extrabold text-white">
+              <p className="mt-2 tabular-nums text-xl font-extrabold text-white sm:mt-3 sm:text-2xl lg:text-3xl">
                 {summary.absent}
               </p>
-              <p className="mt-0.5 text-xs text-[#CBD5E1]">{t.student.absentDays}</p>
+              <p className="mt-0.5 truncate text-[10px] text-[#CBD5E1] sm:text-xs">{t.student.absentDays}</p>
             </div>
 
-            <div className="group rounded-2xl border border-white/14 bg-white/8 p-5 backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F4B400]/55 hover:bg-white/12">
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4B400]/20 text-[#FDE68A]">
-                  <Clock className="h-5 w-5" aria-hidden="true" />
+            <div className="group rounded-xl sm:rounded-2xl border border-white/14 bg-white/8 p-2.5 text-center backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#F4B400]/55 hover:bg-white/12 sm:p-4 sm:text-left lg:p-5">
+              <div className="flex items-center justify-center sm:justify-between">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F4B400]/20 text-[#FDE68A] sm:h-9 sm:w-9 sm:rounded-xl">
+                  <Clock className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                <span className="hidden text-[10px] font-bold uppercase tracking-wider text-[#FDE68A] sm:inline">
                   Total
                 </span>
               </div>
-              <p className="mt-4 tabular-nums text-3xl font-extrabold text-white">
+              <p className="mt-2 tabular-nums text-xl font-extrabold text-white sm:mt-3 sm:text-2xl lg:text-3xl">
                 {summary.total}
               </p>
-              <p className="mt-0.5 text-xs text-[#CBD5E1]">{t.p2.attendance.totalSessions}</p>
+              <p className="mt-0.5 truncate text-[10px] text-[#CBD5E1] sm:text-xs">{t.p2.attendance.totalSessions}</p>
             </div>
           </div>
         </div>
