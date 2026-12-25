@@ -13,7 +13,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { SvcLogo, SvcMark } from "@/components/brand/SvcLogo";
+import { SvcLogo } from "@/components/brand/SvcLogo";
 import { LanguageSelector } from "@/components/brand/LanguageSelector";
 import { BackPill, Button, Input } from "@/components/ui/primitives";
 import { LoginVisual } from "@/components/ui/LoginVisual";
@@ -84,31 +84,31 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
 
   return (
     <div className="min-h-dvh w-full bg-[#F8FAFC] flex flex-col lg:flex-row">
-      {/* Left Brand Showcase Panel */}
-      <aside className="relative z-20 bg-svc-gradient-deep text-white lg:w-[46%] xl:w-[48%] px-6 py-8 sm:px-10 lg:px-12 lg:py-12 flex flex-col justify-between overflow-x-clip">
+      {/* Left Brand Showcase Panel — compact header on mobile so full login fits without scrolling */}
+      <aside className="relative z-20 bg-svc-gradient-deep text-white lg:w-[46%] xl:w-[48%] px-4 py-4 sm:px-8 sm:py-5 lg:px-12 lg:py-12 flex flex-col justify-between overflow-x-clip">
         <LoginVisual />
 
-        <div className="relative z-30 flex items-center justify-between gap-4">
+        <div className="relative z-30 flex items-center justify-between gap-3">
           <SvcLogo variant="light" />
           <div className="lg:hidden">
             <LanguageSelector variant="dark" compact />
           </div>
         </div>
 
-        <div className="relative z-10 mt-10 mb-6 lg:my-auto max-w-lg animate-svc-enter">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#F4B400]/40 bg-[#F4B400]/15 px-3 py-1 text-xs font-semibold text-[#FDE68A] mb-5">
+        <div className="relative z-10 mt-3 mb-0 lg:my-auto max-w-lg animate-svc-enter">
+          <div className="hidden lg:inline-flex items-center gap-2 rounded-full border border-[#F4B400]/40 bg-[#F4B400]/15 px-3 py-1 text-xs font-semibold text-[#FDE68A] mb-5">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.brand.tagline}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
             {t.brand.name}
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-[#E0E7FF]/90 leading-relaxed">
+          <p className="mt-1 lg:mt-3 text-[11.5px] sm:text-sm lg:text-base text-[#E0E7FF]/90 leading-snug lg:leading-relaxed line-clamp-2 lg:line-clamp-none">
             {t.auth.featureBody}
           </p>
 
-          <ul className="mt-7 hidden sm:grid gap-3">
+          <ul className="mt-7 hidden lg:grid gap-3">
             {[
               t.auth.featurePoints.one,
               t.auth.featurePoints.two,
@@ -132,27 +132,18 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
       </aside>
 
       {/* Right Authentication Form Panel */}
-      <main className="flex-1 flex flex-col justify-between px-5 py-6 sm:px-10 lg:px-16 relative">
+      <main className="flex-1 flex flex-col justify-start lg:justify-between px-4 py-3 sm:px-8 sm:py-5 lg:px-16 lg:py-6 relative">
         {/* Home pill (mobile + desktop) & Desktop Language Switcher in normal flow */}
-        <div className="flex items-center justify-between gap-4 pb-4">
+        <div className="flex items-center justify-between gap-3 pb-2.5 lg:pb-4">
           <BackPill href="/" label={`${t.brand.shortName} ${t.pub.nav.home}`} />
           <div className="hidden lg:block">
             <LanguageSelector variant="pill" />
           </div>
         </div>
 
-        <div className="mx-auto my-auto w-full max-w-md animate-svc-scale">
-          {/* Mobile compact badge above card */}
-          <div className="mb-6 flex items-center justify-center gap-3 lg:hidden">
-            <SvcMark size={40} />
-            <div className="leading-tight">
-              <p className="text-sm font-bold text-[#0B1B5B]">{t.brand.shortName}</p>
-              <p className="text-xs text-[#64748B]">{t.brand.tagline}</p>
-            </div>
-          </div>
-
+        <div className="mx-auto w-full max-w-md lg:my-auto animate-svc-scale">
           {!adminProvisioned && (
-            <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-xs text-[#78350F]">
+            <div className="mb-3 sm:mb-5 flex items-start gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#78350F]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" aria-hidden="true" />
               <div>
                 <p className="font-bold text-[#92400E]">{t.auth.setupNoticeTitle}</p>
@@ -161,24 +152,24 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
             </div>
           )}
 
-          <div className="svc-card p-6 sm:p-8 shadow-[0_12px_32px_-8px_rgba(11,27,91,0.12)] border-[#E2E8F0]">
-            <div className="mb-6">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0B1B5B]">
+          <div className="svc-card p-5 sm:p-6 lg:p-8 shadow-[0_12px_32px_-8px_rgba(11,27,91,0.12)] border-[#E2E8F0]">
+            <div className="mb-4 lg:mb-6">
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-[#0B1B5B]">
                 {t.auth.title}
               </h2>
-              <p className="mt-1 text-sm text-[#64748B]">{t.auth.subtitle}</p>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">{t.auth.subtitle}</p>
             </div>
 
             {errorMessage && (
               <div
                 role="alert"
-                className="mb-5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs sm:text-sm font-medium text-[#991B1B]"
+                className="mb-3.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs sm:text-sm font-medium text-[#991B1B]"
               >
                 {errorMessage}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="space-y-3 lg:space-y-4" noValidate>
               <div>
                 <label
                   htmlFor="svc-username"
@@ -264,25 +255,25 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
               </Button>
             </form>
 
-            <div className="mt-6 border-t border-[#E2E8F0] pt-4">
+            <div className="mt-4 lg:mt-6 border-t border-[#E2E8F0] pt-3 lg:pt-4">
               <button
                 type="button"
                 onClick={() => setShowHelp((prev) => !prev)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#0B1B5B] hover:underline svc-focus rounded-md"
+                className="inline-flex min-h-[32px] items-center gap-1.5 text-xs font-semibold text-[#0B1B5B] hover:underline svc-focus rounded-md"
               >
                 <HelpCircle className="h-3.5 w-3.5 text-[#8B5CF6]" aria-hidden="true" />
                 <span>{t.auth.forgotTitle}</span>
               </button>
               {showHelp && (
-                <p className="mt-2 rounded-xl bg-[#E0E7FF]/50 px-3.5 py-2.5 text-xs leading-relaxed text-[#1E293B]">
+                <p className="mt-1.5 rounded-xl bg-[#E0E7FF]/50 px-3 py-2 text-xs leading-relaxed text-[#1E293B]">
                   {t.auth.forgotBody}
                 </p>
               )}
-              <p className="mt-3 text-[11px] text-[#64748B]">{t.auth.noSignupNote}</p>
+              <p className="mt-2 text-[10.5px] sm:text-[11px] text-[#64748B]">{t.auth.noSignupNote}</p>
             </div>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-[#64748B] lg:hidden">
+          <p className="mt-3 text-center text-[10.5px] text-[#64748B] lg:hidden">
             © {new Date().getFullYear()} {t.brand.copyright}
           </p>
         </div>
