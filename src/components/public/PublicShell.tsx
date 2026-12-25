@@ -1,9 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogIn, LayoutDashboard, ShieldCheck } from "lucide-react";
+import {
+  Menu,
+  X,
+  LogIn,
+  LayoutDashboard,
+  ShieldCheck,
+  Home,
+  Info,
+  BookOpen,
+  Wallet,
+  Megaphone,
+  CalendarDays,
+  PhoneCall,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/lib/types";
 import { getPortalHome, isAdminRole } from "@/lib/auth/permissions";
@@ -23,20 +36,35 @@ export function PublicShell({
 }) {
   const { t, locale } = useI18n();
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
+
+  // Exact 7 public sections only — no extra student portal items
   const links = [
-    { href: "/", label: t.pub.nav.home },
-    { href: "/about", label: t.pub.nav.about },
-    { href: "/courses", label: t.pub.nav.courses },
-    { href: "/fees", label: t.phase5c.feesNav },
-    { href: "/announcements", label: t.pub.nav.announcements },
-    { href: "/events", label: t.pub.nav.events },
-    { href: "/contact", label: t.pub.nav.contact },
+    { href: "/", label: t.pub.nav.home, icon: Home, mobileTab: true },
+    { href: "/about", label: t.pub.nav.about, icon: Info, mobileTab: false },
+    { href: "/courses", label: t.pub.nav.courses, icon: BookOpen, mobileTab: true },
+    { href: "/fees", label: t.phase5c.feesNav, icon: Wallet, mobileTab: true },
+    { href: "/announcements", label: t.pub.nav.announcements, icon: Megaphone, mobileTab: false },
+    { href: "/events", label: t.pub.nav.events, icon: CalendarDays, mobileTab: true },
+    { href: "/contact", label: t.pub.nav.contact, icon: PhoneCall, mobileTab: true },
   ];
+
+  const mobileTabs = links.filter((item) => item.mobileTab);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+  const activeSectionLabel =
+    links.find((item) => isActive(item.href))?.label ?? t.brand.shortName;
 
   const authHref = getPortalHome(sessionRole);
   const authLabel = isAdminRole(sessionRole)
@@ -52,12 +80,130 @@ export function PublicShell({
   const phone = siteContent.contactPhone?.[locale] || siteContent.contactPhone?.en || "";
   const email = siteContent.contactEmail?.[locale] || siteContent.contactEmail?.en || "";
 
+  const AuthIcon = isAdminRole(sessionRole)
+    ? ShieldCheck
+    : sessionRole
+    ? LayoutDashboard
+    : LogIn;
+
   return (
     <div className="min-h-dvh flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      {/* Sticky Public Header */}
-      <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+      {/* Mobile Dark Royal Indigo Slide-Out Drawer (matching Student Portal) */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#07123E]/65 backdrop-blur-xs animate-svc-fade"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            className="relative z-10 flex h-full w-[84vw] max-w-[310px] flex-col bg-svc-gradient-deep text-white shadow-2xl"
+            aria-label="Mobile public navigation"
+          >
+            {/* Drawer Header */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-4">
+              <Link
+                href="/"
+                onClick={() => setDrawerOpen(false)}
+                className="min-w-0 rounded-xl svc-focus"
+              >
+                <SvcLogo variant="light" layout="sidebar" showTagline />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/8 text-white hover:border-[#F4B400]/60 hover:bg-white/14 svc-focus"
+                aria-label={t.common.closeMenu}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Public Links (Exact 7 Sections) */}
+            <nav className="svc-scrollbar-dark flex-1 space-y-1 overflow-y-auto px-3 py-4">
+              <p className="px-2.5 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#FDE68A]/80">
+                {t.brand.shortName} • {t.pub.footer.quickLinks}
+              </p>
+              {links.map((item) => {
+                const active = isActive(item.href);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setDrawerOpen(false)}
+                    className={cn(
+                      "group relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-semibold transition-all svc-focus",
+                      active
+                        ? "bg-white/14 text-white shadow-xs"
+                        : "text-[#CBD5E1] hover:bg-white/8 hover:text-white"
+                    )}
+                  >
+                    {active && (
+                      <span
+                        className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#F4B400]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      className={cn(
+                        "h-[18px] w-[18px] shrink-0 transition-colors",
+                        active ? "text-[#F4B400]" : "text-[#94A3B8] group-hover:text-[#FDE68A]"
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* Drawer Footer */}
+            <div className="shrink-0 space-y-3 border-t border-white/10 bg-[#07123E]/60 p-4 pb-safe">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#CBD5E1]">
+                  {t.languages.label}
+                </span>
+                <LanguageSelector variant="dark" compact />
+              </div>
+              <Link
+                href={authHref}
+                onClick={() => setDrawerOpen(false)}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F4B400] px-4 text-sm font-bold text-[#0B1B5B] shadow-[0_6px_18px_-4px_rgba(244,180,0,0.45)] transition-colors hover:bg-[#E0A500] svc-focus"
+              >
+                <AuthIcon className="h-4 w-4" aria-hidden="true" />
+                <span>{authLabel}</span>
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Sticky Top Header (Portal-style on Mobile, Classic Clean Nav on Desktop) */}
+      <header className="sticky top-0 z-30 border-b border-[#E2E8F0]/90 bg-white/95 backdrop-blur-md shadow-[0_1px_12px_-4px_rgba(11,27,91,0.08)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="shrink-0 svc-focus rounded-xl">
+          {/* Mobile left: Hamburger + Active Section Title (matching Student Portal) */}
+          <div className="flex min-w-0 items-center gap-3 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#0B1B5B] hover:bg-[#E0E7FF]/50 svc-focus"
+              aria-label={t.common.openMenu}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link href="/" className="min-w-0 rounded-lg svc-focus">
+              <p className="truncate text-sm font-extrabold text-[#0B1B5B] sm:text-base">
+                {activeSectionLabel}
+              </p>
+              <p className="truncate text-[10.5px] font-medium text-[#64748B]">
+                {t.brand.shortName} • {t.brand.tagline}
+              </p>
+            </Link>
+          </div>
+
+          {/* Desktop left: Logo */}
+          <Link href="/" className="hidden lg:inline-flex shrink-0 svc-focus rounded-xl">
             <SvcLogo variant="dark" />
           </Link>
 
@@ -81,76 +227,23 @@ export function PublicShell({
 
           {/* Right Actions */}
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:block">
-              <LanguageSelector variant="light" compact />
-            </div>
+            <LanguageSelector variant="light" compact />
             <Link
               href={authHref}
-              className="hidden sm:inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#F4B400] px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-colors hover:bg-[#E0A500] svc-focus whitespace-nowrap"
+              className="hidden lg:inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#F4B400] px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-colors hover:bg-[#E0A500] svc-focus whitespace-nowrap"
             >
-              {isAdminRole(sessionRole) ? (
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              ) : sessionRole ? (
-                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-              )}
+              <AuthIcon className="h-4 w-4" aria-hidden="true" />
               <span>{authLabel}</span>
             </Link>
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E8F0] text-[#0B1B5B] hover:bg-[#E0E7FF]/50 lg:hidden svc-focus"
-              aria-label={menuOpen ? t.common.closeMenu : t.common.openMenu}
-            >
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
           </div>
         </div>
-
-        {/* Mobile Dropdown Menu */}
-        {menuOpen && (
-          <div className="border-t border-[#E2E8F0] bg-white px-4 py-4 shadow-lg lg:hidden animate-svc-fade">
-            <nav className="flex flex-col gap-1">
-              {links.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className={cn(
-                    "flex min-h-[44px] items-center rounded-xl px-4 text-sm font-semibold",
-                    isActive(item.href)
-                      ? "bg-[#E0E7FF] text-[#0B1B5B]"
-                      : "text-[#334155] hover:bg-[#F8FAFC]"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-            <div className="mt-4 flex flex-col gap-3 border-t border-[#E2E8F0] pt-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#64748B]">{t.languages.label}</span>
-                <LanguageSelector variant="light" compact />
-              </div>
-              <Link
-                href={authHref}
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#F4B400] px-4 text-sm font-bold text-[#0B1B5B]"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>{authLabel}</span>
-              </Link>
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Main Content */}
       <main className="flex-1">{children}</main>
 
-      {/* Footer */}
-      <footer className="relative overflow-hidden bg-svc-gradient-deep text-white">
+      {/* Footer (extra bottom padding on mobile so fixed bottom nav never covers content) */}
+      <footer className="relative overflow-hidden bg-svc-gradient-deep text-white pb-20 lg:pb-0">
         {/* Subtle Gold Hairline Accent */}
         <div
           className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#F4B400]/65 to-transparent"
@@ -243,6 +336,40 @@ export function PublicShell({
           </div>
         </div>
       </footer>
+
+      {/* Mobile Fixed Bottom Navigation (matching Student Portal, public sections only) */}
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md pb-safe shadow-[0_-4px_20px_-8px_rgba(11,27,91,0.12)] lg:hidden"
+        aria-label="Mobile quick navigation"
+      >
+        <div className="grid grid-cols-5">
+          {mobileTabs.map((item) => {
+            const active = isActive(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch
+                className={cn(
+                  "flex min-h-[58px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors svc-focus",
+                  active ? "text-[#0B1B5B]" : "text-[#64748B]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-7 w-11 items-center justify-center rounded-full transition-all",
+                    active ? "bg-[#E0E7FF] text-[#0B1B5B] shadow-xs" : ""
+                  )}
+                >
+                  <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                </span>
+                <span className="max-w-full truncate leading-none">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
