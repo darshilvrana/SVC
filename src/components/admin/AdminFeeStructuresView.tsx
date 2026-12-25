@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Download, Save, Edit3, Sparkles, ShieldCheck } from "lucide-react";
+import { Download, Save, Edit3, Sparkles, ShieldCheck, ChevronDown } from "lucide-react";
 import {
   DEFAULT_BRANCH,
   DEFAULT_FEE_ACADEMIC_YEAR,
@@ -189,61 +189,73 @@ export function AdminFeeStructuresView({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 {t.installmentFees.academicCategory}
               </label>
-              <select
-                value={form.academicCategory}
-                onChange={(e) => {
-                  const cat = e.target.value as AcademicCategory;
-                  const nextClasses = getClassesForCategory(cat);
-                  setForm({
-                    ...form,
-                    academicCategory: cat,
-                    classLabel: nextClasses[0],
-                  });
-                }}
-                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F172A] svc-focus"
-              >
-                <option value="STANDARD">{t.installmentFees.standardCategory}</option>
-                <option value="COLLEGE">{t.installmentFees.collegeCategory}</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={form.academicCategory}
+                  onChange={(e) => {
+                    const cat = e.target.value as AcademicCategory;
+                    const nextClasses = getClassesForCategory(cat);
+                    setForm({
+                      ...form,
+                      academicCategory: cat,
+                      classLabel: nextClasses[0],
+                    });
+                  }}
+                  className="h-[44px] w-full appearance-none rounded-xl border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0B1B5B]/40 svc-focus"
+                >
+                  <option value="STANDARD">{t.installmentFees.standardCategory}</option>
+                  <option value="COLLEGE">{t.installmentFees.collegeCategory}</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 {t.installmentFees.classLabel}
               </label>
-              <select
-                value={form.classLabel}
-                onChange={(e) => {
-                  const nextClass = e.target.value;
-                  const existing = items.find(
-                    (i) =>
-                      i.branch === form.branch &&
-                      i.academicYear === form.academicYear &&
-                      i.academicCategory === form.academicCategory &&
-                      i.classLabel === nextClass
-                  );
-                  if (existing) {
-                    loadIntoForm(existing);
-                  } else {
-                    setForm({ ...form, classLabel: nextClass });
-                  }
-                }}
-                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F172A] svc-focus"
-              >
-                {classOptions.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={form.classLabel}
+                  onChange={(e) => {
+                    const nextClass = e.target.value;
+                    const existing = items.find(
+                      (i) =>
+                        i.branch === form.branch &&
+                        i.academicYear === form.academicYear &&
+                        i.academicCategory === form.academicCategory &&
+                        i.classLabel === nextClass
+                    );
+                    if (existing) {
+                      loadIntoForm(existing);
+                    } else {
+                      setForm({ ...form, classLabel: nextClass });
+                    }
+                  }}
+                  className="h-[44px] w-full appearance-none rounded-xl border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0B1B5B]/40 svc-focus"
+                >
+                  {classOptions.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155] whitespace-nowrap">
                 {t.installmentFees.firstInstallment} (₹)
               </label>
               <Input
@@ -251,12 +263,13 @@ export function AdminFeeStructuresView({
                 min={0}
                 step="0.01"
                 required
+                className="h-[44px] tabular-nums"
                 value={form.firstInstallmentAmount}
                 onChange={(e) => setForm({ ...form, firstInstallmentAmount: e.target.value })}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155] whitespace-nowrap">
                 {t.installmentFees.secondInstallment} (₹)
               </label>
               <Input
@@ -264,37 +277,41 @@ export function AdminFeeStructuresView({
                 min={0}
                 step="0.01"
                 required
+                className="h-[44px] tabular-nums"
                 value={form.secondInstallmentAmount}
                 onChange={(e) => setForm({ ...form, secondInstallmentAmount: e.target.value })}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#334155] whitespace-nowrap">
                 {t.installmentFees.normalTotal} (Auto)
               </label>
-              <div className="flex min-h-[44px] items-center rounded-xl border border-[#C7D2FE] bg-[#E0E7FF]/35 px-3 text-sm font-extrabold text-[#0B1B5B] tabular-nums">
+              <div className="flex h-[44px] items-center rounded-xl border border-[#C7D2FE] bg-[#E0E7FF]/40 px-3.5 text-sm font-extrabold text-[#0B1B5B] tabular-nums">
                 {formatCurrencyINR(computed.total, locale)}
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-[#065F46]">
-                {t.installmentFees.discountedFullFee} (₹)
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="text-xs font-semibold text-[#065F46] whitespace-nowrap">
+                  Full Payment (₹)
+                </label>
+                {!computed.invalidFull && computed.savings > 0 && (
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534] tabular-nums">
+                    {t.installmentFees.saveDiscount} {formatCurrencyINR(computed.savings, locale)}
+                  </span>
+                )}
+              </div>
               <Input
                 type="number"
                 min={1}
                 step="0.01"
                 required
+                className="h-[44px] border-[#86EFAC] bg-[#F0FDF4]/40 tabular-nums focus:border-[#059669] focus:ring-[#DCFCE7]"
                 value={form.fullPaymentAmount}
                 onChange={(e) => setForm({ ...form, fullPaymentAmount: e.target.value })}
               />
-              {!computed.invalidFull && computed.savings > 0 && (
-                <p className="mt-1 text-[11px] font-bold text-[#047857]">
-                  {t.installmentFees.saveDiscount}: {formatCurrencyINR(computed.savings, locale)}
-                </p>
-              )}
             </div>
-            <Button type="submit" variant="gold" disabled={saving} className="w-full">
+            <Button type="submit" variant="gold" disabled={saving} className="h-[44px] w-full">
               <Save className="h-4 w-4" aria-hidden="true" />
               <span>{t.phase5c.adminFees.savePlan}</span>
             </Button>
