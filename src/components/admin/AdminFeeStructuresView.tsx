@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Download, Save } from "lucide-react";
+import { Download, Save, Sparkles } from "lucide-react";
+import type { BranchFeeStructureItem } from "@/lib/fees/installment-fees";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatCurrencyINR } from "@/lib/utils";
@@ -21,9 +22,11 @@ interface FeeStructRow {
 export function AdminFeeStructuresView({
   initialItems,
   courses,
+  branchFees = [],
 }: {
   initialItems: FeeStructRow[];
   courses: { id: string; name_en: string }[];
+  branchFees?: BranchFeeStructureItem[];
 }) {
   const { t, locale } = useI18n();
   const { notify } = useToast();
@@ -88,6 +91,66 @@ export function AdminFeeStructuresView({
           </a>
         }
       />
+
+      {branchFees.length > 0 && (
+        <Card className="p-0 overflow-hidden border-[#0B1B5B]/15">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#0B1B5B] via-[#132A7A] to-[#0B1B5B] px-5 py-3.5 text-white">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <Sparkles className="h-4 w-4 text-[#F4B400]" aria-hidden="true" />
+              <span>Official Installment Fee Structure</span>
+            </div>
+            <Badge variant="gold">
+              {branchFees[0].branch} • {branchFees[0].academicYear}
+            </Badge>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                <tr>
+                  <th className="px-4 py-3">{t.installmentFees.academicCategory}</th>
+                  <th className="px-4 py-3">{t.installmentFees.classLabel}</th>
+                  <th className="px-4 py-3 text-right">{t.installmentFees.firstInstallment}</th>
+                  <th className="px-4 py-3 text-right">{t.installmentFees.secondInstallment}</th>
+                  <th className="px-4 py-3 text-right">{t.installmentFees.normalTotal}</th>
+                  <th className="px-4 py-3 text-right text-[#065F46]">{t.installmentFees.discountedFullFee}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {branchFees.map((f) => {
+                  const save = Math.max(0, f.totalAmount - f.fullPaymentAmount);
+                  return (
+                    <tr key={f.id} className="hover:bg-[#F8FAFC]">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <Badge variant={f.academicCategory === "COLLEGE" ? "purple" : "indigo"}>
+                          {f.academicCategory}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-2.5 font-bold text-[#0F172A]">{f.classLabel}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
+                        {formatCurrencyINR(f.firstInstallmentAmount, locale)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
+                        {formatCurrencyINR(f.secondInstallmentAmount, locale)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-[#0B1B5B] tabular-nums">
+                        {formatCurrencyINR(f.totalAmount, locale)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-[#047857] tabular-nums whitespace-nowrap">
+                        {formatCurrencyINR(f.fullPaymentAmount, locale)}
+                        {save > 0 && (
+                          <span className="ml-2 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534]">
+                            {t.installmentFees.saveDiscount} {formatCurrencyINR(save, locale)}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       <Card className="p-6">
         <form onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end">

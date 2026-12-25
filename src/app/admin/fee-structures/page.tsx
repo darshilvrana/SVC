@@ -1,5 +1,11 @@
 import { requireRole } from "@/lib/auth/session";
 import { getSql, toNumber } from "@/lib/db";
+import { listBranchFeeStructures } from "@/lib/db/installment-fees";
+import {
+  DEFAULT_BRANCH,
+  DEFAULT_FEE_ACADEMIC_YEAR,
+  type BranchFeeStructureItem,
+} from "@/lib/fees/installment-fees";
 import { AdminFeeStructuresView } from "@/components/admin/AdminFeeStructuresView";
 
 export default async function AdminFeeStructuresPage() {
@@ -8,6 +14,17 @@ export default async function AdminFeeStructuresPage() {
   const courses = await sql<{ id: string; name_en: string }[]>`
     SELECT id, name_en FROM courses WHERE is_active = TRUE ORDER BY sort_order ASC, name_en ASC
   `;
+
+  let branchFees: BranchFeeStructureItem[] = [];
+  try {
+    branchFees = await listBranchFeeStructures(sql, {
+      branch: DEFAULT_BRANCH,
+      academicYear: DEFAULT_FEE_ACADEMIC_YEAR,
+      activeOnly: true,
+    });
+  } catch {
+    branchFees = [];
+  }
 
   let items: {
     id: string;
@@ -44,5 +61,11 @@ export default async function AdminFeeStructuresPage() {
     items = [];
   }
 
-  return <AdminFeeStructuresView initialItems={items} courses={courses.map((c) => ({ ...c }))} />;
+  return (
+    <AdminFeeStructuresView
+      initialItems={items}
+      courses={courses.map((c) => ({ ...c }))}
+      branchFees={branchFees}
+    />
+  );
 }
