@@ -34,5 +34,9 @@ yarn-error.log*
 Thumbs.db
 *.pem
 *.key
+*.apk
+*.aab
+*.jks
+*.keystore
 next-env.d.ts
 *.tsbuildinfo
