@@ -1,0 +1,175 @@
+"use client";
+
+import React, { useState } from "react";
+import { Copy, Check, GraduationCap, Plus } from "lucide-react";
+import { useI18n } from "@/components/providers/I18nProvider";
+import { useToast } from "@/components/ui/ToastProvider";
+import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
+import { Modal } from "@/components/ui/Modal";
+
+interface CertRow {
+  id: string;
+  certificate_number: string;
+  verification_code: string;
+  title: string;
+  status: string;
+  student_name: string;
+  issued_at: string;
+}
+
+export function AdminCertificatesView({
+  initialItems,
+  students,
+}: {
+  initialItems: CertRow[];
+  students: { id: string; full_name: string; student_code: string }[];
+}) {
+  const { t } = useI18n();
+  const { notify } = useToast();
+  const [items, setItems] = useState<CertRow[]>(initialItems);
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    studentUserId: students[0]?.id ?? "",
+    certificateType: "COMPLETION",
+    title: "",
+    notes: "",
+  });
+
+  async function refresh() {
+    const res = await fetch("/api/admin/certificates");
+    if (res.ok) {
+      const data = await res.json();
+      setItems(
+        (data.items ?? []).map((r: CertRow) => ({
+          ...r,
+          issued_at: String(r.issued_at).slice(0, 10),
+        }))
+      );
+    }
+  }
+
+  async function handleIssue(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch("/api/admin/certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error || t.p2.actionFailed, "error");
+        return;
+      }
+      notify(t.phase5c.certificates.issued, "success");
+      setOpen(false);
+      setForm({ ...form, title: "", notes: "" });
+      await refresh();
+    } catch {
+      notify(t.p2.actionFailed, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function copyVerifyLink(cert: CertRow) {
+    const url = `${window.location.origin}/api/certificates/verify?code=${encodeURIComponent(cert.verification_code)}`;
+    await navigator.clipboard.writeText(url);
+    setCopiedId(cert.id);
+    window.setTimeout(() => setCopiedId(null), 1800);
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t.phase5c.certificates.title}
+        subtitle={t.phase5c.certificates.subtitle}
+        action={
+          students.length > 0 ? (
+            <Button variant="gold" onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{t.phase5c.certificates.issue}</span>
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {items.length === 0 ? (
+        <Card className="p-6">
+          <EmptyState
+            icon={<GraduationCap className="h-6 w-6" />}
+            title={t.phase5c.certificates.title}
+            description={t.phase5c.certificates.empty}
+          />
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {items.map((r) => (
+            <Card key={r.id} className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-bold text-[#0B1B5B]">{r.title}</p>
+                <p className="text-xs text-[#64748B]">
+                  {r.student_name} • {r.certificate_number} • {r.issued_at}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={r.status === "ISSUED" ? "success" : "danger"}>{r.status}</Badge>
+                <Button variant="outline" size="sm" onClick={() => copyVerifyLink(r)}>
+                  {copiedId === r.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedId === r.id ? t.common.copied : "Verify URL"}</span>
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Modal open={open} onClose={() => setOpen(false)} title={t.phase5c.certificates.issue}>
+        <form onSubmit={handleIssue} className="space-y-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#334155]">Student *</label>
+            <select
+              value={form.studentUserId}
+              onChange={(e) => setForm({ ...form, studentUserId: e.target.value })}
+              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
+            >
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.full_name} ({s.student_code})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#334155]">Type</label>
+            <Input
+              required
+              value={form.certificateType}
+              onChange={(e) => setForm({ ...form, certificateType: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#334155]">Title *</label>
+            <Input
+              required
+              value={form.title}
+              placeholder="Certificate of Completion"
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#334155]">Notes</label>
+            <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" type="button" onClick={() => setOpen(false)}>{t.common.cancel}</Button>
+            <Button variant="gold" type="submit" disabled={saving}>{saving ? t.common.saving : t.phase5c.certificates.issue}</Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

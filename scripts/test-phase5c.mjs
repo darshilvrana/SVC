@@ -100,4 +100,22 @@ check("trilingual phase5c keys exist in EN, GU, and HI dictionaries", () => {
   }
 });
 
+check("teacher/parent attendance calendars and parent fees enforce strict scoping", () => {
+  const tCal = read("src/app/teacher/attendance-calendar/page.tsx");
+  assert.ok(tCal.includes('requireRole("TEACHER")'));
+  assert.ok(tCal.includes("teacher_assignments"));
+
+  const pCal = read("src/app/parent/attendance-calendar/page.tsx");
+  assert.ok(pCal.includes('requireRole("PARENT")'));
+  assert.ok(pCal.includes("parent_student_links") && pCal.includes("is_verified = TRUE"));
+
+  const pFees = read("src/app/parent/fees/page.tsx");
+  assert.ok(pFees.includes('requireRole("PARENT")'));
+  assert.ok(pFees.includes("parent_student_links") && pFees.includes("is_verified = TRUE"));
+  assert.ok(pFees.includes("/receipts/"));
+
+  const autoAssign = read("src/app/api/admin/fees/assign-from-structure/route.ts");
+  assert.ok(autoAssign.includes("feeAccountAlreadyExists") && autoAssign.includes("status: 409"));
+});
+
 console.log(`\nALL ${passed} PHASE 5C CHECKS PASSED`);

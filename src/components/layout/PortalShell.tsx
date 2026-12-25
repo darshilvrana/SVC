@@ -138,14 +138,19 @@ export function PortalShell({
           { href: "/teacher/leaves", label: t.stage3.leavesNav, icon: CalendarDays },
           { href: "/teacher/documents", label: t.stage3.documentsNav, icon: FolderOpen },
           { href: "/teacher/attendance", label: t.stage2.teacherPortal.attendance, icon: ClipboardCheck, mobilePrimary: true },
+          { href: "/teacher/attendance-calendar", label: t.phase5c.calendarNav, icon: CalendarDays },
+          { href: "/notifications", label: t.phase5c.notificationsNav, icon: Megaphone },
           { href: "/teacher/profile", label: t.stage2.teacherPortal.myProfile, icon: User, mobilePrimary: true },
         ]
       : [
           { href: "/parent", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
           { href: "/parent/assignments", label: t.stage3.assignmentsNav, icon: BookOpen, mobilePrimary: true },
+          { href: "/parent/fees", label: t.phase5c.feesNav, icon: Wallet, mobilePrimary: true },
           { href: "/parent/exams", label: t.phase5b.examsNav, icon: GraduationCap },
+          { href: "/parent/attendance-calendar", label: t.phase5c.calendarNav, icon: CalendarDays },
           { href: "/parent/leaves", label: t.stage3.leavesNav, icon: CalendarDays, mobilePrimary: true },
           { href: "/parent/documents", label: t.stage3.documentsNav, icon: FolderOpen, mobilePrimary: true },
+          { href: "/notifications", label: t.phase5c.notificationsNav, icon: Megaphone },
         ];
 
   const mobileTabs = navItems.filter((item) => item.mobilePrimary);

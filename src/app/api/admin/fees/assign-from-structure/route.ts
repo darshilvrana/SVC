@@ -52,52 +52,54 @@ export async function POST(request: Request) {
   }
 
   const assignedAmount = toNumber(structure.amount);
-  await runInTransaction(async (tx) => {
-    const existingAccount = await tx<{ id: string }[]>`
-      SELECT id FROM fee_accounts
-      WHERE student_user_id = ${d.studentUserId} AND academic_year = ${d.academicYear}
-      LIMIT 1
-    `;
+  try {
+    await runInTransaction(async (tx) => {
+      const existingAccount = await tx<{ id: string }[]>`
+        SELECT id FROM fee_accounts
+        WHERE student_user_id = ${d.studentUserId} AND academic_year = ${d.academicYear}
+        LIMIT 1
+      `;
 
-    let accountId = existingAccount[0]?.id;
-    if (accountId) {
-      throw new Error("FEE_ACCOUNT_EXISTS");
-    }
+      let accountId = existingAccount[0]?.id;
+      if (accountId) {
+        throw new Error("FEE_ACCOUNT_EXISTS");
+      }
 
-    accountId = crypto.randomUUID();
-    await tx`
-      INSERT INTO fee_accounts (id, student_user_id, academic_year, total_fees)
-      VALUES (${accountId}, ${d.studentUserId}, ${d.academicYear}, ${assignedAmount})
-    `;
+      accountId = crypto.randomUUID();
+      await tx`
+        INSERT INTO fee_accounts (id, student_user_id, academic_year, total_fees)
+        VALUES (${accountId}, ${d.studentUserId}, ${d.academicYear}, ${assignedAmount})
+      `;
 
-    await tx`
-      INSERT INTO fee_assignment_snapshots (
-        id, fee_account_id, student_user_id, fee_structure_id, duration_months,
-        assigned_amount, academic_year, source, assigned_by
-      ) VALUES (
-        ${crypto.randomUUID()}, ${accountId}, ${d.studentUserId}, ${structure.id},
-        ${d.durationMonths}, ${assignedAmount}, ${d.academicYear}, 'STRUCTURE_AUTO', ${auth.user.id}
-      )
-    `;
+      await tx`
+        INSERT INTO fee_assignment_snapshots (
+          id, fee_account_id, student_user_id, fee_structure_id, duration_months,
+          assigned_amount, academic_year, source, assigned_by
+        ) VALUES (
+          ${crypto.randomUUID()}, ${accountId}, ${d.studentUserId}, ${structure.id},
+          ${d.durationMonths}, ${assignedAmount}, ${d.academicYear}, 'STRUCTURE_AUTO', ${auth.user.id}
+        )
+      `;
 
-    await writeAuditLog(tx, {
-      actorUserId: auth.user.id,
-      action: "FEE_AUTO_ASSIGNED",
-      entityType: "FEE_ACCOUNT",
-      entityId: accountId,
-      newValue: {
-        studentUserId: d.studentUserId,
-        feeStructureId: structure.id,
-        durationMonths: d.durationMonths,
-        assignedAmount,
-      },
+      await writeAuditLog(tx, {
+        actorUserId: auth.user.id,
+        action: "FEE_AUTO_ASSIGNED",
+        entityType: "FEE_ACCOUNT",
+        entityId: accountId,
+        newValue: {
+          studentUserId: d.studentUserId,
+          feeStructureId: structure.id,
+          durationMonths: d.durationMonths,
+          assignedAmount,
+        },
+      });
     });
-  }).catch((err) => {
+  } catch (err) {
     if (err instanceof Error && err.message === "FEE_ACCOUNT_EXISTS") {
-      throw new Error("FEE_ACCOUNT_EXISTS");
+      return NextResponse.json({ error: "feeAccountAlreadyExists" }, { status: 409 });
     }
-    throw err;
-  });
+    return NextResponse.json({ error: "assignFailed" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true, assignedAmount }, { status: 201 });
 }

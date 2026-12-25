@@ -5,6 +5,7 @@ import { isParentLinkedToStudent } from "@/lib/db/stage3";
 import { formatCurrencyINR } from "@/lib/utils";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Badge, Card } from "@/components/ui/primitives";
+import { PrintButton } from "@/components/shared/PrintButton";
 
 export default async function PaymentReceiptPage({
   params,
@@ -58,8 +59,11 @@ export default async function PaymentReceiptPage({
   const receiptNo = `SVC-PAY-${row.id.slice(0, 8).toUpperCase()}`;
 
   return (
-    <div className="mx-auto max-w-2xl p-6">
-      <Card className="border-2 border-[#0B1B5B]/20 bg-white p-8 space-y-6">
+    <div className="mx-auto max-w-2xl space-y-4 p-6">
+      <div className="flex justify-end print:hidden">
+        <PrintButton />
+      </div>
+      <Card className="border-2 border-[#0B1B5B]/20 bg-white p-8 space-y-6 print:border-[#0B1B5B] print:shadow-none">
         <div className="flex flex-col items-center justify-between gap-4 border-b-2 border-[#F4B400] pb-4 sm:flex-row">
           <SvcLogo variant="dark" showTagline />
           <div className="text-center sm:text-right">
