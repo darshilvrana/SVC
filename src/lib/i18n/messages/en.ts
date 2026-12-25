@@ -535,6 +535,24 @@ export const en = {
       saveContent: "Save Website Content",
     },
   },
+  portals: {
+    teacher: {
+      label: "Teacher Portal",
+      welcome: "Teacher Portal",
+      subtitle: "Your assigned classes, batches, attendance, and study materials.",
+      emptyTitle: "Portal foundation ready",
+      emptyBody: "Assigned classes, batches, and teacher tools will be enabled in Stage 2 after administrator assignment.",
+      dashboardLink: "Teacher Dashboard",
+    },
+    parent: {
+      label: "Parent Portal",
+      welcome: "Parent Portal",
+      subtitle: "Monitor your linked children's attendance, fees, timetable, and announcements.",
+      emptyTitle: "No verified children linked yet",
+      emptyBody: "Only explicitly authorized parent-student links approved by the SVC administrator will appear here.",
+      dashboardLink: "Parent Dashboard",
+    },
+  },
 } as const;
 
 type DeepString<T> = {

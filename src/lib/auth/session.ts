@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSql, isDatabaseConfigured } from "@/lib/db";
 import { generateSessionToken, hashSessionToken } from "@/lib/auth/password";
+import { getPortalHome } from "@/lib/auth/permissions";
 import type { Locale, SessionUser, UserRole } from "@/lib/types";
 
 export const SESSION_COOKIE_NAME = "svc_session";
@@ -193,13 +194,20 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   return user;
 }
 
-export async function requireRole(role: UserRole): Promise<SessionUser> {
+export async function requireRole(
+  allowed: UserRole | readonly UserRole[]
+): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
   }
-  if (user.role !== role) {
-    redirect(user.role === "ADMIN" ? "/admin" : "/student");
+  const allowedList = Array.isArray(allowed) ? allowed : [allowed];
+  // Backward-compatible: OWNER always satisfies ADMIN portal checks
+  const isAuthorized =
+    allowedList.includes(user.role) ||
+    (user.role === "OWNER" && allowedList.includes("ADMIN"));
+  if (!isAuthorized) {
+    redirect(getPortalHome(user.role));
   }
   return user;
 }

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, LogIn, LayoutDashboard, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/lib/types";
+import { getPortalHome, isAdminRole } from "@/lib/auth/permissions";
 import type { PublicSiteContentMap } from "@/lib/db/public";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { SvcLogo } from "@/components/brand/SvcLogo";
@@ -36,14 +37,16 @@ export function PublicShell({
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const authHref =
-    sessionRole === "ADMIN" ? "/admin" : sessionRole === "STUDENT" ? "/student" : "/login";
-  const authLabel =
-    sessionRole === "ADMIN"
-      ? t.pub.nav.adminDashboard
-      : sessionRole === "STUDENT"
-      ? t.pub.nav.studentDashboard
-      : t.pub.nav.studentLogin;
+  const authHref = getPortalHome(sessionRole);
+  const authLabel = isAdminRole(sessionRole)
+    ? t.pub.nav.adminDashboard
+    : sessionRole === "TEACHER"
+    ? t.portals.teacher.dashboardLink
+    : sessionRole === "PARENT"
+    ? t.portals.parent.dashboardLink
+    : sessionRole === "STUDENT"
+    ? t.pub.nav.studentDashboard
+    : t.pub.nav.studentLogin;
 
   const phone = siteContent.contactPhone?.[locale] || siteContent.contactPhone?.en || "";
   const email = siteContent.contactEmail?.[locale] || siteContent.contactEmail?.en || "";
@@ -84,9 +87,9 @@ export function PublicShell({
               href={authHref}
               className="hidden sm:inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#F4B400] px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-colors hover:bg-[#E0A500] svc-focus whitespace-nowrap"
             >
-              {sessionRole === "ADMIN" ? (
+              {isAdminRole(sessionRole) ? (
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              ) : sessionRole === "STUDENT" ? (
+              ) : sessionRole ? (
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <LogIn className="h-4 w-4" aria-hidden="true" />

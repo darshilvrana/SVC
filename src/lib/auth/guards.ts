@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { hasPermission, isAdminRole, type Permission } from "@/lib/auth/permissions";
 import { getSql } from "@/lib/db";
-import type { SessionUser } from "@/lib/types";
+import type { SessionUser, UserRole } from "@/lib/types";
 
 export async function requireApiUser(): Promise<
   { user: SessionUser; error: null } | { user: null; error: NextResponse }
@@ -17,12 +18,15 @@ export async function requireApiUser(): Promise<
   return { user, error: null };
 }
 
-export async function requireApiAdmin(): Promise<
-  { user: SessionUser; error: null } | { user: null; error: NextResponse }
-> {
+export async function requireApiRole(
+  allowed: readonly UserRole[]
+): Promise<{ user: SessionUser; error: null } | { user: null; error: NextResponse }> {
   const res = await requireApiUser();
   if (res.error) return res;
-  if (res.user.role !== "ADMIN") {
+  const ok =
+    allowed.includes(res.user.role) ||
+    (res.user.role === "OWNER" && allowed.includes("ADMIN"));
+  if (!ok) {
     return {
       user: null,
       error: NextResponse.json({ error: "forbidden" }, { status: 403 }),
@@ -31,18 +35,56 @@ export async function requireApiAdmin(): Promise<
   return res;
 }
 
-export async function requireApiStudent(): Promise<
-  { user: SessionUser; error: null } | { user: null; error: NextResponse }
-> {
+export async function requireApiPermission(
+  permission: Permission
+): Promise<{ user: SessionUser; error: null } | { user: null; error: NextResponse }> {
   const res = await requireApiUser();
   if (res.error) return res;
-  if (res.user.role !== "STUDENT") {
+  if (!hasPermission(res.user.role, permission)) {
     return {
       user: null,
       error: NextResponse.json({ error: "forbidden" }, { status: 403 }),
     };
   }
   return res;
+}
+
+export async function requireApiOwner(): Promise<
+  { user: SessionUser; error: null } | { user: null; error: NextResponse }
+> {
+  return requireApiRole(["OWNER"]);
+}
+
+export async function requireApiAdmin(): Promise<
+  { user: SessionUser; error: null } | { user: null; error: NextResponse }
+> {
+  const res = await requireApiUser();
+  if (res.error) return res;
+  if (!isAdminRole(res.user.role)) {
+    return {
+      user: null,
+      error: NextResponse.json({ error: "forbidden" }, { status: 403 }),
+    };
+  }
+  return res;
+}
+
+export async function requireApiTeacher(): Promise<
+  { user: SessionUser; error: null } | { user: null; error: NextResponse }
+> {
+  return requireApiRole(["TEACHER"]);
+}
+
+export async function requireApiStudent(): Promise<
+  { user: SessionUser; error: null } | { user: null; error: NextResponse }
+> {
+  return requireApiRole(["STUDENT"]);
+}
+
+export async function requireApiParent(): Promise<
+  { user: SessionUser; error: null } | { user: null; error: NextResponse }
+> {
+  return requireApiRole(["PARENT"]);
 }
 
 export async function generateStudentCode(academicYear = "2026-27"): Promise<string> {

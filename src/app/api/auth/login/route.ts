@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getSql } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
 import { createSession, LOCALE_COOKIE_NAME } from "@/lib/auth/session";
+import { getPortalHome } from "@/lib/auth/permissions";
+import type { UserRole } from "@/lib/types";
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
@@ -53,7 +55,7 @@ export async function POST(request: Request) {
       username: string;
       password_hash: string;
       full_name: string;
-      role: "ADMIN" | "STUDENT";
+      role: UserRole;
       status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
       preferred_locale: "en" | "gu" | "hi";
     }[]
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
       role: user.role,
       preferredLocale: user.preferred_locale,
     },
-    redirectTo: user.role === "ADMIN" ? "/admin" : "/student",
+    redirectTo: getPortalHome(user.role),
   });
 
   response.cookies.set(LOCALE_COOKIE_NAME, user.preferred_locale, {

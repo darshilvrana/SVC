@@ -42,7 +42,7 @@ export function PortalShell({
   children,
 }: {
   user: SessionUser;
-  portal: "student" | "admin";
+  portal: "student" | "admin" | "teacher" | "parent";
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
@@ -52,6 +52,24 @@ export function PortalShell({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const portalHome =
+    portal === "admin"
+      ? "/admin"
+      : portal === "teacher"
+      ? "/teacher"
+      : portal === "parent"
+      ? "/parent"
+      : "/student";
+
+  const portalLabel =
+    portal === "admin"
+      ? t.brand.portalAdmin
+      : portal === "teacher"
+      ? t.portals.teacher.label
+      : portal === "parent"
+      ? t.portals.parent.label
+      : t.brand.portalStudent;
 
   const navItems: NavItem[] =
     portal === "student"
@@ -68,7 +86,8 @@ export function PortalShell({
           { href: "/student/profile", label: t.nav.student.profile, icon: User },
           { href: "/student/settings", label: t.nav.student.settings, icon: Settings, mobilePrimary: true },
         ]
-      : [
+      : portal === "admin"
+      ? [
           { href: "/admin", label: t.nav.admin.dashboard, icon: LayoutDashboard, mobilePrimary: true },
           { href: "/admin/students", label: t.nav.admin.students, icon: Users, mobilePrimary: true },
           { href: "/admin/fees", label: t.nav.admin.fees, icon: Wallet, mobilePrimary: true },
@@ -80,12 +99,19 @@ export function PortalShell({
           { href: "/admin/attendance", label: t.nav.admin.attendance, icon: ClipboardCheck },
           { href: "/admin/website", label: t.pub.nav.websiteAdmin, icon: Globe },
           { href: "/admin/settings", label: t.nav.admin.settings, icon: Settings, mobilePrimary: true },
+        ]
+      : portal === "teacher"
+      ? [
+          { href: "/teacher", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
+        ]
+      : [
+          { href: "/parent", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
         ];
 
   const mobileTabs = navItems.filter((item) => item.mobilePrimary);
 
   const isActive = (href: string) => {
-    if (href === "/student" || href === "/admin") {
+    if (href === "/student" || href === "/admin" || href === "/teacher" || href === "/parent") {
       return pathname === href;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -108,7 +134,7 @@ export function PortalShell({
     <div className="flex h-full flex-col overflow-hidden bg-svc-gradient-deep text-white">
       <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-3.5 border-b border-white/10">
         <Link
-          href={portal === "admin" ? "/admin" : "/student"}
+          href={portalHome}
           onClick={() => setDrawerOpen(false)}
           className="min-w-0 flex-1 overflow-hidden rounded-xl svc-focus"
         >
@@ -131,17 +157,23 @@ export function PortalShell({
             "inline-flex w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold",
             portal === "admin"
               ? "border-[#F4B400]/35 bg-[#F4B400]/12 text-[#FDE68A]"
+              : portal === "teacher"
+              ? "border-[#38BDF8]/35 bg-[#38BDF8]/12 text-[#BAE6FD]"
+              : portal === "parent"
+              ? "border-[#34D399]/35 bg-[#34D399]/12 text-[#A7F3D0]"
               : "border-[#8B5CF6]/40 bg-[#8B5CF6]/20 text-[#E0E7FF]"
           )}
         >
           {portal === "admin" ? (
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#F4B400]" aria-hidden="true" />
+          ) : portal === "teacher" ? (
+            <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" aria-hidden="true" />
+          ) : portal === "parent" ? (
+            <Users className="h-3.5 w-3.5 shrink-0 text-[#6EE7B7]" aria-hidden="true" />
           ) : (
             <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" aria-hidden="true" />
           )}
-          <span className="truncate">
-            {portal === "admin" ? t.brand.portalAdmin : t.brand.portalStudent}
-          </span>
+          <span className="truncate">{portalLabel}</span>
         </div>
       </div>
 
@@ -246,7 +278,7 @@ export function PortalShell({
             </button>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-[#0B1B5B] sm:text-base">
-                {portal === "admin" ? t.brand.portalAdmin : t.brand.portalStudent}
+                {portalLabel}
               </p>
               <p className="hidden sm:block truncate text-[11px] font-medium text-[#64748B]">
                 {t.brand.name} • {t.brand.tagline}
@@ -257,7 +289,7 @@ export function PortalShell({
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <LanguageSelector variant="light" compact />
             <Link
-              href={portal === "admin" ? "/admin/settings" : "/student/profile"}
+              href={portal === "admin" ? "/admin/settings" : portal === "student" ? "/student/profile" : portalHome}
               className="hidden sm:inline-flex items-center gap-2.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] py-1 pl-1 pr-3 hover:border-[#0B1B5B]/30 transition-colors svc-focus"
             >
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0B1B5B] text-xs font-bold text-[#F4B400]">
@@ -283,38 +315,40 @@ export function PortalShell({
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md pb-safe lg:hidden"
-        aria-label={`${portal} mobile navigation`}
-      >
-        <div className="grid grid-cols-5">
-          {mobileTabs.map((item) => {
-            const active = isActive(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch
-                className={cn(
-                  "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors svc-focus",
-                  active ? "text-[#0B1B5B]" : "text-[#64748B]"
-                )}
-              >
-                <span
+      {mobileTabs.length > 1 && (
+        <nav
+          className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur-md pb-safe lg:hidden"
+          aria-label={`${portal} mobile navigation`}
+        >
+          <div className="grid grid-cols-5">
+            {mobileTabs.map((item) => {
+              const active = isActive(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch
                   className={cn(
-                    "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
-                    active ? "bg-[#E0E7FF] text-[#0B1B5B]" : ""
+                    "flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-semibold transition-colors svc-focus",
+                    active ? "text-[#0B1B5B]" : "text-[#64748B]"
                   )}
                 >
-                  <Icon className="h-[18px] w-[18px]" />
-                </span>
-                <span className="max-w-full truncate leading-none">{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+                  <span
+                    className={cn(
+                      "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
+                      active ? "bg-[#E0E7FF] text-[#0B1B5B]" : ""
+                    )}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="max-w-full truncate leading-none">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

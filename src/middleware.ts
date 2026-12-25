@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE_NAME = "svc_session";
 
 /**
- * Defense-in-depth Edge gate for private portals.
+ * Defense-in-depth Edge gate for all private portals (preserves P0 fix 856d031).
  *
  * Immediately redirects unauthenticated requests (no session cookie) to /login
  * BEFORE any Server Component layout/page executes in parallel.
@@ -23,5 +23,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/student/:path*"],
+  matcher: ["/admin/:path*", "/teacher/:path*", "/student/:path*", "/parent/:path*"],
 };

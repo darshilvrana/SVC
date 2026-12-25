@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { EducationCategoryItem, UserRole } from "@/lib/types";
+import { getPortalHome, isAdminRole } from "@/lib/auth/permissions";
 import type { PublicSiteContentMap } from "@/lib/db/public";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { formatDate } from "@/lib/utils";
@@ -90,14 +91,16 @@ export function PublicHomeView({
   const heroSubtitle =
     siteContent.heroSubtitle?.[locale] || siteContent.heroSubtitle?.en || t.pub.hero.defaultSubtitle;
 
-  const authHref =
-    sessionRole === "ADMIN" ? "/admin" : sessionRole === "STUDENT" ? "/student" : "/login";
-  const authLabel =
-    sessionRole === "ADMIN"
-      ? t.pub.nav.adminDashboard
-      : sessionRole === "STUDENT"
-      ? t.pub.nav.studentDashboard
-      : t.pub.hero.studentLogin;
+  const authHref = getPortalHome(sessionRole);
+  const authLabel = isAdminRole(sessionRole)
+    ? t.pub.nav.adminDashboard
+    : sessionRole === "TEACHER"
+    ? t.portals.teacher.dashboardLink
+    : sessionRole === "PARENT"
+    ? t.portals.parent.dashboardLink
+    : sessionRole === "STUDENT"
+    ? t.pub.nav.studentDashboard
+    : t.pub.hero.studentLogin;
 
   const benefits = [
     { num: "01", icon: BookOpen, title: t.pub.benefits.oneTitle, body: t.pub.benefits.oneBody, tone: "bg-[#E0E7FF] text-[#0B1B5B]" },

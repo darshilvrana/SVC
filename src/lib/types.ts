@@ -1,6 +1,6 @@
 export type Locale = "en" | "gu" | "hi";
 
-export type UserRole = "ADMIN" | "STUDENT";
+export type UserRole = "OWNER" | "ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
 
 export type AccountStatus = "ACTIVE" | "INACTIVE" | "ARCHIVED";
 
