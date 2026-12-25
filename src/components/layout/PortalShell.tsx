@@ -367,11 +367,11 @@ export function PortalShell({
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  // Track expanded groups; auto-expand the group containing the active route
+  // Track expanded groups; all sections open by default (user can collapse to minimize)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const g of navGroups) {
-      initial[g.id] = Boolean(g.defaultOpen || g.items.some((i) => isActive(i.href)));
+      initial[g.id] = true;
     }
     return initial;
   });
@@ -456,7 +456,7 @@ export function PortalShell({
 
       {/* Grouped Collapsible Navigation */}
       <nav
-        className="min-h-0 flex-1 overflow-y-auto px-3 py-1.5 space-y-2 [scrollbar-width:thin]"
+        className="svc-scrollbar-dark min-h-0 flex-1 overflow-y-auto px-3 py-1.5 space-y-2"
         aria-label={portal}
       >
         {navGroups.map((group) => {

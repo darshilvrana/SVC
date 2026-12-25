@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Copy, Check, GraduationCap, Plus } from "lucide-react";
+import { Award, Copy, Check, GraduationCap, Plus } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
@@ -87,6 +87,7 @@ export function AdminCertificatesView({
       <PageHeader
         title={t.phase5c.certificates.title}
         subtitle={t.phase5c.certificates.subtitle}
+        badge={items.length > 0 ? <Badge variant="gold">{items.length} Issued</Badge> : undefined}
         action={
           students.length > 0 ? (
             <Button variant="gold" onClick={() => setOpen(true)}>
@@ -98,27 +99,40 @@ export function AdminCertificatesView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<GraduationCap className="h-6 w-6" />}
-            title={t.phase5c.certificates.title}
-            description={t.phase5c.certificates.empty}
-          />
-        </Card>
+        <EmptyState
+          icon={<GraduationCap className="h-6 w-6" />}
+          title={t.phase5c.certificates.title}
+          description={t.phase5c.certificates.empty}
+        />
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {items.map((r) => (
-            <Card key={r.id} className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-bold text-[#0B1B5B]">{r.title}</p>
-                <p className="text-xs text-[#64748B]">
-                  {r.student_name} • {r.certificate_number} • {r.issued_at}
-                </p>
+            <Card
+              key={r.id}
+              hoverable
+              accent="gold"
+              className="p-5 flex flex-col justify-between gap-4"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                  <Award className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm sm:text-base font-extrabold text-[#0B1B5B] truncate">
+                    {r.title}
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-[#334155]">
+                    {r.student_name}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#64748B]">
+                    {r.certificate_number} • {r.issued_at}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
                 <Badge variant={r.status === "ISSUED" ? "success" : "danger"}>{r.status}</Badge>
-                <Button variant="outline" size="sm" onClick={() => copyVerifyLink(r)}>
-                  {copiedId === r.id ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                <Button variant="outline" size="md" onClick={() => copyVerifyLink(r)}>
+                  {copiedId === r.id ? <Check className="h-4 w-4 text-[#059669]" /> : <Copy className="h-4 w-4" />}
                   <span>{copiedId === r.id ? t.common.copied : "Verify URL"}</span>
                 </Button>
               </div>
@@ -134,7 +148,7 @@ export function AdminCertificatesView({
             <select
               value={form.studentUserId}
               onChange={(e) => setForm({ ...form, studentUserId: e.target.value })}
-              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
+              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
             >
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -164,7 +178,7 @@ export function AdminCertificatesView({
             <label className="mb-1 block text-xs font-semibold text-[#334155]">Notes</label>
             <Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" type="button" onClick={() => setOpen(false)}>{t.common.cancel}</Button>
             <Button variant="gold" type="submit" disabled={saving}>{saving ? t.common.saving : t.phase5c.certificates.issue}</Button>
           </div>

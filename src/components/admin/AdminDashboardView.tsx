@@ -12,10 +12,20 @@ import {
   ShieldCheck,
   ArrowRight,
   Layers,
+  Crown,
+  BookOpen,
+  ClipboardCheck,
+  Award,
+  IdCard,
+  Settings,
+  BarChart3,
 } from "lucide-react";
+import type { UserRole } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { formatCurrencyINR, formatDate } from "@/lib/utils";
-import { Badge, Card, EmptyState, PageHeader, ProgressBar, StatCard } from "@/components/ui/primitives";
+import { formatCurrencyINR, formatDate, getInitials } from "@/lib/utils";
+import { Badge, Card, EmptyState, ProgressBar, StatCard } from "@/components/ui/primitives";
+import { ProgressRing } from "@/components/ui/ProgressRing";
+import { PortalHero } from "@/components/shared/PortalHero";
 import { AnimatedNumber, StaggerReveal } from "@/components/animation/MotionPrimitives";
 
 interface AdminStats {
@@ -50,23 +60,77 @@ interface AuditItem {
 export function AdminDashboardView({
   stats,
   recentLogs,
+  userRole = "ADMIN",
+  userName = "Administrator",
 }: {
   stats: AdminStats;
   recentLogs: AuditItem[];
+  userRole?: UserRole;
+  userName?: string;
 }) {
   const { t, locale } = useI18n();
+  const isOwner = userRole === "OWNER";
 
   const collectionRate =
     stats.totalExpectedFees > 0
       ? Math.min(100, Math.round((stats.totalCollectedFees / stats.totalExpectedFees) * 100))
       : 0;
 
+  const quickActions = isOwner
+    ? [
+        { href: "/admin/fees", label: t.nav.admin.fees, icon: Wallet, color: "bg-[#FEF3C7] text-[#B45309]" },
+        { href: "/admin/analytics", label: t.phase5b.analyticsNav, icon: BarChart3, color: "bg-[#EDE9FE] text-[#6D28D9]" },
+        { href: "/admin/audit", label: t.phase5c.auditNav, icon: ShieldCheck, color: "bg-[#E0E7FF] text-[#0B1B5B]" },
+        { href: "/admin/teachers", label: t.stage2.teachersNav, icon: BookOpen, color: "bg-[#EFF6FF] text-[#1D4ED8]" },
+        { href: "/admin/students", label: t.nav.admin.students, icon: Users, color: "bg-[#ECFDF5] text-[#047857]" },
+        { href: "/admin/settings", label: t.nav.admin.settings, icon: Settings, color: "bg-[#F1F5F9] text-[#334155]" },
+      ]
+    : [
+        { href: "/admin/students", label: t.nav.admin.students, icon: Users, color: "bg-[#E0E7FF] text-[#0B1B5B]" },
+        { href: "/admin/teachers", label: t.stage2.teachersNav, icon: BookOpen, color: "bg-[#EFF6FF] text-[#1D4ED8]" },
+        { href: "/admin/attendance", label: t.nav.admin.attendance, icon: ClipboardCheck, color: "bg-[#ECFDF5] text-[#047857]" },
+        { href: "/admin/fees", label: t.nav.admin.fees, icon: Wallet, color: "bg-[#FEF3C7] text-[#B45309]" },
+        { href: "/admin/certificates", label: t.phase5c.certificatesNav, icon: Award, color: "bg-[#EDE9FE] text-[#6D28D9]" },
+        { href: "/admin/id-cards", label: t.phase5c.idCardsNav, icon: IdCard, color: "bg-[#F1F5F9] text-[#334155]" },
+      ];
+
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t.admin.welcome}
-        subtitle={t.admin.dashboardSubtitle}
-        badge={<Badge variant="gold">{t.brand.shortName} • {t.brand.tagline}</Badge>}
+      <PortalHero
+        accent={isOwner ? "owner" : "admin"}
+        eyebrow={
+          isOwner ? (
+            <>
+              <Crown className="h-3.5 w-3.5 text-[#F4B400]" aria-hidden="true" />
+              <span>OWNER • {t.brand.shortName}</span>
+            </>
+          ) : (
+            <>
+              <ShieldCheck className="h-3.5 w-3.5 text-[#F4B400]" aria-hidden="true" />
+              <span>{t.brand.portalAdmin}</span>
+            </>
+          )
+        }
+        title={isOwner ? `${userName} — Institute Oversight` : t.admin.welcome}
+        subtitle={
+          isOwner
+            ? "Executive view of enrollment, fee collections, academic operations, and audit governance."
+            : t.admin.dashboardSubtitle
+        }
+        avatar={
+          <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border-2 border-[#F4B400]/75 bg-white/12 text-lg sm:text-xl font-extrabold text-[#FDE68A]">
+            {getInitials(userName)}
+          </div>
+        }
+        actions={
+          <Link
+            href="/admin/fees"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#F4B400] px-4 py-2 text-sm font-bold text-[#0B1B5B] shadow-sm hover:bg-[#E0A500] transition-colors svc-focus"
+          >
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            <span>{t.nav.admin.fees}</span>
+          </Link>
+        }
       />
 
       {/* Primary KPI Grid */}
@@ -100,7 +164,7 @@ export function AdminDashboardView({
               formatter={(v) => formatCurrencyINR(v, locale)}
             />
           }
-          sublabel={`${collectionRate}%`}
+          sublabel={`${collectionRate}% collected`}
           icon={<UserCheck className="h-5 w-5" />}
           accent="gold"
         />
@@ -113,49 +177,114 @@ export function AdminDashboardView({
         />
       </StaggerReveal>
 
-      {/* Secondary Stats Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Link href="/admin/schedules" className="block svc-focus rounded-2xl">
-          <Card hoverable className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9]">
-                <CalendarDays className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-[#64748B]">{t.admin.stats.upcomingEvents}</p>
-                <p className="text-xl font-bold text-[#0F172A]">{stats.upcomingEventsCount}</p>
-              </div>
+      {/* Collection Health Ring + Quick Actions + Secondary Counters */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <Card accent="gold" className="flex flex-col items-center justify-between text-center gap-4 p-6">
+          <div className="w-full flex items-center justify-between">
+            <h2 className="text-base font-extrabold text-[#0B1B5B]">Fee Collection</h2>
+            <Badge variant={collectionRate >= 80 ? "success" : "warning"}>{collectionRate}%</Badge>
+          </div>
+          <ProgressRing
+            value={collectionRate}
+            size={148}
+            strokeWidth={12}
+            color="#059669"
+            colorEnd="#F4B400"
+            label="Collected"
+          />
+          <div className="w-full grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-2.5">
+              <span className="block text-[10px] font-semibold text-[#065F46]">Collected</span>
+              <span className="font-extrabold text-[#047857] tabular-nums">
+                {formatCurrencyINR(stats.totalCollectedFees, locale)}
+              </span>
             </div>
-            <ArrowRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
-          </Card>
-        </Link>
-        <Link href="/admin/announcements" className="block svc-focus rounded-2xl">
-          <Card hoverable className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
-                <Megaphone className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-[#64748B]">{t.admin.stats.announcements}</p>
-                <p className="text-xl font-bold text-[#0F172A]">{stats.announcementsCount}</p>
-              </div>
+            <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
+              <span className="block text-[10px] font-semibold text-[#92400E]">Pending</span>
+              <span className="font-extrabold text-[#B45309] tabular-nums">
+                {formatCurrencyINR(stats.outstandingFees, locale)}
+              </span>
             </div>
-            <ArrowRight className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
-          </Card>
-        </Link>
+          </div>
+        </Card>
+
+        <Card accent="indigo" className="lg:col-span-2 p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div>
+            <h2 className="text-base font-extrabold text-[#0B1B5B] mb-3.5">
+              {isOwner ? "Executive Shortcuts" : "Quick Actions"}
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {quickActions.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="group flex min-h-[76px] flex-col items-start justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:bg-white hover:shadow-md svc-focus"
+                  >
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${item.color}`}>
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-bold text-[#0F172A] leading-tight">
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E2E8F0]">
+            <Link
+              href="/admin/schedules"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 hover:border-[#8B5CF6]/40 hover:bg-white transition-colors svc-focus"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9]">
+                  <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-[#64748B]">{t.admin.stats.upcomingEvents}</p>
+                  <p className="text-base font-extrabold text-[#0F172A] tabular-nums">{stats.upcomingEventsCount}</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/admin/announcements"
+              className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 hover:border-[#F4B400]/50 hover:bg-white transition-colors svc-focus"
+            >
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                  <Megaphone className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-[#64748B]">{t.admin.stats.announcements}</p>
+                  <p className="text-base font-extrabold text-[#0F172A] tabular-nums">{stats.announcementsCount}</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
+            </Link>
+          </div>
+        </Card>
       </div>
 
       {/* Category Distribution & Audit Activity */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card>
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#0B1B5B]" aria-hidden="true" />
-              <h2 className="text-base font-bold text-[#0B1B5B]">
+        <Card className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E0E7FF] text-[#0B1B5B]">
+                <Layers className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h2 className="text-base font-extrabold text-[#0B1B5B]">
                 {t.admin.categoryDistribution}
               </h2>
             </div>
-            <Link href="/admin/classes" className="text-xs font-semibold text-[#0B1B5B] hover:underline">
+            <Link
+              href="/admin/classes"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[#0B1B5B] hover:bg-[#E0E7FF]/50"
+            >
               {t.common.viewAll}
             </Link>
           </div>
@@ -170,8 +299,8 @@ export function AdminDashboardView({
               return (
                 <div key={cat.id} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#0F172A]">{name}</span>
-                    <span className="text-[#64748B]">
+                    <span className="font-bold text-[#0F172A]">{name}</span>
+                    <span className="font-semibold text-[#64748B] tabular-nums">
                       {cat.student_count} ({pct}%)
                     </span>
                   </div>
@@ -182,13 +311,18 @@ export function AdminDashboardView({
           </div>
         </Card>
 
-        <Card>
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#0B1B5B]" aria-hidden="true" />
-              <h2 className="text-base font-bold text-[#0B1B5B]">{t.admin.recentActivity}</h2>
+        <Card className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D28D9]">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h2 className="text-base font-extrabold text-[#0B1B5B]">{t.admin.recentActivity}</h2>
             </div>
-            <Link href="/admin/settings" className="text-xs font-semibold text-[#0B1B5B] hover:underline">
+            <Link
+              href="/admin/audit"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-[#0B1B5B] hover:bg-[#E0E7FF]/50"
+            >
               {t.common.viewAll}
             </Link>
           </div>
@@ -198,18 +332,19 @@ export function AdminDashboardView({
               icon={<ShieldCheck className="h-5 w-5" />}
               title={t.admin.noActivityTitle}
               description={t.admin.noActivityBody}
+              className="py-8"
             />
           ) : (
             <ul className="divide-y divide-[#E2E8F0]">
               {recentLogs.map((log) => (
-                <li key={log.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                <li key={log.id} className="flex items-center justify-between gap-3 py-3 text-xs">
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#0F172A] truncate">{log.action}</p>
+                    <p className="font-bold text-[#0B1B5B] truncate">{log.action}</p>
                     <p className="text-[#64748B] truncate">
                       {log.actor_name || t.brand.shortName} • {log.entity_type}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[11px] text-[#64748B]">
+                  <span className="shrink-0 font-medium text-[11px] text-[#64748B] tabular-nums">
                     {formatDate(log.created_at, locale)}
                   </span>
                 </li>

@@ -210,10 +210,15 @@ body {
   outline-offset: 2px;
 }
 
-/* Clean custom scrollbar */
+/* Clean premium scrollbars (WebKit + Firefox fallback) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -223,7 +228,66 @@ body {
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(11, 27, 91, 0.32);
+  background: rgba(11, 27, 91, 0.38);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Dark Royal Indigo sidebar & dark surface scrollbar */
+.svc-scrollbar-dark::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.svc-scrollbar-dark::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.svc-scrollbar-dark::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 6px;
+}
+.svc-scrollbar-dark::-webkit-scrollbar-thumb {
+  background: rgba(244, 180, 0, 0.28);
+  border-radius: 999px;
+}
+.svc-scrollbar-dark::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 180, 0, 0.65);
+}
+
+/* Light table / card / modal scrollbar */
+.svc-scrollbar-light::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.svc-scrollbar-light::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.svc-scrollbar-light::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.45);
+  border-radius: 999px;
+}
+.svc-scrollbar-light::-webkit-scrollbar-thumb {
+  background: rgba(11, 27, 91, 0.22);
+  border-radius: 999px;
+}
+.svc-scrollbar-light::-webkit-scrollbar-thumb:hover {
+  background: rgba(11, 27, 91, 0.45);
+}
+
+/* Firefox only (Chromium ignores when -webkit-scrollbar is present only if scrollbar-width is unset) */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 27, 91, 0.22) transparent;
+  }
+  .svc-scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 180, 0, 0.35) transparent;
+  }
 }
 
 /* Respect user motion preferences strictly */

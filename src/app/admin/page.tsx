@@ -3,8 +3,15 @@ import { getAdminDashboardStats, getRecentAuditLogs } from "@/lib/db/queries";
 import { AdminDashboardView } from "@/components/admin/AdminDashboardView";
 
 export default async function AdminDashboardPage() {
-  await requireRole("ADMIN");
+  const user = await requireRole("ADMIN");
   const stats = await getAdminDashboardStats();
   const recentLogs = await getRecentAuditLogs(8);
-  return <AdminDashboardView stats={stats} recentLogs={recentLogs} />;
+  return (
+    <AdminDashboardView
+      stats={stats}
+      recentLogs={recentLogs}
+      userRole={user.role}
+      userName={user.fullName}
+    />
+  );
 }

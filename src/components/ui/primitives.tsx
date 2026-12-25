@@ -363,7 +363,7 @@ export function TableShell({
         className
       )}
     >
-      <div className="overflow-x-auto [scrollbar-width:thin]">
+      <div className="svc-scrollbar-light overflow-x-auto">
         {children}
       </div>
     </div>
