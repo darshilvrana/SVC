@@ -1,8 +1,10 @@
+import { requireRole } from "@/lib/auth/session";
 import { getSql } from "@/lib/db";
 import { getEducationCatalog } from "@/lib/db/queries";
 import { AdminStudentsView } from "@/components/admin/AdminStudentsView";
 
 export default async function AdminStudentsPage() {
+  await requireRole("ADMIN");
   const sql = getSql();
   const [categories, batches] = await Promise.all([
     getEducationCatalog(true),
