@@ -7,7 +7,7 @@ export async function GET() {
   const auth = await requireApiUser();
   if (auth.error) return auth.error;
 
-  const isAdmin = auth.user.role === "ADMIN";
+  const isAdmin = auth.user.role === "ADMIN" || auth.user.role === "OWNER";
   const sql = getSql();
 
   const [categories, subjects, batches] = await Promise.all([

@@ -91,6 +91,10 @@ export async function PATCH(
       });
     });
   } catch (err) {
+    const pgCode =
+      typeof err === "object" && err && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
     if (err instanceof Error && err.message === "NOT_FOUND") {
       return NextResponse.json({ error: "notFound" }, { status: 404 });
     }
@@ -99,6 +103,9 @@ export async function PATCH(
         { error: "useReversalForConfirmedPayment" },
         { status: 409 }
       );
+    }
+    if (pgCode === "23505") {
+      return NextResponse.json({ error: "duplicatePaymentOrReference" }, { status: 409 });
     }
     return NextResponse.json({ error: "updateFailed" }, { status: 500 });
   }
