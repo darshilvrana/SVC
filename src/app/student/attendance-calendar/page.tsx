@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth/session";
 import { getSql } from "@/lib/db";
 import { AttendanceCalendarView } from "@/components/shared/AttendanceCalendarView";
+import { AttendanceTabs } from "@/components/shared/AttendanceTabs";
 
 export default async function StudentAttendanceCalendarPage() {
   const user = await requireRole("STUDENT");
@@ -15,12 +16,15 @@ export default async function StudentAttendanceCalendarPage() {
     ORDER BY attendance_date DESC
   `;
   return (
-    <AttendanceCalendarView
-      records={rows.map((r) => ({
-        date: r.attendance_date,
-        present: Number.parseInt(r.present_cnt, 10) || 0,
-        absent: Number.parseInt(r.absent_cnt, 10) || 0,
-      }))}
-    />
+    <div>
+      <AttendanceTabs baseHref="/student/attendance" calendarHref="/student/attendance-calendar" active="calendar" />
+      <AttendanceCalendarView
+        records={rows.map((r) => ({
+          date: r.attendance_date,
+          present: Number.parseInt(r.present_cnt, 10) || 0,
+          absent: Number.parseInt(r.absent_cnt, 10) || 0,
+        }))}
+      />
+    </div>
   );
 }

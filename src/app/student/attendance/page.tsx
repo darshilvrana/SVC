@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth/session";
 import { getSql } from "@/lib/db";
 import { getStudentAttendanceSummary } from "@/lib/db/queries";
 import { StudentAttendanceView } from "@/components/student/StudentAttendanceView";
+import { AttendanceTabs } from "@/components/shared/AttendanceTabs";
 
 export default async function StudentAttendancePage() {
   const user = await requireRole("STUDENT");
@@ -27,5 +28,10 @@ export default async function StudentAttendancePage() {
         : String(h.attendance_date).slice(0, 10),
   }));
 
-  return <StudentAttendanceView summary={summary} history={history} />;
+  return (
+    <div>
+      <AttendanceTabs baseHref="/student/attendance" calendarHref="/student/attendance-calendar" active="list" />
+      <StudentAttendanceView summary={summary} history={history} />
+    </div>
+  );
 }
