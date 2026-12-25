@@ -85,10 +85,10 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
   return (
     <div className="min-h-dvh w-full bg-[#F8FAFC] flex flex-col lg:flex-row">
       {/* Left Brand Showcase Panel */}
-      <aside className="relative bg-svc-gradient-deep text-white lg:w-[46%] xl:w-[48%] px-6 py-8 sm:px-10 lg:px-12 lg:py-12 flex flex-col justify-between overflow-hidden">
+      <aside className="relative z-20 bg-svc-gradient-deep text-white lg:w-[46%] xl:w-[48%] px-6 py-8 sm:px-10 lg:px-12 lg:py-12 flex flex-col justify-between overflow-x-clip">
         <LoginVisual />
 
-        <div className="relative z-10 flex items-center justify-between gap-4">
+        <div className="relative z-30 flex items-center justify-between gap-4">
           <SvcLogo variant="light" />
           <div className="lg:hidden">
             <LanguageSelector variant="dark" compact />
