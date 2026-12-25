@@ -123,6 +123,12 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+/* Subtle gold sheen hover accent for premium action cards */
+.svc-gold-ring:hover {
+  box-shadow: 0 0 0 1px rgba(244, 180, 0, 0.45),
+    0 16px 32px -12px rgba(11, 27, 91, 0.22);
+}
+
 /* Subtle dot grid backdrop for auth & hero areas */
 .svc-dot-pattern {
   background-image: radial-gradient(rgba(244, 180, 0, 0.16) 1px, transparent 1px);

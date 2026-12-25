@@ -24,6 +24,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { formatDate } from "@/lib/utils";
 import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { SvcMark } from "@/components/brand/SvcLogo";
+import { LoginVisual } from "@/components/ui/LoginVisual";
 
 const CAT_ICON = {
   school: BookOpen,
@@ -111,11 +112,9 @@ export function PublicHomeView({
 
   return (
     <div>
-      {/* Hero Section */}
+      {/* Hero Section with lazy-loaded adaptive Three.js constellation */}
       <section className="relative overflow-hidden bg-svc-gradient-deep text-white">
-        <div className="svc-dot-pattern absolute inset-0 opacity-45" aria-hidden="true" />
-        <div className="animate-svc-pulse-soft pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-[#8B5CF6]/25 blur-3xl" aria-hidden="true" />
-        <div className="animate-svc-float pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[#F4B400]/18 blur-3xl" aria-hidden="true" />
+        <LoginVisual />
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">

@@ -1,54 +1,134 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 
 export function ProgressRing({
   value,
-  size = 112,
-  strokeWidth = 10,
+  size = 132,
+  strokeWidth = 11,
   color = "#F4B400",
-  trackColor = "#E2E8F0",
+  colorEnd,
+  trackColor = "rgba(11, 27, 91, 0.08)",
   label,
+  sublabel,
+  variant = "light",
 }: {
   value: number;
   size?: number;
   strokeWidth?: number;
   color?: string;
+  colorEnd?: string;
   trackColor?: string;
   label?: string;
+  sublabel?: string;
+  variant?: "light" | "dark";
 }) {
-  const clamped = Math.max(0, Math.min(100, value));
+  const uid = useId().replace(/:/g, "");
+  const gradId = `svc-ring-${uid}`;
+  const glowId = `svc-glow-${uid}`;
+
+  const clamped = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (clamped / 100) * circumference;
 
+  const endStop = colorEnd ?? (variant === "dark" ? "#FDE047" : "#F4B400");
+  const track = variant === "dark" ? "rgba(255, 255, 255, 0.14)" : trackColor;
+
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+    <div
+      className="relative inline-flex items-center justify-center select-none"
+      style={{ width: size, height: size }}
+    >
+      {/* Subtle ambient outer halo */}
+      <div
+        className="pointer-events-none absolute inset-2 rounded-full blur-xl opacity-30 transition-opacity duration-500"
+        style={{ background: `radial-gradient(circle, ${color} 0%, transparent 70%)` }}
+        aria-hidden="true"
+      />
+      <svg
+        width={size}
+        height={size}
+        className="-rotate-90 drop-shadow-[0_4px_12px_rgba(11,27,91,0.16)]"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={color} />
+            <stop offset="100%" stopColor={endStop} />
+          </linearGradient>
+          <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Subtle decorative inner hairline */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={Math.max(4, radius - strokeWidth * 0.8)}
+          fill="none"
+          stroke={variant === "dark" ? "rgba(255,255,255,0.08)" : "rgba(11,27,91,0.05)"}
+          strokeWidth={1}
+          strokeDasharray="3 5"
+        />
+
+        {/* Track */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={trackColor}
+          stroke={track}
           strokeWidth={strokeWidth}
         />
+
+        {/* Animated Gradient Arc */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={color}
+          stroke={`url(#${gradId})`}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          style={{ transition: "stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)" }}
+          filter={clamped > 0 ? `url(#${glowId})` : undefined}
+          style={{ transition: "stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)" }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-lg font-bold text-[#0B1B5B]">{clamped}%</span>
-        {label && <span className="text-[10px] font-medium text-[#64748B]">{label}</span>}
+
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+        <span
+          className={`tabular-nums font-extrabold tracking-tight ${
+            size >= 136 ? "text-3xl" : "text-2xl"
+          } ${variant === "dark" ? "text-white" : "text-[#0B1B5B]"}`}
+        >
+          {clamped}%
+        </span>
+        {label && (
+          <span
+            className={`mt-0.5 text-[10px] font-bold uppercase tracking-[0.08em] leading-tight ${
+              variant === "dark" ? "text-[#FDE68A]" : "text-[#64748B]"
+            }`}
+          >
+            {label}
+          </span>
+        )}
+        {sublabel && (
+          <span
+            className={`text-[10px] font-medium ${
+              variant === "dark" ? "text-[#CBD5E1]" : "text-[#94A3B8]"
+            }`}
+          >
+            {sublabel}
+          </span>
+        )}
       </div>
     </div>
   );
