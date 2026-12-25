@@ -133,10 +133,12 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
 
       {/* Right Authentication Form Panel */}
       <main className="flex-1 flex flex-col justify-between px-5 py-6 sm:px-10 lg:px-16 relative">
-        {/* Desktop Language Switcher & Home pill in normal flow (no overlap) */}
-        <div className="hidden lg:flex items-center justify-between gap-4 pb-4">
+        {/* Home pill (mobile + desktop) & Desktop Language Switcher in normal flow */}
+        <div className="flex items-center justify-between gap-4 pb-4">
           <BackPill href="/" label={`${t.brand.shortName} ${t.pub.nav.home}`} />
-          <LanguageSelector variant="pill" />
+          <div className="hidden lg:block">
+            <LanguageSelector variant="pill" />
+          </div>
         </div>
 
         <div className="mx-auto my-auto w-full max-w-md animate-svc-scale">
