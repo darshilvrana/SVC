@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatDate } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface ScheduleRow {
   id: string;
@@ -129,7 +130,7 @@ export function AdminSchedulesView() {
           <Input placeholder={t.p2.announcements.titleGu} value={form.titleGu} onChange={(e) => setForm({ ...form, titleGu: e.target.value })} />
           <Input placeholder={t.p2.announcements.titleHi} value={form.titleHi} onChange={(e) => setForm({ ...form, titleHi: e.target.value })} />
           <div className="grid grid-cols-2 gap-2">
-            <select
+            <Select
               value={form.eventType}
               onChange={(e) => setForm({ ...form, eventType: e.target.value as ScheduleRow["event_type"] })}
               className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
@@ -137,7 +138,7 @@ export function AdminSchedulesView() {
               {(["EXAM", "TEST", "HOLIDAY", "SPECIAL_CLASS", "REVISION", "EVENT"] as const).map((ty) => (
                 <option key={ty} value={ty}>{t.p2.schedules.types[ty]}</option>
               ))}
-            </select>
+            </Select>
             <Input type="date" required value={form.eventDate} onChange={(e) => setForm({ ...form, eventDate: e.target.value })} />
           </div>
           <Input type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} />

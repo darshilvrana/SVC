@@ -6,6 +6,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface QuestionRow {
   id: string;
@@ -133,7 +134,7 @@ export function QuestionBankView({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.common.course}</label>
-              <select
+              <Select
                 value={form.courseId}
                 onChange={(e) => {
                   const nextCourse = e.target.value;
@@ -145,11 +146,11 @@ export function QuestionBankView({
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>{c.name_en}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.common.subjects}</label>
-              <select
+              <Select
                 value={form.subjectId}
                 onChange={(e) => setForm({ ...form, subjectId: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
@@ -157,11 +158,11 @@ export function QuestionBankView({
                 {filteredSubjects.map((s) => (
                   <option key={s.id} value={s.id}>{s.name_en}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">Type</label>
-              <select
+              <Select
                 value={form.questionType}
                 onChange={(e) => setForm({ ...form, questionType: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
@@ -171,11 +172,11 @@ export function QuestionBankView({
                 <option value="FILL_BLANK">FILL_BLANK</option>
                 <option value="SHORT_ANSWER">SHORT_ANSWER</option>
                 <option value="DESCRIPTIVE">DESCRIPTIVE</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.phase5b.questions.difficulty}</label>
-              <select
+              <Select
                 value={form.difficulty}
                 onChange={(e) => setForm({ ...form, difficulty: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
@@ -183,7 +184,7 @@ export function QuestionBankView({
                 <option value="EASY">EASY</option>
                 <option value="MEDIUM">MEDIUM</option>
                 <option value="HARD">HARD</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div>

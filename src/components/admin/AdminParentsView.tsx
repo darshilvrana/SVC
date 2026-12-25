@@ -12,11 +12,11 @@ import {
   Search,
   KeyRound,
   UserPlus,
-  ChevronDown,
   ArrowRight,
   Phone,
   Mail,
 } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getInitials } from "@/lib/utils";
@@ -434,8 +434,7 @@ export function AdminParentsView({ initialItems }: { initialItems: ParentRow[] }
                 <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                   {t.stage3.parents.relationLabel}
                 </label>
-                <div className="relative">
-                  <select
+                <Select
                     value={form.relationLabel}
                     onChange={(e) => setForm({ ...form, relationLabel: e.target.value })}
                     className="h-[44px] w-full appearance-none rounded-xl border border-[#CBD5E1] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0F172A] transition-colors hover:border-[#0B1B5B]/40 svc-focus"
@@ -444,12 +443,7 @@ export function AdminParentsView({ initialItems }: { initialItems: ParentRow[] }
                     <option value="Mother">Mother</option>
                     <option value="Guardian">Guardian</option>
                     <option value="Other">Other</option>
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                    aria-hidden="true"
-                  />
-                </div>
+                  </Select>
               </div>
 
               <div>

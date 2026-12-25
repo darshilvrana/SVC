@@ -7,6 +7,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { cn, getInitials } from "@/lib/utils";
 import { Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 
 interface RosterItem {
   id: string;
@@ -136,7 +137,7 @@ export function TeacherAttendanceView({
               <label className="mb-1.5 block text-xs font-bold text-[#334155]">
                 {t.stage2.teacherPortal.selectAssignment}
               </label>
-              <select
+              <Select
                 value={selectedId}
                 onChange={(e) => {
                   setSelectedId(e.target.value);
@@ -151,7 +152,7 @@ export function TeacherAttendanceView({
                     {a.subjectName ? ` (${a.subjectName})` : ""}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-bold text-[#334155]">

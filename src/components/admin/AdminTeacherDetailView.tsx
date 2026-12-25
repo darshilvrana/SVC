@@ -7,6 +7,7 @@ import type { TeacherDetail } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { BackPill, Badge, Button, Card, Input, PageHeader } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 
 interface CourseOpt {
   id: string;
@@ -215,7 +216,7 @@ export function AdminTeacherDetailView({
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">
                   {t.common.status}
                 </label>
-                <select
+                <Select
                   value={profile.status}
                   onChange={(e) =>
                     setProfile({ ...profile, status: e.target.value as TeacherDetail["status"] })
@@ -225,7 +226,7 @@ export function AdminTeacherDetailView({
                   <option value="ACTIVE">{t.common.active}</option>
                   <option value="INACTIVE">{t.common.inactive}</option>
                   <option value="ARCHIVED">{t.common.archived}</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">
@@ -300,7 +301,7 @@ export function AdminTeacherDetailView({
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">
                   {t.stage2.teachers.course}
                 </label>
-                <select
+                <Select
                   value={assignForm.courseId}
                   onChange={(e) =>
                     setAssignForm({
@@ -317,7 +318,7 @@ export function AdminTeacherDetailView({
                       {c.name_en} ({c.code})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">
@@ -332,7 +333,7 @@ export function AdminTeacherDetailView({
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">
                   {t.stage2.teachers.subjectOptional}
                 </label>
-                <select
+                <Select
                   value={assignForm.subjectId}
                   onChange={(e) => setAssignForm({ ...assignForm, subjectId: e.target.value })}
                   className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
@@ -343,13 +344,13 @@ export function AdminTeacherDetailView({
                       {s.name_en}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">
                   {t.stage2.teachers.batchOptional}
                 </label>
-                <select
+                <Select
                   value={assignForm.batchId}
                   onChange={(e) => setAssignForm({ ...assignForm, batchId: e.target.value })}
                   className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
@@ -360,7 +361,7 @@ export function AdminTeacherDetailView({
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
             <Button type="submit" variant="gold" disabled={assigning}>

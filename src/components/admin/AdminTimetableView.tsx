@@ -7,6 +7,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface TimetableRow {
   id: string;
@@ -180,7 +181,7 @@ export function AdminTimetableView() {
 
       <Modal open={open} onClose={() => setOpen(false)} title={t.p2.timetable.addEntry} size="sm">
         <form onSubmit={handleCreate} className="space-y-3">
-          <select
+          <Select
             required
             value={form.courseId}
             onChange={(e) => setForm({ ...form, courseId: e.target.value, subjectId: "", batchId: "" })}
@@ -190,8 +191,8 @@ export function AdminTimetableView() {
             {allCourses.map((c) => (
               <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             required
             value={form.subjectId}
             onChange={(e) => setForm({ ...form, subjectId: e.target.value })}
@@ -203,8 +204,8 @@ export function AdminTimetableView() {
               .map((s) => (
                 <option key={s.id} value={s.id}>{s.name_en}</option>
               ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={form.batchId}
             onChange={(e) => setForm({ ...form, batchId: e.target.value })}
             className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
@@ -215,8 +216,8 @@ export function AdminTimetableView() {
               .map((b) => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={form.weekday}
             onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}
             className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
@@ -224,7 +225,7 @@ export function AdminTimetableView() {
             {days.map((d, i) => (
               <option key={d} value={i + 1}>{d}</option>
             ))}
-          </select>
+          </Select>
           <div className="grid grid-cols-2 gap-2">
             <Input type="time" required value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
             <Input type="time" required value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} />

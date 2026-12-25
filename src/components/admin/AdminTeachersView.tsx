@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
@@ -174,7 +175,7 @@ export function AdminTeachersView() {
               className="pl-9"
             />
           </div>
-          <select
+          <Select
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
@@ -188,7 +189,7 @@ export function AdminTeachersView() {
             <option value="ACTIVE">{t.common.active}</option>
             <option value="INACTIVE">{t.common.inactive}</option>
             <option value="ARCHIVED">{t.common.archived}</option>
-          </select>
+          </Select>
         </div>
 
         {loading ? (

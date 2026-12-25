@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatDate } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface ExamRow {
   id: string;
@@ -150,7 +151,7 @@ export function ExamsView({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.common.course}</label>
-              <select
+              <Select
                 value={form.courseId}
                 onChange={(e) => setForm({ ...form, courseId: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
@@ -158,11 +159,11 @@ export function ExamsView({
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>{c.name_en}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">Type</label>
-              <select
+              <Select
                 value={form.examType}
                 onChange={(e) => setForm({ ...form, examType: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
@@ -173,7 +174,7 @@ export function ExamsView({
                 <option value="MIDTERM">MIDTERM</option>
                 <option value="FINAL">FINAL</option>
                 <option value="CUSTOM">CUSTOM</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.phase5b.exams.totalMarks}</label>

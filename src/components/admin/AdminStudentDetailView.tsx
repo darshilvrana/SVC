@@ -9,6 +9,7 @@ import { formatCurrencyINR, formatDate, getInitials } from "@/lib/utils";
 import { BackPill, Badge, Button, Card, Input, ProgressBar } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/Select";
 
 interface StudentDetailPayload {
   student: {
@@ -332,7 +333,7 @@ export function AdminStudentDetailView({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.common.category}</label>
-              <select
+              <Select
                 value={editForm.categoryId}
                 onChange={(e) => setEditForm({ ...editForm, categoryId: e.target.value, courseId: "", batchId: "" })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
@@ -341,11 +342,11 @@ export function AdminStudentDetailView({
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.common.course}</label>
-              <select
+              <Select
                 value={editForm.courseId}
                 onChange={(e) => setEditForm({ ...editForm, courseId: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
@@ -354,11 +355,11 @@ export function AdminStudentDetailView({
                 {formCourses.map((c) => (
                   <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.common.batch}</label>
-              <select
+              <Select
                 value={editForm.batchId}
                 onChange={(e) => setEditForm({ ...editForm, batchId: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm"
@@ -369,7 +370,7 @@ export function AdminStudentDetailView({
                   .map((b) => (
                     <option key={b.id} value={b.id}>{b.name} ({b.academic_year})</option>
                   ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.p2.students.guardianName}</label>
@@ -595,7 +596,7 @@ export function AdminStudentDetailView({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.p2.fees.method}</label>
-              <select
+              <Select
                 value={payForm.paymentMethod}
                 onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value as typeof payForm.paymentMethod })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
@@ -603,11 +604,11 @@ export function AdminStudentDetailView({
                 {(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"] as const).map((m) => (
                   <option key={m} value={m}>{t.p2.fees.methods[m]}</option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.common.status}</label>
-              <select
+              <Select
                 value={payForm.status}
                 onChange={(e) => setPayForm({ ...payForm, status: e.target.value as typeof payForm.status })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
@@ -615,7 +616,7 @@ export function AdminStudentDetailView({
                 {(["CONFIRMED", "PENDING", "REJECTED"] as const).map((s) => (
                   <option key={s} value={s}>{t.p2.fees.statuses[s]}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <div>

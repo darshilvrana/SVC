@@ -6,6 +6,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface CertRow {
   id: string;
@@ -145,7 +146,7 @@ export function AdminCertificatesView({
         <form onSubmit={handleIssue} className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#334155]">Student *</label>
-            <select
+            <Select
               value={form.studentUserId}
               onChange={(e) => setForm({ ...form, studentUserId: e.target.value })}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
@@ -155,7 +156,7 @@ export function AdminCertificatesView({
                   {s.full_name} ({s.student_code})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#334155]">Type</label>

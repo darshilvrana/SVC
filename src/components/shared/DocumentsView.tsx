@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatDate } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface DocRow {
   id: string;
@@ -137,7 +138,7 @@ export function DocumentsView({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.stage3.documents.category}</label>
-            <select
+            <Select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
@@ -160,12 +161,12 @@ export function DocumentsView({
                   <option value="STUDENT_DOC">STUDENT_DOC</option>
                 </>
               )}
-            </select>
+            </Select>
           </div>
           {role === "PARENT" && (
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.stage3.childrenNav}</label>
-              <select
+              <Select
                 value={studentUserId}
                 onChange={(e) => setStudentUserId(e.target.value)}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
@@ -175,7 +176,7 @@ export function DocumentsView({
                     {c.fullName} ({c.studentCode})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           <div>

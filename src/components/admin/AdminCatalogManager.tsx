@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface SubjectRow {
   id: string;
@@ -262,7 +263,7 @@ export function AdminCatalogManager() {
         <form onSubmit={addCourse} className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-semibold">{t.common.category}</label>
-            <select
+            <Select
               value={courseForm.categoryId}
               onChange={(e) => setCourseForm({ ...courseForm, categoryId: e.target.value })}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs"
@@ -270,7 +271,7 @@ export function AdminCatalogManager() {
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name.en}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <Input required placeholder={t.p2.catalog.courseCode} value={courseForm.code} onChange={(e) => setCourseForm({ ...courseForm, code: e.target.value })} />
           <Input required placeholder={t.p2.catalog.nameEn} value={courseForm.nameEn} onChange={(e) => setCourseForm({ ...courseForm, nameEn: e.target.value })} />
@@ -287,7 +288,7 @@ export function AdminCatalogManager() {
       {/* Subject Modal */}
       <Modal open={subjectModal} onClose={() => setSubjectModal(false)} title={t.p2.catalog.addSubject} size="sm">
         <form onSubmit={addSubject} className="space-y-3">
-          <select
+          <Select
             required
             value={subjectForm.courseId}
             onChange={(e) => setSubjectForm({ ...subjectForm, courseId: e.target.value })}
@@ -297,7 +298,7 @@ export function AdminCatalogManager() {
             {allCourses.map((c) => (
               <option key={c.id} value={c.id}>{c.name.en}</option>
             ))}
-          </select>
+          </Select>
           <Input required placeholder={t.p2.catalog.subjectCode} value={subjectForm.code} onChange={(e) => setSubjectForm({ ...subjectForm, code: e.target.value })} />
           <Input required placeholder={t.p2.catalog.nameEn} value={subjectForm.nameEn} onChange={(e) => setSubjectForm({ ...subjectForm, nameEn: e.target.value })} />
           <Input placeholder={t.p2.catalog.nameGu} value={subjectForm.nameGu} onChange={(e) => setSubjectForm({ ...subjectForm, nameGu: e.target.value })} />
@@ -312,7 +313,7 @@ export function AdminCatalogManager() {
       {/* Batch Modal */}
       <Modal open={batchModal} onClose={() => setBatchModal(false)} title={t.p2.catalog.addBatch} size="sm">
         <form onSubmit={addBatch} className="space-y-3">
-          <select
+          <Select
             required
             value={batchForm.courseId}
             onChange={(e) => setBatchForm({ ...batchForm, courseId: e.target.value })}
@@ -322,7 +323,7 @@ export function AdminCatalogManager() {
             {allCourses.map((c) => (
               <option key={c.id} value={c.id}>{c.name.en}</option>
             ))}
-          </select>
+          </Select>
           <Input required placeholder={t.p2.catalog.batchName} value={batchForm.name} onChange={(e) => setBatchForm({ ...batchForm, name: e.target.value })} />
           <Input required placeholder={t.common.academicYear} value={batchForm.academicYear} onChange={(e) => setBatchForm({ ...batchForm, academicYear: e.target.value })} />
           <div className="flex justify-end gap-2">

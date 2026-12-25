@@ -7,6 +7,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface ChapterRow {
   id: string;
@@ -119,7 +120,7 @@ export function ChaptersView({
                     {st}
                   </Badge>
                   {canEdit && (
-                    <select
+                    <Select
                       value={st}
                       onChange={(e) => updateStatus(ch.id, e.target.value as "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED")}
                       className="min-h-[38px] rounded-lg border border-[#CBD5E1] bg-white px-2 text-xs font-semibold text-[#0F172A]"
@@ -127,7 +128,7 @@ export function ChaptersView({
                       <option value="NOT_STARTED">NOT_STARTED</option>
                       <option value="IN_PROGRESS">IN_PROGRESS</option>
                       <option value="COMPLETED">COMPLETED</option>
-                    </select>
+                    </Select>
                   )}
                 </div>
               </Card>

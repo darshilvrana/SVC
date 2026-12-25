@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
+import { Select } from "@/components/ui/Select";
 import type { FeeSummary, PaymentMethod, PaymentStatus } from "@/lib/types";
 import type { FeePlanMode, InstallmentNumber } from "@/lib/fees/installment-fees";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -410,7 +411,7 @@ export function AdminFeesView({
               className="pl-9"
             />
           </div>
-          <select
+          <Select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
@@ -418,8 +419,8 @@ export function AdminFeesView({
             <option value="ALL">{t.installmentFees.allCategories}</option>
             <option value="STANDARD">STANDARD</option>
             <option value="COLLEGE">COLLEGE</option>
-          </select>
-          <select
+          </Select>
+          <Select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
             className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
@@ -430,8 +431,8 @@ export function AdminFeesView({
                 {cls}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={yearFilter}
             onChange={(e) => setYearFilter(e.target.value)}
             className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
@@ -442,7 +443,7 @@ export function AdminFeesView({
                 {yr}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -877,7 +878,7 @@ export function AdminFeesView({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold">{t.p2.fees.method}</label>
-                <select
+                <Select
                   value={payForm.paymentMethod}
                   onChange={(e) =>
                     setPayForm({ ...payForm, paymentMethod: e.target.value as PaymentMethod })
@@ -889,11 +890,11 @@ export function AdminFeesView({
                       {t.p2.fees.methods[m]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold">{t.common.status}</label>
-                <select
+                <Select
                   value={payForm.status}
                   onChange={(e) =>
                     setPayForm({ ...payForm, status: e.target.value as PaymentStatus })
@@ -905,7 +906,7 @@ export function AdminFeesView({
                       {t.p2.fees.statuses[s]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
             <div>
@@ -962,7 +963,7 @@ export function AdminFeesView({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">{t.common.status}</label>
-            <select
+            <Select
               disabled={editPay?.status === "CONFIRMED"}
               value={editForm.status}
               onChange={(e) => setEditForm({ ...editForm, status: e.target.value as PaymentStatus })}
@@ -973,7 +974,7 @@ export function AdminFeesView({
                   {t.p2.fees.statuses[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">{t.p2.fees.reason} *</label>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Download, Save, Edit3, Sparkles, ShieldCheck, ChevronDown } from "lucide-react";
+import { Download, Save, Edit3, Sparkles, ShieldCheck } from "lucide-react";
 import {
   DEFAULT_BRANCH,
   DEFAULT_FEE_ACADEMIC_YEAR,
@@ -9,6 +9,7 @@ import {
   type AcademicCategory,
   type BranchFeeStructureItem,
 } from "@/lib/fees/installment-fees";
+import { Select } from "@/components/ui/Select";
 import { fromPaise, toPaise } from "@/lib/finance";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -192,8 +193,7 @@ export function AdminFeeStructuresView({
               <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 {t.installmentFees.academicCategory}
               </label>
-              <div className="relative">
-                <select
+              <Select
                   value={form.academicCategory}
                   onChange={(e) => {
                     const cat = e.target.value as AcademicCategory;
@@ -208,19 +208,13 @@ export function AdminFeeStructuresView({
                 >
                   <option value="STANDARD">{t.installmentFees.standardCategory}</option>
                   <option value="COLLEGE">{t.installmentFees.collegeCategory}</option>
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                  aria-hidden="true"
-                />
-              </div>
+                </Select>
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 {t.installmentFees.classLabel}
               </label>
-              <div className="relative">
-                <select
+              <Select
                   value={form.classLabel}
                   onChange={(e) => {
                     const nextClass = e.target.value;
@@ -244,12 +238,7 @@ export function AdminFeeStructuresView({
                       {cls}
                     </option>
                   ))}
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-                  aria-hidden="true"
-                />
-              </div>
+                </Select>
             </div>
           </div>
 

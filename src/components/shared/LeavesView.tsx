@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { formatDate } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Select";
 
 interface LeaveRow {
   id: string;
@@ -180,7 +181,7 @@ export function LeavesView({
           {role === "PARENT" && (
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.stage3.childrenNav}</label>
-              <select
+              <Select
                 value={form.studentUserId}
                 onChange={(e) => setForm({ ...form, studentUserId: e.target.value })}
                 className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A] svc-focus"
@@ -190,7 +191,7 @@ export function LeavesView({
                     {c.fullName} ({c.studentCode})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">

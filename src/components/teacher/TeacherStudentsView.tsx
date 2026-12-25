@@ -6,6 +6,7 @@ import type { TeacherAssignmentItem } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { getInitials } from "@/lib/utils";
 import { Badge, Card, EmptyState, Input, PageHeader, TableShell } from "@/components/ui/primitives";
+import { Select } from "@/components/ui/Select";
 
 interface TeacherStudentRow {
   id: string;
@@ -74,7 +75,7 @@ export function TeacherStudentsView({
               className="pl-10"
             />
           </div>
-          <select
+          <Select
             value={courseFilter}
             onChange={(e) => setCourseFilter(e.target.value)}
             className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-xs font-bold text-[#0F172A] svc-focus"
@@ -87,7 +88,7 @@ export function TeacherStudentsView({
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </Card>
 

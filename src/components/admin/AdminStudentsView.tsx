@@ -11,6 +11,7 @@ import {
   type AcademicCategory,
   type BranchFeeStructureItem,
 } from "@/lib/fees/installment-fees";
+import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatCurrencyINR } from "@/lib/utils";
@@ -300,7 +301,7 @@ export function AdminStudentsView({
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <select
+            <Select
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
@@ -313,8 +314,8 @@ export function AdminStudentsView({
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               value={courseId}
               onChange={(e) => {
                 setCourseId(e.target.value);
@@ -328,8 +329,8 @@ export function AdminStudentsView({
                 .map((c) => (
                   <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
                 ))}
-            </select>
-            <select
+            </Select>
+            <Select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -341,7 +342,7 @@ export function AdminStudentsView({
               <option value="ACTIVE">{t.common.active}</option>
               <option value="INACTIVE">{t.common.inactive}</option>
               <option value="ARCHIVED">{t.common.archived}</option>
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -496,7 +497,7 @@ export function AdminStudentsView({
             <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
               {t.common.category}
             </label>
-            <select
+            <Select
               value={form.categoryId}
               onChange={(e) => setForm({ ...form, categoryId: e.target.value, courseId: "", batchId: "" })}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
@@ -505,13 +506,13 @@ export function AdminStudentsView({
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
               {t.common.course}
             </label>
-            <select
+            <Select
               value={form.courseId}
               onChange={(e) => setForm({ ...form, courseId: e.target.value, batchId: "" })}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
@@ -520,13 +521,13 @@ export function AdminStudentsView({
               {filteredFormCourses.map((c) => (
                 <option key={c.id} value={c.id}>{c.name[locale] || c.name.en}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
               {t.common.batch}
             </label>
-            <select
+            <Select
               value={form.batchId}
               onChange={(e) => setForm({ ...form, batchId: e.target.value })}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
@@ -535,7 +536,7 @@ export function AdminStudentsView({
               {filteredFormBatches.map((b) => (
                 <option key={b.id} value={b.id}>{b.name} ({b.academic_year})</option>
               ))}
-            </select>
+            </Select>
           </div>
           {/* Official GOPIPURA Category / Class Fee Selection */}
           <div className="sm:col-span-2 rounded-2xl border border-[#0B1B5B]/15 bg-[#F8FAFC] p-3.5 space-y-3">
@@ -554,7 +555,7 @@ export function AdminStudentsView({
                 <label className="mb-1 block text-xs font-semibold text-[#0B1B5B]">
                   {t.installmentFees.academicCategory}
                 </label>
-                <select
+                <Select
                   value={form.academicCategory}
                   onChange={(e) =>
                     setForm({
@@ -567,13 +568,13 @@ export function AdminStudentsView({
                 >
                   <option value="STANDARD">{t.installmentFees.standardCategory}</option>
                   <option value="COLLEGE">{t.installmentFees.collegeCategory}</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#0B1B5B]">
                   {t.installmentFees.classLabel}
                 </label>
-                <select
+                <Select
                   value={form.classLabel}
                   onChange={(e) => setForm({ ...form, classLabel: e.target.value })}
                   className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
@@ -584,7 +585,7 @@ export function AdminStudentsView({
                       {cls}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
