@@ -20,24 +20,39 @@ export const changePasswordSchema = z
 export const localeSchema = z.enum(["en", "gu", "hi"]);
 
 /* ---------- Students ---------- */
-export const createStudentSchema = z.object({
-  fullName: z.string().trim().min(2).max(120),
-  username: z.string().trim().min(3).max(64).optional().or(z.literal("")),
-  studentCode: z.string().trim().min(3).max(40).optional().or(z.literal("")),
-  password: z.string().min(8).max(128).optional().or(z.literal("")),
-  phone: z.string().trim().max(24).optional().or(z.literal("")),
-  email: z.string().trim().email().optional().or(z.literal("")),
-  address: z.string().trim().max(300).optional().or(z.literal("")),
-  guardianName: z.string().trim().max(120).optional().or(z.literal("")),
-  guardianPhone: z.string().trim().max(24).optional().or(z.literal("")),
-  categoryId: z.string().trim().optional().or(z.literal("")),
-  courseId: z.string().trim().optional().or(z.literal("")),
-  batchId: z.string().trim().optional().or(z.literal("")),
-  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
-  joinedAt: z.string().trim().optional().or(z.literal("")),
-  notes: z.string().trim().max(500).optional().or(z.literal("")),
-  totalFees: z.coerce.number().int().min(0).max(10_000_000).optional(),
-});
+export const createStudentSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(120),
+    username: z.string().trim().min(3).max(64).optional().or(z.literal("")),
+    studentCode: z.string().trim().min(3).max(40).optional().or(z.literal("")),
+    password: z.string().min(8).max(128).optional().or(z.literal("")),
+    phone: z.string().trim().max(24).optional().or(z.literal("")),
+    email: z.string().trim().email().optional().or(z.literal("")),
+    address: z.string().trim().max(300).optional().or(z.literal("")),
+    guardianName: z.string().trim().max(120).optional().or(z.literal("")),
+    guardianPhone: z.string().trim().max(24).optional().or(z.literal("")),
+    categoryId: z.string().trim().optional().or(z.literal("")),
+    courseId: z.string().trim().optional().or(z.literal("")),
+    batchId: z.string().trim().optional().or(z.literal("")),
+    branch: z.string().trim().max(40).optional().or(z.literal("")),
+    academicCategory: z.enum(["STANDARD", "COLLEGE"]).optional().or(z.literal("")),
+    classLabel: z.string().trim().max(24).optional().or(z.literal("")),
+    academicYear: z.string().trim().min(4).max(20).default("2025-26"),
+    joinedAt: z.string().trim().optional().or(z.literal("")),
+    notes: z.string().trim().max(500).optional().or(z.literal("")),
+    totalFees: z.coerce.number().int().min(0).max(10_000_000).optional(),
+  })
+  .refine(
+    (d) => {
+      const hasCat = Boolean(d.academicCategory);
+      const hasCls = Boolean(d.classLabel);
+      return hasCat === hasCls;
+    },
+    {
+      message: "categoryAndClassRequiredTogether",
+      path: ["classLabel"],
+    }
+  );
 
 export const updateStudentSchema = z.object({
   fullName: z.string().trim().min(2).max(120).optional(),
@@ -67,16 +82,40 @@ export const setTotalFeesSchema = z.object({
   reason: z.string().trim().max(240).optional().or(z.literal("")),
 });
 
-export const createPaymentSchema = z.object({
-  studentUserId: z.string().trim().min(1),
-  academicYear: z.string().trim().min(4).max(20).default("2026-27"),
-  amount: z.coerce.number().int().min(1).max(10_000_000),
-  description: z.string().trim().min(2).max(240),
-  paymentMethod: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]).default("CASH"),
-  referenceNo: z.string().trim().max(80).optional().or(z.literal("")),
-  status: z.enum(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED", "VOIDED"]).default("CONFIRMED"),
-  paidAt: z.string().trim().optional().or(z.literal("")),
-});
+export const createPaymentSchema = z
+  .object({
+    studentUserId: z.string().trim().min(1),
+    academicYear: z.string().trim().min(4).max(20).default("2025-26"),
+    amount: z.coerce
+      .number()
+      .positive()
+      .max(10_000_000)
+      .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+        message: "maxTwoDecimals",
+      }),
+    description: z.string().trim().min(2).max(240),
+    paymentMethod: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]).default("CASH"),
+    referenceNo: z.string().trim().max(80).optional().or(z.literal("")),
+    status: z.enum(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED", "VOIDED"]).default("CONFIRMED"),
+    paidAt: z.string().trim().optional().or(z.literal("")),
+    paymentPlanType: z.enum(["INSTALLMENT", "FULL_PAYMENT"]).optional(),
+    installmentNumber: z.coerce.number().int().min(1).max(2).optional().nullable(),
+  })
+  .refine(
+    (d) => {
+      if (d.paymentPlanType === "INSTALLMENT") {
+        return d.installmentNumber === 1 || d.installmentNumber === 2;
+      }
+      if (d.paymentPlanType === "FULL_PAYMENT") {
+        return d.installmentNumber === undefined || d.installmentNumber === null;
+      }
+      return true;
+    },
+    {
+      message: "installmentNumberMismatch",
+      path: ["installmentNumber"],
+    }
+  );
 
 export const updatePaymentSchema = z.object({
   amount: z.coerce.number().int().min(1).max(10_000_000).optional(),

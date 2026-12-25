@@ -168,8 +168,25 @@ export async function getStudentFeeDetails(userId: string): Promise<{
   payments: FeePaymentItem[];
 }> {
   const sql = getSql();
-  const accounts = await sql<{ id: string; total_fees: string; academic_year: string }[]>`
-    SELECT id, total_fees::text, academic_year
+  const accounts = await sql<
+    {
+      id: string;
+      total_fees: string;
+      academic_year: string;
+      branch: string | null;
+      academic_category: "STANDARD" | "COLLEGE" | null;
+      class_label: string | null;
+      fee_plan_mode: "INSTALLMENT" | "FULL_PAYMENT" | null;
+      first_installment_amount: string | null;
+      second_installment_amount: string | null;
+      installment_total_amount: string | null;
+      full_payment_discount_amount: string | null;
+    }[]
+  >`
+    SELECT id, total_fees::text, academic_year,
+           branch, academic_category, class_label, fee_plan_mode,
+           first_installment_amount::text, second_installment_amount::text,
+           installment_total_amount::text, full_payment_discount_amount::text
     FROM fee_accounts
     WHERE student_user_id = ${userId}
     ORDER BY academic_year DESC
@@ -180,44 +197,108 @@ export async function getStudentFeeDetails(userId: string): Promise<{
   if (!account) {
     return {
       summary: computeFeeSummary(0, 0),
-      academicYear: "2026-27",
+      academicYear: "2025-26",
       accountId: null,
       payments: [],
     };
   }
 
-  const paidRows = await sql<{ paid: string }[]>`
-    SELECT COALESCE(SUM(amount), 0)::text AS paid
-    FROM fee_payments
-    WHERE fee_account_id = ${account.id} AND status = 'CONFIRMED'
-  `;
+  const [paidRows, adjRows, paymentRows] = await Promise.all([
+    sql<{ paid: string }[]>`
+      SELECT COALESCE(SUM(amount), 0)::text AS paid
+      FROM fee_payments
+      WHERE fee_account_id = ${account.id} AND status = 'CONFIRMED'
+    `,
+    sql<{ adj: string }[]>`
+      SELECT COALESCE(SUM(amount), 0)::text AS adj
+      FROM fee_adjustments
+      WHERE fee_account_id = ${account.id}
+    `,
+    sql<
+      {
+        id: string;
+        fee_account_id: string;
+        amount: string;
+        description: string;
+        payment_method: FeePaymentItem["paymentMethod"];
+        reference_no: string | null;
+        status: FeePaymentItem["status"];
+        paid_at: Date | string;
+        edit_reason: string | null;
+        updated_at: Date | string;
+        recorded_by_name: string | null;
+        payment_plan_type: "INSTALLMENT" | "FULL_PAYMENT" | null;
+        installment_number: number | null;
+        reversed_amount: string;
+      }[]
+    >`
+      SELECT fp.id, fp.fee_account_id, fp.amount::text, fp.description, fp.payment_method,
+             fp.reference_no, fp.status, fp.paid_at, fp.edit_reason, fp.updated_at,
+             fp.payment_plan_type, fp.installment_number,
+             COALESCE((
+               SELECT SUM(pr.reversal_amount) FROM payment_reversals pr WHERE pr.payment_id = fp.id
+             ), 0)::text AS reversed_amount,
+             u.full_name AS recorded_by_name
+      FROM fee_payments fp
+      LEFT JOIN users u ON u.id = fp.recorded_by
+      WHERE fp.fee_account_id = ${account.id}
+      ORDER BY fp.paid_at DESC, fp.created_at DESC
+    `,
+  ]);
 
-  const paymentRows = await sql<
-    {
-      id: string;
-      fee_account_id: string;
-      amount: string;
-      description: string;
-      payment_method: FeePaymentItem["paymentMethod"];
-      reference_no: string | null;
-      status: FeePaymentItem["status"];
-      paid_at: Date | string;
-      edit_reason: string | null;
-      updated_at: Date | string;
-      recorded_by_name: string | null;
-    }[]
-  >`
-    SELECT fp.id, fp.fee_account_id, fp.amount::text, fp.description, fp.payment_method,
-           fp.reference_no, fp.status, fp.paid_at, fp.edit_reason, fp.updated_at,
-           u.full_name AS recorded_by_name
-    FROM fee_payments fp
-    LEFT JOIN users u ON u.id = fp.recorded_by
-    WHERE fp.fee_account_id = ${account.id}
-    ORDER BY fp.paid_at DESC, fp.created_at DESC
-  `;
+  let summary = computeFeeSummary(toNumber(account.total_fees), toNumber(paidRows[0]?.paid));
+
+  if (
+    account.installment_total_amount !== null &&
+    account.first_installment_amount !== null &&
+    account.second_installment_amount !== null &&
+    account.full_payment_discount_amount !== null
+  ) {
+    const { computeInstallmentAccountState } = await import("@/lib/fees/installment-fees");
+    const instState = computeInstallmentAccountState(
+      {
+        branch: account.branch,
+        academicCategory: account.academic_category,
+        classLabel: account.class_label,
+        feePlanMode: account.fee_plan_mode,
+        firstInstallmentAmount: toNumber(account.first_installment_amount),
+        secondInstallmentAmount: toNumber(account.second_installment_amount),
+        installmentTotalAmount: toNumber(account.installment_total_amount),
+        fullPaymentDiscountAmount: toNumber(account.full_payment_discount_amount),
+      },
+      paymentRows.map((p) => ({
+        id: p.id,
+        amount: p.amount,
+        status: p.status,
+        paymentPlanType: p.payment_plan_type,
+        installmentNumber:
+          p.installment_number === 1 || p.installment_number === 2 ? p.installment_number : null,
+        reversedAmount: p.reversed_amount,
+      })),
+      toNumber(adjRows[0]?.adj ?? 0)
+    );
+
+    summary = {
+      totalFees: instState.totalPayable,
+      paidFees: instState.totalPaid,
+      remainingFees: instState.remainingBalance,
+      overpaidAmount: instState.overpaidAmount,
+      status: instState.status,
+      progressPercent: instState.progressPercent,
+      branch: instState.branch,
+      academicCategory: instState.academicCategory,
+      classLabel: instState.classLabel,
+      feePlanMode: instState.effectivePlanMode,
+      firstInstallmentAmount: instState.firstInstallmentAmount,
+      secondInstallmentAmount: instState.secondInstallmentAmount,
+      installmentTotalAmount: instState.installmentTotalAmount,
+      fullPaymentDiscountAmount: instState.fullPaymentDiscountAmount,
+      installmentState: instState,
+    };
+  }
 
   return {
-    summary: computeFeeSummary(toNumber(account.total_fees), toNumber(paidRows[0]?.paid)),
+    summary,
     academicYear: account.academic_year,
     accountId: account.id,
     payments: paymentRows.map((p) => ({
@@ -232,6 +313,10 @@ export async function getStudentFeeDetails(userId: string): Promise<{
       recordedByName: p.recorded_by_name,
       editReason: p.edit_reason,
       updatedAt: new Date(p.updated_at).toISOString(),
+      paymentPlanType: p.payment_plan_type,
+      installmentNumber:
+        p.installment_number === 1 || p.installment_number === 2 ? p.installment_number : null,
+      reversedAmount: toNumber(p.reversed_amount),
     })),
   };
 }

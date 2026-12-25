@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Printer, Wallet, CheckCircle2, Clock } from "lucide-react";
+import { Printer, Wallet, CheckCircle2, Clock, Sparkles } from "lucide-react";
 import type { FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { formatCurrencyINR, formatDate } from "@/lib/utils";
@@ -24,13 +24,18 @@ export function StudentFeesView({
   payments?: FeePaymentItem[];
 }) {
   const { t, locale } = useI18n();
+  const inst = feeSummary.installmentState ?? null;
 
   const statusLabel =
     feeSummary.status === "PAID"
       ? t.student.feeStatusPaid
+      : feeSummary.status === "FIRST_INSTALLMENT_PAID"
+      ? t.installmentFees.statusFirstPaid
+      : feeSummary.status === "SECOND_INSTALLMENT_PAID"
+      ? t.installmentFees.statusSecondPaid
       : feeSummary.status === "OVERPAID"
       ? t.p2.fees.overpaid
-      : feeSummary.status === "PARTIAL"
+      : feeSummary.status === "PARTIAL" || feeSummary.status === "PARTIALLY_PAID"
       ? t.student.feeStatusPartial
       : feeSummary.status === "UNPAID"
       ? t.student.feeStatusUnpaid
@@ -39,13 +44,32 @@ export function StudentFeesView({
   const statusVariant =
     feeSummary.status === "PAID"
       ? "success"
+      : feeSummary.status === "FIRST_INSTALLMENT_PAID" ||
+        feeSummary.status === "SECOND_INSTALLMENT_PAID"
+      ? "indigo"
       : feeSummary.status === "OVERPAID"
       ? "purple"
-      : feeSummary.status === "PARTIAL"
+      : feeSummary.status === "PARTIAL" || feeSummary.status === "PARTIALLY_PAID"
       ? "warning"
       : feeSummary.status === "UNPAID"
       ? "danger"
       : "neutral";
+
+  const paymentPlanBadge = (p: FeePaymentItem) => {
+    if (p.paymentPlanType === "FULL_PAYMENT") {
+      return <Badge variant="success">{t.installmentFees.fullPaymentMode}</Badge>;
+    }
+    if (p.paymentPlanType === "INSTALLMENT") {
+      return (
+        <Badge variant="indigo">
+          {p.installmentNumber === 1
+            ? t.installmentFees.firstInstallment
+            : t.installmentFees.secondInstallment}
+        </Badge>
+      );
+    }
+    return null;
+  };
 
   return (
     <div className="space-y-6">
@@ -111,6 +135,119 @@ export function StudentFeesView({
         </Card>
       </div>
 
+      {/* Installment & Discounted Full-Payment Breakdown (read-only) */}
+      {inst && (
+        <Card accent="gold" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-[#0B1B5B]">
+                {t.installmentFees.installmentBreakdown}
+              </h2>
+              <p className="text-xs text-[#64748B]">
+                {inst.branch ?? "GOPIPURA"} • {inst.academicCategory} • Class {inst.classLabel}
+              </p>
+            </div>
+            <Badge
+              variant={
+                inst.effectivePlanMode === "FULL_PAYMENT"
+                  ? "success"
+                  : inst.effectivePlanMode === "INSTALLMENT"
+                  ? "indigo"
+                  : "neutral"
+              }
+            >
+              {inst.effectivePlanMode === "FULL_PAYMENT"
+                ? t.installmentFees.fullPaymentMode
+                : inst.effectivePlanMode === "INSTALLMENT"
+                ? t.installmentFees.installmentMode
+                : t.installmentFees.planNotSelected}
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#0B1B5B]">
+                  {t.installmentFees.firstInstallment}
+                </p>
+                <Badge
+                  variant={
+                    inst.firstInstallmentStatus === "PAID"
+                      ? "success"
+                      : inst.firstInstallmentStatus === "PARTIAL"
+                      ? "warning"
+                      : "neutral"
+                  }
+                >
+                  {inst.firstInstallmentStatus}
+                </Badge>
+              </div>
+              <p className="text-lg font-extrabold text-[#0F172A] tabular-nums">
+                {formatCurrencyINR(inst.firstInstallmentAmount, locale)}
+              </p>
+              <p className="text-[11px] text-[#64748B] tabular-nums">
+                {t.installmentFees.paidLabel}:{" "}
+                <span className="font-semibold text-[#047857]">
+                  {formatCurrencyINR(inst.firstInstallmentPaid, locale)}
+                </span>{" "}
+                • {t.installmentFees.remainingLabel}:{" "}
+                <span className="font-semibold text-[#B45309]">
+                  {formatCurrencyINR(inst.firstInstallmentRemaining, locale)}
+                </span>
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#0B1B5B]">
+                  {t.installmentFees.secondInstallment}
+                </p>
+                <Badge
+                  variant={
+                    inst.secondInstallmentStatus === "PAID"
+                      ? "success"
+                      : inst.secondInstallmentStatus === "PARTIAL"
+                      ? "warning"
+                      : "neutral"
+                  }
+                >
+                  {inst.secondInstallmentStatus}
+                </Badge>
+              </div>
+              <p className="text-lg font-extrabold text-[#0F172A] tabular-nums">
+                {formatCurrencyINR(inst.secondInstallmentAmount, locale)}
+              </p>
+              <p className="text-[11px] text-[#64748B] tabular-nums">
+                {t.installmentFees.paidLabel}:{" "}
+                <span className="font-semibold text-[#047857]">
+                  {formatCurrencyINR(inst.secondInstallmentPaid, locale)}
+                </span>{" "}
+                • {t.installmentFees.remainingLabel}:{" "}
+                <span className="font-semibold text-[#B45309]">
+                  {formatCurrencyINR(inst.secondInstallmentRemaining, locale)}
+                </span>
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#059669]/30 bg-gradient-to-br from-[#ECFDF5] to-white p-4 space-y-1.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#065F46]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.installmentFees.discountedFullFee}</span>
+              </div>
+              <p className="text-lg font-extrabold text-[#047857] tabular-nums">
+                {formatCurrencyINR(inst.fullPaymentDiscountAmount, locale)}
+              </p>
+              <p className="text-[11px] text-[#065F46] tabular-nums">
+                {t.installmentFees.normalTotal}:{" "}
+                {formatCurrencyINR(inst.installmentTotalAmount, locale)} •{" "}
+                {t.installmentFees.saveDiscount}{" "}
+                {formatCurrencyINR(inst.discountSavings, locale)}
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
       <Card>
         <div className="mb-2.5 flex items-center justify-between text-xs font-bold">
           <span className="text-[#0B1B5B]">{t.student.feeProgress}</span>
@@ -145,6 +282,7 @@ export function StudentFeesView({
                     <p className="mt-0.5 text-xs text-[#64748B]">
                       {formatDate(p.paidAt, locale)} • {t.p2.fees.methods[p.paymentMethod]}
                     </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">{paymentPlanBadge(p)}</div>
                   </div>
                   <Badge variant={p.status === "CONFIRMED" ? "success" : "neutral"}>
                     {t.p2.fees.statuses[p.status]}
@@ -178,10 +316,11 @@ export function StudentFeesView({
                 <tr>
                   <th className="px-4 py-3.5 font-bold">{t.common.date}</th>
                   <th className="px-4 py-3.5 font-bold">{t.common.description}</th>
+                  <th className="px-4 py-3.5 font-bold">{t.installmentFees.paymentMode}</th>
                   <th className="px-4 py-3.5 font-bold">{t.p2.fees.method}</th>
                   <th className="px-4 py-3.5 font-bold">{t.common.status}</th>
                   <th className="px-4 py-3.5 font-bold text-right">{t.p2.fees.amount}</th>
-                  <th className="px-4 py-3.5 font-bold text-right">Receipt</th>
+                  <th className="px-4 py-3.5 font-bold text-right">{t.installmentFees.receiptPrefix}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -196,7 +335,12 @@ export function StudentFeesView({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">{t.p2.fees.methods[p.paymentMethod]}</td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      {paymentPlanBadge(p) ?? <span className="text-[#94A3B8]">—</span>}
+                    </td>
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      {t.p2.fees.methods[p.paymentMethod]}
+                    </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <Badge variant={p.status === "CONFIRMED" ? "success" : "neutral"}>
                         {t.p2.fees.statuses[p.status]}

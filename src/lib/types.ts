@@ -53,8 +53,25 @@ export interface FeeSummary {
   paidFees: number;
   remainingFees: number;
   overpaidAmount: number;
-  status: "UNPAID" | "PARTIAL" | "PAID" | "OVERPAID" | "NOT_SET";
+  status:
+    | "UNPAID"
+    | "PARTIAL"
+    | "PARTIALLY_PAID"
+    | "FIRST_INSTALLMENT_PAID"
+    | "SECOND_INSTALLMENT_PAID"
+    | "PAID"
+    | "OVERPAID"
+    | "NOT_SET";
   progressPercent: number;
+  branch?: string | null;
+  academicCategory?: "STANDARD" | "COLLEGE" | null;
+  classLabel?: string | null;
+  feePlanMode?: "INSTALLMENT" | "FULL_PAYMENT" | null;
+  firstInstallmentAmount?: number | null;
+  secondInstallmentAmount?: number | null;
+  installmentTotalAmount?: number | null;
+  fullPaymentDiscountAmount?: number | null;
+  installmentState?: import("@/lib/fees/installment-fees").InstallmentAccountState | null;
 }
 
 export interface FeePaymentItem {
@@ -72,6 +89,9 @@ export interface FeePaymentItem {
   recordedByName: string | null;
   editReason: string | null;
   updatedAt: string;
+  paymentPlanType?: "INSTALLMENT" | "FULL_PAYMENT" | null;
+  installmentNumber?: 1 | 2 | null;
+  reversedAmount?: number;
 }
 
 export interface EducationCategoryItem {

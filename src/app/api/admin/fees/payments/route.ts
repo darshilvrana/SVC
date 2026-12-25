@@ -1,9 +1,15 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
-import { runInTransaction } from "@/lib/db";
+import { runInTransaction, toNumber } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { getAuthoritativeAccountBalance } from "@/lib/db/finance";
+import { getInstallmentAccountState } from "@/lib/db/installment-fees";
+import {
+  validateInstallmentPayment,
+  type FeePlanMode,
+  type InstallmentNumber,
+} from "@/lib/fees/installment-fees";
 import { createPaymentSchema } from "@/lib/validation";
 
 function generateReceiptNumber(): string {
@@ -38,13 +44,14 @@ export async function POST(request: Request) {
 
   const paymentId = crypto.randomUUID();
   const receiptNumber = generateReceiptNumber();
+  let validationMaxAllowed = 0;
 
   try {
     await runInTransaction(async (tx) => {
       const student = await tx`SELECT id FROM users WHERE id = ${d.studentUserId} AND role = 'STUDENT' LIMIT 1`;
       if (student.length === 0) throw new Error("NOT_FOUND");
 
-      // Prevent duplicate active reference_no reuse even before DB index migration
+      // Prevent duplicate active reference_no reuse
       if (d.referenceNo && d.referenceNo.trim()) {
         const dupRef = await tx`
           SELECT id FROM fee_payments
@@ -55,13 +62,24 @@ export async function POST(request: Request) {
         if (dupRef.length > 0) throw new Error("DUPLICATE_REFERENCE");
       }
 
-      const accounts = await tx<{ id: string }[]>`
-        SELECT id FROM fee_accounts
+      // Lock the student's fee account row to prevent concurrent over-collection
+      const accounts = await tx<
+        {
+          id: string;
+          fee_plan_mode: FeePlanMode | null;
+          installment_total_amount: string | null;
+          full_payment_discount_amount: string | null;
+        }[]
+      >`
+        SELECT id, fee_plan_mode, installment_total_amount::text, full_payment_discount_amount::text
+        FROM fee_accounts
         WHERE student_user_id = ${d.studentUserId} AND academic_year = ${d.academicYear}
         LIMIT 1
+        FOR UPDATE
       `;
 
       let accountId = accounts[0]?.id;
+      const existingAccount = accounts[0];
       if (!accountId) {
         accountId = crypto.randomUUID();
         await tx`
@@ -70,27 +88,90 @@ export async function POST(request: Request) {
         `;
       }
 
-      const prevBalance = await getAuthoritativeAccountBalance(tx, accountId);
+      const isInstallmentAccount = Boolean(
+        existingAccount && existingAccount.installment_total_amount !== null
+      );
+
+      let resolvedPlanType: FeePlanMode | null = d.paymentPlanType ?? null;
+      let resolvedInstallmentNumber: InstallmentNumber | null =
+        d.installmentNumber === 1 || d.installmentNumber === 2 ? d.installmentNumber : null;
+
+      let prevRemainingBalance = 0;
+
+      if (isInstallmentAccount && existingAccount) {
+        if (!resolvedPlanType) {
+          throw new Error("PAYMENT_PLAN_REQUIRED");
+        }
+        if (resolvedPlanType === "FULL_PAYMENT") {
+          resolvedInstallmentNumber = null;
+        }
+
+        const currentState = await getInstallmentAccountState(tx, accountId);
+        if (!currentState) {
+          throw new Error("ACCOUNT_STATE_UNAVAILABLE");
+        }
+        prevRemainingBalance = currentState.remainingBalance;
+
+        const check = validateInstallmentPayment(currentState, {
+          amount: d.amount,
+          paymentPlanType: resolvedPlanType,
+          installmentNumber: resolvedInstallmentNumber,
+          status: d.status,
+        });
+        if (!check.ok) {
+          validationMaxAllowed = check.maxAllowed;
+          throw new Error(check.code);
+        }
+
+        // Persist the selected plan mode on the account once confirmed payment is recorded
+        if (d.status === "CONFIRMED") {
+          const newTotalFees =
+            resolvedPlanType === "FULL_PAYMENT"
+              ? toNumber(existingAccount.full_payment_discount_amount)
+              : toNumber(existingAccount.installment_total_amount);
+
+          await tx`
+            UPDATE fee_accounts
+            SET fee_plan_mode = ${resolvedPlanType},
+                total_fees = ${newTotalFees},
+                updated_at = NOW()
+            WHERE id = ${accountId}
+          `;
+        }
+      } else {
+        const prevBalance = await getAuthoritativeAccountBalance(tx, accountId);
+        prevRemainingBalance = prevBalance.remainingBalance;
+      }
 
       // Always insert payment + receipt atomically; any failure rolls back the transaction.
       await tx`
         INSERT INTO fee_payments (
-          id, fee_account_id, amount, description, payment_method, reference_no, status, paid_at, recorded_by, idempotency_key
+          id, fee_account_id, amount, description, payment_method, reference_no,
+          status, paid_at, recorded_by, idempotency_key,
+          payment_plan_type, installment_number
         ) VALUES (
           ${paymentId}, ${accountId}, ${d.amount}, ${d.description},
           ${d.paymentMethod}, ${d.referenceNo?.trim() || null}, ${d.status},
-          ${d.paidAt || new Date().toISOString()}, ${auth.user.id}, ${idempotencyKey}
+          ${d.paidAt || new Date().toISOString()}, ${auth.user.id}, ${idempotencyKey},
+          ${resolvedPlanType}, ${resolvedInstallmentNumber}
         )
       `;
 
-      const newBalance = await getAuthoritativeAccountBalance(tx, accountId);
+      let newRemainingBalance = 0;
+      if (isInstallmentAccount) {
+        const nextState = await getInstallmentAccountState(tx, accountId);
+        newRemainingBalance = nextState ? nextState.remainingBalance : 0;
+      } else {
+        const newBalance = await getAuthoritativeAccountBalance(tx, accountId);
+        newRemainingBalance = newBalance.remainingBalance;
+      }
 
       await tx`
         INSERT INTO payment_receipts (
           id, payment_id, receipt_number, previous_balance, remaining_balance, issued_by
         ) VALUES (
           ${crypto.randomUUID()}, ${paymentId}, ${receiptNumber},
-          ${prevBalance.remainingBalance}, ${newBalance.remainingBalance}, ${auth.user.id}
+          ${prevRemainingBalance}, ${newRemainingBalance}, ${auth.user.id}
         )
       `;
 
@@ -104,22 +185,51 @@ export async function POST(request: Request) {
           amount: d.amount,
           status: d.status,
           paymentMethod: d.paymentMethod,
+          paymentPlanType: resolvedPlanType,
+          installmentNumber: resolvedInstallmentNumber,
           description: d.description,
           referenceNo: d.referenceNo?.trim() || null,
           receiptNumber,
-          previousBalance: prevBalance.remainingBalance,
-          remainingBalance: newBalance.remainingBalance,
+          previousBalance: prevRemainingBalance,
+          remainingBalance: newRemainingBalance,
         },
       });
     });
   } catch (err) {
-    const pgCode = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
+    const pgCode =
+      typeof err === "object" && err && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
     const msg = err instanceof Error ? err.message : "";
     if (msg === "NOT_FOUND") {
       return NextResponse.json({ error: "notFound" }, { status: 404 });
     }
     if (msg === "DUPLICATE_REFERENCE" || pgCode === "23505") {
       return NextResponse.json({ error: "duplicatePaymentOrReference" }, { status: 409 });
+    }
+    if (msg === "PAYMENT_PLAN_REQUIRED") {
+      return NextResponse.json({ error: "paymentPlanRequired" }, { status: 400 });
+    }
+    if (msg === "INSTALLMENT_NUMBER_REQUIRED") {
+      return NextResponse.json({ error: "installmentNumberRequired" }, { status: 400 });
+    }
+    if (msg === "CONFLICTING_PAYMENT_PLAN") {
+      return NextResponse.json({ error: "conflictingPaymentPlan" }, { status: 409 });
+    }
+    if (msg === "EXCEEDS_INSTALLMENT_BALANCE") {
+      return NextResponse.json(
+        { error: "exceedsInstallmentBalance", maxAllowed: validationMaxAllowed },
+        { status: 409 }
+      );
+    }
+    if (msg === "EXCEEDS_FULL_PAYMENT_BALANCE") {
+      return NextResponse.json(
+        { error: "exceedsFullPaymentBalance", maxAllowed: validationMaxAllowed },
+        { status: 409 }
+      );
+    }
+    if (msg === "ACCOUNT_ALREADY_PAID") {
+      return NextResponse.json({ error: "accountAlreadyPaid" }, { status: 409 });
     }
     return NextResponse.json({ error: "createFailed" }, { status: 500 });
   }

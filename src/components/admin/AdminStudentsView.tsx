@@ -2,8 +2,15 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download, AlertCircle, Sparkles } from "lucide-react";
 import type { EducationCategoryItem, FeeSummary } from "@/lib/types";
+import {
+  DEFAULT_BRANCH,
+  DEFAULT_FEE_ACADEMIC_YEAR,
+  getClassesForCategory,
+  type AcademicCategory,
+  type BranchFeeStructureItem,
+} from "@/lib/fees/installment-fees";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatCurrencyINR } from "@/lib/utils";
@@ -53,6 +60,8 @@ export function AdminStudentsView({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [feeCatalog, setFeeCatalog] = useState<BranchFeeStructureItem[]>([]);
+  const [feeCatalogError, setFeeCatalogError] = useState<string | null>(null);
   const [createdCreds, setCreatedCreds] = useState<{
     studentCode: string;
     username: string;
@@ -72,9 +81,55 @@ export function AdminStudentsView({
     categoryId: "",
     courseId: "",
     batchId: "",
-    academicYear: "2026-27",
+    branch: DEFAULT_BRANCH,
+    academicCategory: "STANDARD" as AcademicCategory,
+    classLabel: "",
+    academicYear: DEFAULT_FEE_ACADEMIC_YEAR,
     totalFees: "",
   });
+
+  const classOptions = getClassesForCategory(form.academicCategory);
+  const selectedFeePreview = form.classLabel
+    ? feeCatalog.find(
+        (f) =>
+          f.academicCategory === form.academicCategory &&
+          f.classLabel === form.classLabel
+      ) ?? null
+    : null;
+
+  useEffect(() => {
+    if (!createOpen) return;
+    let active = true;
+    setFeeCatalogError(null);
+    const sp = new URLSearchParams({
+      branch: form.branch || DEFAULT_BRANCH,
+      academicYear: form.academicYear || DEFAULT_FEE_ACADEMIC_YEAR,
+    });
+    fetch(`/api/admin/fee-catalog?${sp.toString()}`)
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (res.status === 503 && data.error === "feeCatalogMigrationPending") {
+          setFeeCatalog([]);
+          setFeeCatalogError(t.installmentFees.feeCatalogUnavailable);
+          return;
+        }
+        if (!res.ok) {
+          setFeeCatalog([]);
+          setFeeCatalogError(t.installmentFees.feeMissingError);
+          return;
+        }
+        setFeeCatalog(Array.isArray(data.items) ? data.items : []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFeeCatalog([]);
+        setFeeCatalogError(t.installmentFees.feeMissingError);
+      });
+    return () => {
+      active = false;
+    };
+  }, [createOpen, form.branch, form.academicYear, t.installmentFees.feeCatalogUnavailable, t.installmentFees.feeMissingError]);
 
   const allCourses = categories.flatMap((c) => c.courses.map((co) => ({ ...co, categoryId: c.id })));
   const filteredFormCourses = form.categoryId
@@ -116,11 +171,26 @@ export function AdminStudentsView({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    if (form.classLabel && !selectedFeePreview) {
+      notify(t.installmentFees.feeMissingError, "error");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
         ...form,
-        totalFees: form.totalFees === "" ? undefined : Number(form.totalFees),
+        ...(form.classLabel
+          ? {
+              branch: form.branch || DEFAULT_BRANCH,
+              academicCategory: form.academicCategory,
+              classLabel: form.classLabel,
+              totalFees: undefined,
+            }
+          : {
+              academicCategory: "",
+              classLabel: "",
+              totalFees: form.totalFees === "" ? undefined : Number(form.totalFees),
+            }),
       };
       const res = await fetch("/api/admin/students", {
         method: "POST",
@@ -129,7 +199,11 @@ export function AdminStudentsView({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        notify(t.p2.actionFailed, "error");
+        if (data.error === "feeStructureNotFound") {
+          notify(t.installmentFees.feeMissingError, "error");
+        } else {
+          notify(t.p2.actionFailed, "error");
+        }
         return;
       }
       setCreateOpen(false);
@@ -146,7 +220,10 @@ export function AdminStudentsView({
         categoryId: "",
         courseId: "",
         batchId: "",
-        academicYear: "2026-27",
+        branch: DEFAULT_BRANCH,
+        academicCategory: "STANDARD",
+        classLabel: "",
+        academicYear: DEFAULT_FEE_ACADEMIC_YEAR,
         totalFees: "",
       });
       notify(t.p2.createdSuccess, "success");
@@ -165,10 +242,12 @@ export function AdminStudentsView({
   }
 
   const feeBadge = (status: FeeSummary["status"]) => {
-    if (status === "PAID") return <Badge variant="success">{t.student.feeStatusPaid}</Badge>;
+    if (status === "PAID") return <Badge variant="success">{t.installmentFees.statusPaid}</Badge>;
+    if (status === "FIRST_INSTALLMENT_PAID") return <Badge variant="indigo">{t.installmentFees.statusFirstPaid}</Badge>;
+    if (status === "SECOND_INSTALLMENT_PAID") return <Badge variant="indigo">{t.installmentFees.statusSecondPaid}</Badge>;
     if (status === "OVERPAID") return <Badge variant="purple">{t.p2.fees.overpaid}</Badge>;
-    if (status === "PARTIAL") return <Badge variant="warning">{t.student.feeStatusPartial}</Badge>;
-    if (status === "UNPAID") return <Badge variant="danger">{t.student.feeStatusUnpaid}</Badge>;
+    if (status === "PARTIAL" || status === "PARTIALLY_PAID") return <Badge variant="warning">{t.installmentFees.statusPartiallyPaid}</Badge>;
+    if (status === "UNPAID") return <Badge variant="danger">{t.installmentFees.statusUnpaid}</Badge>;
     return <Badge variant="neutral">{t.student.feeStatusNotSet}</Badge>;
   };
 
@@ -458,18 +537,127 @@ export function AdminStudentsView({
               ))}
             </select>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
-              {t.p2.students.initialFees}
-            </label>
-            <Input
-              type="number"
-              min={0}
-              value={form.totalFees}
-              onChange={(e) => setForm({ ...form, totalFees: e.target.value })}
-              placeholder="0"
-            />
+          {/* Official GOPIPURA Category / Class Fee Selection */}
+          <div className="sm:col-span-2 rounded-2xl border border-[#0B1B5B]/15 bg-[#F8FAFC] p-3.5 space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0B1B5B]">
+                  {t.installmentFees.academicYear}
+                </label>
+                <Input
+                  value={form.academicYear}
+                  onChange={(e) => setForm({ ...form, academicYear: e.target.value })}
+                  placeholder="2025-26"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0B1B5B]">
+                  {t.installmentFees.academicCategory}
+                </label>
+                <select
+                  value={form.academicCategory}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      academicCategory: e.target.value as AcademicCategory,
+                      classLabel: "",
+                    })
+                  }
+                  className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
+                >
+                  <option value="STANDARD">{t.installmentFees.standardCategory}</option>
+                  <option value="COLLEGE">{t.installmentFees.collegeCategory}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0B1B5B]">
+                  {t.installmentFees.classLabel}
+                </label>
+                <select
+                  value={form.classLabel}
+                  onChange={(e) => setForm({ ...form, classLabel: e.target.value })}
+                  className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
+                >
+                  <option value="">{t.p2.selectOption}</option>
+                  {classOptions.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {feeCatalogError && (
+              <div className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] p-2.5 text-xs text-[#991B1B]">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{feeCatalogError}</span>
+              </div>
+            )}
+
+            {form.classLabel && !feeCatalogError && !selectedFeePreview && (
+              <div className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] p-2.5 text-xs text-[#991B1B]">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{t.installmentFees.feeMissingError}</span>
+              </div>
+            )}
+
+            {selectedFeePreview && (
+              <div className="rounded-xl border border-[#F4B400]/50 bg-gradient-to-br from-[#FFFBEB] to-white p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B1B5B]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                    <span>{t.installmentFees.feePreviewTitle}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#64748B]">
+                    {selectedFeePreview.branch} • {selectedFeePreview.academicYear}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+                  <div className="rounded-lg bg-white border border-[#E2E8F0] p-2">
+                    <p className="text-[10px] text-[#64748B]">{t.installmentFees.firstInstallment}</p>
+                    <p className="font-extrabold text-[#0B1B5B] tabular-nums">
+                      {formatCurrencyINR(selectedFeePreview.firstInstallmentAmount, locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-white border border-[#E2E8F0] p-2">
+                    <p className="text-[10px] text-[#64748B]">{t.installmentFees.secondInstallment}</p>
+                    <p className="font-extrabold text-[#0B1B5B] tabular-nums">
+                      {formatCurrencyINR(selectedFeePreview.secondInstallmentAmount, locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-white border border-[#E2E8F0] p-2">
+                    <p className="text-[10px] text-[#64748B]">{t.installmentFees.normalTotal}</p>
+                    <p className="font-extrabold text-[#0F172A] tabular-nums">
+                      {formatCurrencyINR(selectedFeePreview.totalAmount, locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[#ECFDF5] border border-[#059669]/30 p-2">
+                    <p className="text-[10px] text-[#065F46]">{t.installmentFees.discountedFullFee}</p>
+                    <p className="font-extrabold text-[#047857] tabular-nums">
+                      {formatCurrencyINR(selectedFeePreview.fullPaymentAmount, locale)}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#64748B]">{t.installmentFees.feePreviewHint}</p>
+              </div>
+            )}
           </div>
+
+          {!form.classLabel && (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                {t.p2.students.initialFees}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                value={form.totalFees}
+                onChange={(e) => setForm({ ...form, totalFees: e.target.value })}
+                placeholder="0"
+              />
+            </div>
+          )}
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
               {t.student.phone}
@@ -511,7 +699,12 @@ export function AdminStudentsView({
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
               {t.p2.cancel}
             </Button>
-            <Button type="submit" variant="gold" loading={saving}>
+            <Button
+              type="submit"
+              variant="gold"
+              loading={saving}
+              disabled={Boolean(form.classLabel && !selectedFeePreview)}
+            >
               {t.p2.create}
             </Button>
           </div>

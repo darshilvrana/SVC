@@ -28,22 +28,32 @@ export default async function PaymentReceiptPage({
       description: string;
       paid_at: Date | string;
       status: string;
+      payment_plan_type: "INSTALLMENT" | "FULL_PAYMENT" | null;
+      installment_number: number | null;
+      receipt_number: string | null;
       student_user_id: string;
       student_name: string;
       student_code: string;
       course_name: string | null;
       batch_name: string | null;
       academic_year: string;
+      academic_category: string | null;
+      class_label: string | null;
     }[]
   >`
     SELECT fp.id, fp.amount::text, fp.payment_method, fp.reference_no, fp.description,
-           fp.paid_at, fp.status, fa.student_user_id, u.full_name AS student_name,
+           fp.paid_at, fp.status, fp.payment_plan_type, fp.installment_number,
+           pr.receipt_number,
+           fa.student_user_id, u.full_name AS student_name,
            sp.student_code, c.name_en AS course_name, b.name AS batch_name,
-           fa.academic_year
+           fa.academic_year,
+           COALESCE(fa.academic_category, sp.academic_category) AS academic_category,
+           COALESCE(fa.class_label, sp.class_label) AS class_label
     FROM fee_payments fp
     JOIN fee_accounts fa ON fa.id = fp.fee_account_id
     JOIN users u ON u.id = fa.student_user_id
     JOIN student_profiles sp ON sp.user_id = u.id
+    LEFT JOIN payment_receipts pr ON pr.payment_id = fp.id
     LEFT JOIN courses c ON c.id = sp.course_id
     LEFT JOIN batches b ON b.id = sp.batch_id
     WHERE fp.id = ${paymentId}
@@ -58,7 +68,15 @@ export default async function PaymentReceiptPage({
     user.role === "PARENT" && (await isParentLinkedToStudent(user.id, row.student_user_id, true));
   if (!isAdmin && !isOwnerStudent && !isLinkedParent) notFound();
 
-  const receiptNo = `SVC-PAY-${row.id.slice(0, 8).toUpperCase()}`;
+  const receiptNo = row.receipt_number || `SVC-PAY-${row.id.slice(0, 8).toUpperCase()}`;
+  const planBadgeLabel =
+    row.payment_plan_type === "FULL_PAYMENT"
+      ? t.installmentFees.fullPaymentMode
+      : row.payment_plan_type === "INSTALLMENT" && row.installment_number === 1
+      ? t.installmentFees.firstInstallment
+      : row.payment_plan_type === "INSTALLMENT" && row.installment_number === 2
+      ? t.installmentFees.secondInstallment
+      : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-6">
@@ -86,10 +104,18 @@ export default async function PaymentReceiptPage({
           <div>
             <dt className="text-[#64748B]">Course / Batch</dt>
             <dd className="font-semibold text-[#0F172A]">
-              {row.course_name || "—"}
+              {row.class_label
+                ? `${row.academic_category ?? ""} • ${row.class_label}`
+                : row.course_name || "—"}
               {row.batch_name ? ` (${row.batch_name})` : ""}
             </dd>
           </div>
+          {planBadgeLabel && (
+            <div>
+              <dt className="text-[#64748B]">{t.installmentFees.paymentMode}</dt>
+              <dd className="font-semibold text-[#0B1B5B]">{planBadgeLabel}</dd>
+            </div>
+          )}
           <div>
             <dt className="text-[#64748B]">Payment Date</dt>
             <dd className="font-semibold text-[#0F172A]">{toIsoStringSafe(row.paid_at).slice(0, 10)}</dd>
