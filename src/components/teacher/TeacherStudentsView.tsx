@@ -4,7 +4,8 @@ import React, { useMemo, useState } from "react";
 import { Search, Users } from "lucide-react";
 import type { TeacherAssignmentItem } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { Badge, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
+import { getInitials } from "@/lib/utils";
+import { Badge, Card, EmptyState, Input, PageHeader, TableShell } from "@/components/ui/primitives";
 
 interface TeacherStudentRow {
   id: string;
@@ -51,28 +52,32 @@ export function TeacherStudentsView({
     });
   }, [initialStudents, q, courseFilter]);
 
+  const badgeVariant = (pct: number | null) =>
+    pct !== null && pct >= 75 ? "success" : pct !== null ? "warning" : "neutral";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={t.stage2.teacherPortal.studentsTitle}
         subtitle={t.stage2.teacherPortal.studentsSubtitle}
+        badge={<Badge variant="indigo">{filtered.length} Students</Badge>}
       />
 
-      <Card className="p-0 overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] p-4 sm:flex-row">
+      <Card className="p-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.admin.studentSearchPlaceholder}
-              className="pl-9"
+              className="pl-10"
             />
           </div>
           <select
             value={courseFilter}
             onChange={(e) => setCourseFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
+            className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-xs font-bold text-[#0F172A] svc-focus"
           >
             <option value="">
               {t.common.course}: {t.common.all}
@@ -84,50 +89,78 @@ export function TeacherStudentsView({
             ))}
           </select>
         </div>
+      </Card>
 
-        {filtered.length === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              icon={<Users className="h-6 w-6" />}
-              title={t.stage2.teacherPortal.noStudentsTitle}
-              description={t.stage2.teacherPortal.noStudentsBody}
-            />
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={<Users className="h-6 w-6" />}
+          title={t.stage2.teacherPortal.noStudentsTitle}
+          description={t.stage2.teacherPortal.noStudentsBody}
+        />
+      ) : (
+        <>
+          {/* Mobile Card Layout */}
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {filtered.map((s) => (
+              <Card key={s.id} className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0B1B5B] text-xs font-bold text-[#F4B400]">
+                    {getInitials(s.fullName)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-[#0B1B5B]">{s.fullName}</p>
+                    <p className="font-mono text-[11px] text-[#64748B] truncate">
+                      {s.studentCode}
+                      {s.courseName ? ` • ${s.courseName}` : ""}
+                    </p>
+                    {s.batchName && (
+                      <p className="text-[11px] text-[#475569] truncate">{s.batchName}</p>
+                    )}
+                  </div>
+                </div>
+                <Badge variant={badgeVariant(s.attendancePercent)}>
+                  {s.attendancePercent !== null
+                    ? `${s.attendancePercent}%`
+                    : "—"}
+                </Badge>
+              </Card>
+            ))}
           </div>
-        ) : (
-          <div className="overflow-x-auto">
+
+          {/* Desktop Table */}
+          <TableShell className="hidden md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 <tr>
-                  <th className="px-4 py-3">{t.common.studentId}</th>
-                  <th className="px-4 py-3">{t.common.name}</th>
-                  <th className="px-4 py-3 hidden sm:table-cell">{t.common.course}</th>
-                  <th className="px-4 py-3 hidden md:table-cell">{t.common.batch}</th>
-                  <th className="px-4 py-3 text-right">{t.stage2.teacherPortal.attendancePercent}</th>
+                  <th className="px-4 py-3.5">{t.common.studentId}</th>
+                  <th className="px-4 py-3.5">{t.common.name}</th>
+                  <th className="px-4 py-3.5">{t.common.course}</th>
+                  <th className="px-4 py-3.5">{t.common.batch}</th>
+                  <th className="px-4 py-3.5 text-right">{t.stage2.teacherPortal.attendancePercent}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 {filtered.map((s) => (
-                  <tr key={s.id} className="hover:bg-[#F8FAFC]">
-                    <td className="px-4 py-3 font-mono text-xs font-bold text-[#0B1B5B]">
+                  <tr key={s.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
+                    <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0B1B5B]">
                       {s.studentCode}
                     </td>
-                    <td className="px-4 py-3 font-semibold text-[#0F172A]">{s.fullName}</td>
-                    <td className="px-4 py-3 hidden sm:table-cell text-xs text-[#334155]">
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E0E7FF] text-[11px] font-bold text-[#0B1B5B]">
+                          {getInitials(s.fullName)}
+                        </span>
+                        <span className="font-bold text-[#0F172A]">{s.fullName}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-[#334155]">
                       {s.courseName || "—"}
                     </td>
-                    <td className="px-4 py-3 hidden md:table-cell text-xs text-[#334155]">
+                    <td className="px-4 py-3.5 text-xs text-[#334155]">
                       {s.batchName || "—"}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <Badge
-                        variant={
-                          s.attendancePercent !== null && s.attendancePercent >= 75
-                            ? "success"
-                            : s.attendancePercent !== null
-                            ? "warning"
-                            : "neutral"
-                        }
-                      >
+                    <td className="px-4 py-3.5 text-right">
+                      <Badge variant={badgeVariant(s.attendancePercent)}>
                         {s.attendancePercent !== null
                           ? `${s.attendancePercent}% (${s.presentDays}/${s.presentDays + s.absentDays})`
                           : "—"}
@@ -137,9 +170,9 @@ export function TeacherStudentsView({
                 ))}
               </tbody>
             </table>
-          </div>
-        )}
-      </Card>
+          </TableShell>
+        </>
+      )}
     </div>
   );
 }
