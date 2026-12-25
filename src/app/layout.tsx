@@ -4,6 +4,7 @@ import "./globals.css";
 import { getRequestLocale } from "@/lib/auth/session";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { NativeAppBridge } from "@/components/providers/NativeAppBridge";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -62,7 +63,10 @@ export default async function RootLayout({
     >
       <body className="min-h-dvh bg-[#F8FAFC] text-[#0F172A] antialiased">
         <I18nProvider initialLocale={initialLocale}>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <NativeAppBridge />
+            {children}
+          </ToastProvider>
         </I18nProvider>
       </body>
     </html>

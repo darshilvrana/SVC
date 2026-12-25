@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shree Vidhya Coaching Classes</string>
+    <string name="title_activity_main">Shree Vidhya Coaching Classes</string>
+    <string name="package_name">in.shreevidhya.svc</string>
+    <string name="custom_url_scheme">in.shreevidhya.svc</string>
+</resources>
