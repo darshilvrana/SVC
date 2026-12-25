@@ -236,5 +236,89 @@ export const teacherAttendanceSchema = z.object({
     .min(1),
 });
 
+/* ---------- Stage 3: Parents, Assignments, Leaves, Documents ---------- */
+export const createParentSchema = z.object({
+  fullName: z.string().trim().min(2).max(120),
+  username: z.string().trim().min(3).max(64).optional().or(z.literal("")),
+  password: z.string().min(8).max(128).optional().or(z.literal("")),
+  phone: z.string().trim().max(24).optional().or(z.literal("")),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  relationLabel: z.string().trim().max(60).optional().or(z.literal("")),
+  occupation: z.string().trim().max(120).optional().or(z.literal("")),
+  address: z.string().trim().max(300).optional().or(z.literal("")),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
+export const updateParentSchema = z.object({
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().max(24).optional().or(z.literal("")),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  relationLabel: z.string().trim().max(60).optional().or(z.literal("")),
+  occupation: z.string().trim().max(120).optional().or(z.literal("")),
+  address: z.string().trim().max(300).optional().or(z.literal("")),
+  notes: z.string().trim().max(500).optional().or(z.literal("")),
+  status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]).optional(),
+});
+
+export const linkParentStudentSchema = z.object({
+  studentUserId: z.string().trim().min(1),
+  relationship: z.enum(["FATHER", "MOTHER", "GUARDIAN", "OTHER"]).default("GUARDIAN"),
+  isVerified: z.boolean().optional().default(true),
+});
+
+export const createAssignmentSchema = z
+  .object({
+    title: z.string().trim().min(2).max(180),
+    description: z.string().trim().max(2000).optional().default(""),
+    instructions: z.string().trim().max(3000).optional().or(z.literal("")),
+    courseId: z.string().trim().min(1),
+    subjectId: z.string().trim().optional().or(z.literal("")),
+    batchId: z.string().trim().optional().or(z.literal("")),
+    issueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("PUBLISHED"),
+    attachmentDocumentId: z.string().trim().optional().or(z.literal("")),
+  })
+  .refine((d) => d.dueDate >= d.issueDate, {
+    message: "dueDateAfterIssueDate",
+    path: ["dueDate"],
+  });
+
+export const updateAssignmentSchema = z.object({
+  title: z.string().trim().min(2).max(180).optional(),
+  description: z.string().trim().max(2000).optional(),
+  instructions: z.string().trim().max(3000).optional().or(z.literal("")),
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).optional(),
+});
+
+export const submitAssignmentSchema = z.object({
+  answerText: z.string().trim().max(5000).optional().or(z.literal("")),
+  attachmentDocumentId: z.string().trim().optional().or(z.literal("")),
+});
+
+export const reviewSubmissionSchema = z.object({
+  feedback: z.string().trim().max(2000).optional().or(z.literal("")),
+  score: z.string().trim().max(40).optional().or(z.literal("")),
+});
+
+export const createLeaveRequestSchema = z
+  .object({
+    studentUserId: z.string().trim().optional().or(z.literal("")),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    reason: z.string().trim().min(3).max(1000),
+    supportingDocumentId: z.string().trim().optional().or(z.literal("")),
+  })
+  .refine((d) => d.endDate >= d.startDate, {
+    message: "endDateAfterStartDate",
+    path: ["endDate"],
+  });
+
+export const reviewLeaveRequestSchema = z.object({
+  status: z.enum(["APPROVED", "REJECTED", "CANCELLED"]),
+  reviewComment: z.string().trim().max(1000).optional().or(z.literal("")),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

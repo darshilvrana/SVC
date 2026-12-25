@@ -129,11 +129,43 @@ export function verifyFileSignature(buffer: Buffer, mimeType: string): boolean {
   return false;
 }
 
-export function buildSafeObjectPath(fileName: string): string {
+export function buildSafeObjectPath(fileName: string, folder = "materials"): string {
+  const safeFolder = folder.replace(/[^a-z0-9_-]/gi, "").toLowerCase() || "materials";
   const now = new Date();
   const yyyy = now.getUTCFullYear();
   const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
-  return `materials/${yyyy}/${mm}/${crypto.randomUUID()}${sanitizeExtension(fileName)}`;
+  return `${safeFolder}/${yyyy}/${mm}/${crypto.randomUUID()}${sanitizeExtension(fileName)}`;
+}
+
+export async function saveScopedFile(
+  folder: string,
+  fileName: string,
+  buffer: Buffer,
+  mimeType: string
+): Promise<string> {
+  if (isSupabaseStorageConfigured()) {
+    const objectPath = buildSafeObjectPath(fileName, folder);
+    const supabase = getSupabaseAdmin();
+    const { error } = await supabase.storage
+      .from(getBucketName())
+      .upload(objectPath, buffer, {
+        contentType: mimeType,
+        upsert: false,
+      });
+    if (error) {
+      throw new Error(`Supabase upload failed: ${error.message}`);
+    }
+    return `${SUPABASE_PREFIX}${objectPath}`;
+  }
+
+  const storageDir = getLocalStorageDir();
+  const key = `${Date.now()}-${crypto.randomUUID()}${sanitizeExtension(fileName)}`;
+  const fullPath = path.resolve(storageDir, key);
+  if (!fullPath.startsWith(storageDir)) {
+    throw new Error("Invalid storage path");
+  }
+  fs.writeFileSync(fullPath, buffer);
+  return key;
 }
 
 export function isSupabaseObjectKey(storageKey: string): boolean {

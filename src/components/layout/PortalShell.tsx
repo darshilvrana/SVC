@@ -76,6 +76,9 @@ export function PortalShell({
       ? [
           { href: "/student", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
           { href: "/student/my-class", label: t.nav.student.myClass, icon: BookOpen, mobilePrimary: true },
+          { href: "/student/assignments", label: t.stage3.assignmentsNav, icon: BookOpen },
+          { href: "/student/leaves", label: t.stage3.leavesNav, icon: CalendarDays },
+          { href: "/student/documents", label: t.stage3.documentsNav, icon: FolderOpen },
           { href: "/student/timetable", label: t.nav.student.timetable, icon: Clock, mobilePrimary: true },
           { href: "/student/fees", label: t.nav.student.fees, icon: Wallet, mobilePrimary: true },
           { href: "/student/schedule", label: t.nav.student.schedule, icon: CalendarDays },
@@ -91,6 +94,10 @@ export function PortalShell({
           { href: "/admin", label: t.nav.admin.dashboard, icon: LayoutDashboard, mobilePrimary: true },
           { href: "/admin/students", label: t.nav.admin.students, icon: Users, mobilePrimary: true },
           { href: "/admin/teachers", label: t.stage2.teachersNav, icon: BookOpen },
+          { href: "/admin/parents", label: t.stage3.parentsNav, icon: Users },
+          { href: "/admin/assignments", label: t.stage3.assignmentsNav, icon: GraduationCap },
+          { href: "/admin/leaves", label: t.stage3.leavesNav, icon: CalendarDays },
+          { href: "/admin/documents", label: t.stage3.documentsNav, icon: FolderOpen },
           { href: "/admin/fees", label: t.nav.admin.fees, icon: Wallet, mobilePrimary: true },
           { href: "/admin/classes", label: t.nav.admin.classes, icon: GraduationCap, mobilePrimary: true },
           { href: "/admin/timetable", label: t.nav.admin.timetable, icon: Clock },
@@ -106,11 +113,17 @@ export function PortalShell({
           { href: "/teacher", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
           { href: "/teacher/classes", label: t.stage2.teacherPortal.myClasses, icon: BookOpen, mobilePrimary: true },
           { href: "/teacher/students", label: t.stage2.teacherPortal.myStudents, icon: Users, mobilePrimary: true },
+          { href: "/teacher/assignments", label: t.stage3.assignmentsNav, icon: GraduationCap },
+          { href: "/teacher/leaves", label: t.stage3.leavesNav, icon: CalendarDays },
+          { href: "/teacher/documents", label: t.stage3.documentsNav, icon: FolderOpen },
           { href: "/teacher/attendance", label: t.stage2.teacherPortal.attendance, icon: ClipboardCheck, mobilePrimary: true },
           { href: "/teacher/profile", label: t.stage2.teacherPortal.myProfile, icon: User, mobilePrimary: true },
         ]
       : [
           { href: "/parent", label: t.nav.student.dashboard, icon: LayoutDashboard, mobilePrimary: true },
+          { href: "/parent/assignments", label: t.stage3.assignmentsNav, icon: BookOpen, mobilePrimary: true },
+          { href: "/parent/leaves", label: t.stage3.leavesNav, icon: CalendarDays, mobilePrimary: true },
+          { href: "/parent/documents", label: t.stage3.documentsNav, icon: FolderOpen, mobilePrimary: true },
         ];
 
   const mobileTabs = navItems.filter((item) => item.mobilePrimary);
