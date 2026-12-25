@@ -130,11 +130,18 @@ export function AssignmentsView({
     return <Badge variant="neutral">{t.stage3.assignments.pending}</Badge>;
   };
 
+  const roleSubtitle =
+    role === "STUDENT"
+      ? "View assigned homework, submit answers, and track teacher feedback."
+      : role === "PARENT"
+      ? "Monitor your linked children's homework status, due dates, and feedback."
+      : t.stage3.assignments.subtitle;
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t.stage3.assignments.title}
-        subtitle={t.stage3.assignments.subtitle}
+        subtitle={roleSubtitle}
         action={
           canCreate && courses.length > 0 ? (
             <Button variant="gold" onClick={() => setCreateOpen(true)}>
@@ -146,17 +153,15 @@ export function AssignmentsView({
       />
 
       {items.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<BookOpen className="h-6 w-6" />}
-            title={t.stage3.assignments.title}
-            description={t.stage3.assignments.noAssignments}
-          />
-        </Card>
+        <EmptyState
+          icon={<BookOpen className="h-6 w-6" />}
+          title={t.stage3.assignments.title}
+          description={t.stage3.assignments.noAssignments}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {items.map((a, idx) => (
-            <Card key={`${a.id}-${a.student_name ?? idx}`} className="p-5 flex flex-col justify-between gap-3">
+            <Card key={`${a.id}-${a.student_name ?? idx}`} hoverable accent="indigo" className="p-5 flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant="indigo">{a.course_name}</Badge>
@@ -182,7 +187,8 @@ export function AssignmentsView({
                 <div className="border-t border-[#E2E8F0] pt-3">
                   <Button
                     variant="gold"
-                    size="sm"
+                    size="md"
+                    className="w-full sm:w-auto"
                     onClick={() => {
                       setSubmitTarget(a);
                       setAnswerText(a.submission_answer ?? "");

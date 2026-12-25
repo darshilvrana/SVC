@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Wallet, Printer } from "lucide-react";
+import { Wallet, Printer, CheckCircle2, Clock } from "lucide-react";
 import { getRequestLocale, requireRole } from "@/lib/auth/session";
 import { getSql, toIsoStringSafe, toNumber } from "@/lib/db";
 import { getAuthoritativeAccountBalance } from "@/lib/db/finance";
 import { getDictionary } from "@/lib/i18n";
 import { formatCurrencyINR } from "@/lib/utils";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/primitives";
+import { Badge, Card, EmptyState, PageHeader, ProgressBar } from "@/components/ui/primitives";
 
 export default async function ParentFeesPage() {
   const [user, locale] = await Promise.all([requireRole("PARENT"), getRequestLocale()]);
@@ -67,24 +67,24 @@ export default async function ParentFeesPage() {
       />
 
       {accounts.length === 0 ? (
-        <Card className="p-6">
-          <EmptyState
-            icon={<Wallet className="h-6 w-6" />}
-            title="No fee accounts yet"
-            description="Fee accounts assigned to your linked children will appear here."
-          />
-        </Card>
+        <EmptyState
+          icon={<Wallet className="h-6 w-6" />}
+          title="No fee accounts yet"
+          description="Fee accounts assigned to your linked children will appear here."
+        />
       ) : (
         <div className="space-y-5">
           {accounts.map((acc) => {
             const bal = balances.get(acc.account_id)!;
             const accPayments = payments.filter((p) => p.fee_account_id === acc.account_id);
+            const netDue = Math.max(0, bal.assignedFees + bal.adjustmentsTotal + bal.reversalsTotal);
+            const pct = netDue > 0 ? Math.min(100, Math.round((bal.confirmedPaymentsTotal / netDue) * 100)) : 0;
 
             return (
-              <Card key={acc.account_id} className="p-6 space-y-4">
+              <Card key={acc.account_id} accent="gold" className="p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-base font-extrabold text-[#0B1B5B]">{acc.student_name}</h2>
+                    <h2 className="text-lg font-extrabold text-[#0B1B5B]">{acc.student_name}</h2>
                     <p className="font-mono text-xs text-[#64748B]">
                       {acc.student_code} • {acc.academic_year}
                     </p>
@@ -94,44 +94,67 @@ export default async function ParentFeesPage() {
                   </Badge>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 text-center text-xs">
-                  <div className="rounded-xl bg-[#F8FAFC] p-3 border border-[#E2E8F0]">
-                    <p className="text-[#64748B]">Assigned</p>
-                    <p className="text-sm font-extrabold text-[#0B1B5B]">
-                      {formatCurrencyINR(bal.assignedFees, "en")}
-                    </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="rounded-xl bg-[#F8FAFC] p-3.5 border border-[#E2E8F0] flex items-center justify-between">
+                    <div>
+                      <p className="text-[#64748B] font-semibold">Assigned</p>
+                      <p className="mt-1 text-base font-extrabold text-[#0B1B5B] tabular-nums">
+                        {formatCurrencyINR(bal.assignedFees, locale)}
+                      </p>
+                    </div>
+                    <Wallet className="h-5 w-5 text-[#0B1B5B]/40" aria-hidden="true" />
                   </div>
-                  <div className="rounded-xl bg-[#ECFDF5] p-3 border border-[#059669]/25">
-                    <p className="text-[#065F46]">Paid</p>
-                    <p className="text-sm font-extrabold text-[#059669]">
-                      {formatCurrencyINR(bal.confirmedPaymentsTotal, "en")}
-                    </p>
+                  <div className="rounded-xl bg-gradient-to-br from-[#ECFDF5] to-white p-3.5 border border-[#059669]/25 flex items-center justify-between">
+                    <div>
+                      <p className="text-[#065F46] font-semibold">Paid</p>
+                      <p className="mt-1 text-base font-extrabold text-[#059669] tabular-nums">
+                        {formatCurrencyINR(bal.confirmedPaymentsTotal, locale)}
+                      </p>
+                    </div>
+                    <CheckCircle2 className="h-5 w-5 text-[#059669]/60" aria-hidden="true" />
                   </div>
-                  <div className="rounded-xl bg-[#FFFBEB] p-3 border border-[#F4B400]/40">
-                    <p className="text-[#92400E]">Remaining</p>
-                    <p className="text-sm font-extrabold text-[#B45309]">
-                      {formatCurrencyINR(bal.remainingBalance, "en")}
-                    </p>
+                  <div className="rounded-xl bg-gradient-to-br from-[#FFFBEB] to-white p-3.5 border border-[#F4B400]/40 flex items-center justify-between">
+                    <div>
+                      <p className="text-[#92400E] font-semibold">Remaining</p>
+                      <p className="mt-1 text-base font-extrabold text-[#B45309] tabular-nums">
+                        {formatCurrencyINR(bal.remainingBalance, locale)}
+                      </p>
+                    </div>
+                    <Clock className="h-5 w-5 text-[#D97706]/60" aria-hidden="true" />
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-[#475569]">
+                    <span>Payment Progress</span>
+                    <span className="tabular-nums">{pct}%</span>
+                  </div>
+                  <ProgressBar value={pct} tone="gold" />
+                  {(bal.adjustmentsTotal !== 0 || bal.reversalsTotal !== 0) && (
+                    <p className="text-[11px] text-[#64748B]">
+                      {bal.adjustmentsTotal !== 0 ? `Adjustments: ${formatCurrencyINR(bal.adjustmentsTotal, locale)} ` : ""}
+                      {bal.reversalsTotal !== 0 ? `• Reversals: ${formatCurrencyINR(bal.reversalsTotal, locale)}` : ""}
+                    </p>
+                  )}
                 </div>
 
                 {accPayments.length > 0 && (
                   <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0] pt-2">
                     {accPayments.map((p) => (
-                      <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
-                        <div>
-                          <p className="font-semibold text-[#0F172A]">{p.description}</p>
+                      <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-bold text-[#0F172A] truncate">{p.description}</p>
                           <p className="text-[#64748B]">
                             {toIsoStringSafe(p.paid_at).slice(0, 10)} • {p.payment_method} • {p.status}
                           </p>
                         </div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-bold text-[#0B1B5B]">
-                            {formatCurrencyINR(toNumber(p.amount), "en")}
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-sm font-extrabold text-[#0B1B5B] tabular-nums">
+                            {formatCurrencyINR(toNumber(p.amount), locale)}
                           </span>
                           <Link
                             href={`/receipts/${p.id}`}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#CBD5E1] px-2.5 font-semibold text-[#0B1B5B] hover:bg-[#E0E7FF]/40"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#CBD5E1] bg-white px-3 font-bold text-[#0B1B5B] hover:bg-[#E0E7FF]/40 svc-focus"
                           >
                             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Receipt</span>

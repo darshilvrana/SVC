@@ -1,5 +1,5 @@
-import { requireRole } from "@/lib/auth/session";
-import { getRequestLocale } from "@/lib/auth/session";
+import { GraduationCap, Mail, Phone, CalendarDays, IdCard } from "lucide-react";
+import { getRequestLocale, requireRole } from "@/lib/auth/session";
 import { getDictionary } from "@/lib/i18n";
 import { formatDate, getInitials } from "@/lib/utils";
 import { Badge, Card, PageHeader } from "@/components/ui/primitives";
@@ -9,13 +9,14 @@ export default async function StudentProfilePage() {
   const t = getDictionary(locale);
 
   const personalRows = [
-    { label: t.student.fullName, value: user.fullName },
-    { label: t.student.studentId, value: user.studentCode || user.username },
-    { label: t.student.phone, value: user.phone || t.common.notSet },
-    { label: t.student.email, value: user.email || t.common.notSet },
+    { label: t.student.fullName, value: user.fullName, icon: GraduationCap },
+    { label: t.student.studentId, value: user.studentCode || user.username, icon: IdCard },
+    { label: t.student.phone, value: user.phone || t.common.notSet, icon: Phone },
+    { label: t.student.email, value: user.email || t.common.notSet, icon: Mail },
     {
       label: t.student.joinedDate,
       value: user.joinedAt ? formatDate(user.joinedAt, locale) : t.common.notSet,
+      icon: CalendarDays,
     },
   ];
 
@@ -28,7 +29,7 @@ export default async function StudentProfilePage() {
   ];
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title={t.student.profileTitle}
         subtitle={t.student.profileSubtitle}
@@ -36,38 +37,58 @@ export default async function StudentProfilePage() {
       />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <Card className="flex flex-col items-center text-center gap-3">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-svc-gradient text-2xl font-extrabold text-[#F4B400] shadow-md">
+        <Card accent="gold" className="relative overflow-hidden flex flex-col items-center justify-center text-center gap-4 p-6">
+          <div
+            className="pointer-events-none absolute -top-12 h-32 w-32 rounded-full bg-[#F4B400]/15 blur-2xl"
+            aria-hidden="true"
+          />
+          <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-svc-gradient text-3xl font-extrabold text-[#F4B400] shadow-lg ring-4 ring-[#F4B400]/20">
             {getInitials(user.fullName)}
           </div>
-          <div>
-            <h2 className="text-lg font-bold text-[#0B1B5B]">{user.fullName}</h2>
-            <p className="text-xs font-medium text-[#64748B]">
+          <div className="relative">
+            <h2 className="text-xl font-extrabold text-[#0B1B5B]">{user.fullName}</h2>
+            <p className="mt-1 font-mono text-xs font-semibold text-[#64748B]">
               {user.studentCode || user.username}
             </p>
           </div>
           <Badge variant="success">{t.common.active}</Badge>
         </Card>
 
-        <Card className="lg:col-span-2">
-          <h2 className="mb-4 text-base font-bold text-[#0B1B5B]">{t.student.personalInfo}</h2>
+        <Card accent="indigo" className="lg:col-span-2">
+          <h2 className="mb-4 text-base font-extrabold text-[#0B1B5B]">{t.student.personalInfo}</h2>
           <dl className="divide-y divide-[#E2E8F0]">
-            {personalRows.map((row) => (
-              <div key={row.label} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3">
-                <dt className="text-xs font-medium text-[#64748B]">{row.label}</dt>
-                <dd className="text-sm font-semibold text-[#0F172A]">{row.value}</dd>
-              </div>
-            ))}
+            {personalRows.map((row) => {
+              const Icon = row.icon;
+              return (
+                <div
+                  key={row.label}
+                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 py-3.5"
+                >
+                  <dt className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
+                    <Icon className="h-4 w-4 text-[#0B1B5B]/70" aria-hidden="true" />
+                    <span>{row.label}</span>
+                  </dt>
+                  <dd className="text-sm font-bold text-[#0F172A] break-all sm:text-right">
+                    {row.value}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </Card>
 
         <Card className="lg:col-span-3">
-          <h2 className="mb-4 text-base font-bold text-[#0B1B5B]">{t.student.academicInfo}</h2>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <h2 className="mb-4 text-base font-extrabold text-[#0B1B5B]">{t.student.academicInfo}</h2>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {academicRows.map((row) => (
-              <div key={row.label} className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-                <dt className="text-[11px] font-medium text-[#64748B]">{row.label}</dt>
-                <dd className="mt-1 text-sm font-bold text-[#0B1B5B]">{row.value}</dd>
+              <div
+                key={row.label}
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition-colors hover:border-[#0B1B5B]/20"
+              >
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  {row.label}
+                </dt>
+                <dd className="mt-1.5 text-sm font-extrabold text-[#0B1B5B]">{row.value}</dd>
               </div>
             ))}
           </dl>
