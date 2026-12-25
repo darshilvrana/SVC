@@ -22,7 +22,7 @@ import { getPortalHome, isAdminRole } from "@/lib/auth/permissions";
 import type { PublicSiteContentMap } from "@/lib/db/public";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { formatDate } from "@/lib/utils";
-import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { Badge } from "@/components/ui/primitives";
 import { SvcMark } from "@/components/brand/SvcLogo";
 import { LoginVisual } from "@/components/ui/LoginVisual";
 
@@ -201,10 +201,10 @@ export function PublicHomeView({
           </div>
           <Link
             href="/courses"
-            className="group inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/35 hover:shadow-sm"
+            className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/35 hover:shadow-sm"
           >
             <span>{t.pub.sections.viewAllCourses}</span>
-            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
           </Link>
         </div>
 
@@ -309,29 +309,40 @@ export function PublicHomeView({
         </div>
       </section>
 
-      {/* Public Announcements & Events — Clickable Rows */}
+      {/* Public Announcements & Events — Refined Editorial Cards */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card className="p-6 svc-card-artistic">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+          <div className="svc-card-artistic flex flex-col p-5 sm:p-6">
+            <span
+              className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F4B400] via-[#FDE68A] to-[#D97706]"
+              aria-hidden="true"
+            />
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E2E8F0]/80 pb-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309] shadow-xs">
                   <Megaphone className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <h2 className="text-base font-bold text-[#0B1B5B]">
+                <h2 className="truncate text-sm font-extrabold tracking-tight text-[#0B1B5B] sm:text-base">
                   {t.pub.sections.announcementsTitle}
                 </h2>
               </div>
-              <Link href="/announcements" className="text-xs font-bold text-[#0B1B5B] hover:text-[#8B5CF6]">
-                {t.common.viewAll} →
+              <Link
+                href="/announcements"
+                className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#E0E7FF]/50 svc-focus"
+              >
+                <span>{t.common.viewAll}</span>
+                <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
             {announcements.length === 0 ? (
-              <EmptyState
-                icon={<Megaphone className="h-5 w-5" />}
-                title={t.pub.sections.announcementsTitle}
-                description={t.pub.empty.announcements}
-              />
+              <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD5E1]/80 bg-[#F8FAFC]/80 px-5 py-8 text-center">
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FEF3C7]/80 text-[#B45309]">
+                  <Megaphone className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="max-w-xs text-xs leading-relaxed text-[#64748B] sm:text-sm">
+                  {t.pub.empty.announcements}
+                </p>
+              </div>
             ) : (
               <ul className="divide-y divide-[#E2E8F0]">
                 {announcements.map((a) => (
@@ -354,28 +365,39 @@ export function PublicHomeView({
                 ))}
               </ul>
             )}
-          </Card>
+          </div>
 
-          <Card className="p-6 svc-card-artistic">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9]">
+          <div className="svc-card-artistic flex flex-col p-5 sm:p-6">
+            <span
+              className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#8B5CF6] via-[#C4B5FD] to-[#6D28D9]"
+              aria-hidden="true"
+            />
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#E2E8F0]/80 pb-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9] shadow-xs">
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
                 </span>
-                <h2 className="text-base font-bold text-[#0B1B5B]">
+                <h2 className="truncate text-sm font-extrabold tracking-tight text-[#0B1B5B] sm:text-base">
                   {t.pub.sections.eventsTitle}
                 </h2>
               </div>
-              <Link href="/events" className="text-xs font-bold text-[#0B1B5B] hover:text-[#8B5CF6]">
-                {t.common.viewAll} →
+              <Link
+                href="/events"
+                className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#EDE9FE]/50 svc-focus"
+              >
+                <span>{t.common.viewAll}</span>
+                <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
             {events.length === 0 ? (
-              <EmptyState
-                icon={<CalendarDays className="h-5 w-5" />}
-                title={t.pub.sections.eventsTitle}
-                description={t.pub.empty.events}
-              />
+              <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD5E1]/80 bg-[#F8FAFC]/80 px-5 py-8 text-center">
+                <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EDE9FE]/80 text-[#6D28D9]">
+                  <CalendarDays className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="max-w-xs text-xs leading-relaxed text-[#64748B] sm:text-sm">
+                  {t.pub.empty.events}
+                </p>
+              </div>
             ) : (
               <ul className="divide-y divide-[#E2E8F0]">
                 {events.map((ev) => (
@@ -401,7 +423,7 @@ export function PublicHomeView({
                 ))}
               </ul>
             )}
-          </Card>
+          </div>
         </div>
       </section>
 
