@@ -105,19 +105,19 @@ export function PortalShell({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-svc-gradient-deep text-white">
-      <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/10">
+    <div className="flex h-full flex-col overflow-hidden bg-svc-gradient-deep text-white">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-3.5 border-b border-white/10">
         <Link
           href={portal === "admin" ? "/admin" : "/student"}
           onClick={() => setDrawerOpen(false)}
-          className="svc-focus rounded-xl"
+          className="min-w-0 flex-1 overflow-hidden rounded-xl svc-focus"
         >
-          <SvcLogo variant="light" showTagline />
+          <SvcLogo variant="light" layout="sidebar" showTagline />
         </Link>
         <button
           type="button"
           onClick={() => setDrawerOpen(false)}
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 lg:hidden svc-focus"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white/80 hover:bg-white/10 lg:hidden svc-focus"
           aria-label={t.common.closeMenu}
         >
           <X className="h-5 w-5" />
@@ -125,19 +125,19 @@ export function PortalShell({
       </div>
 
       {/* Role indicator badge */}
-      <div className="px-5 pt-4 pb-2">
+      <div className="shrink-0 px-4 pt-3 pb-1.5">
         <div
           className={cn(
-            "inline-flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold",
+            "inline-flex w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold",
             portal === "admin"
-              ? "border-[#F4B400]/35 bg-[#F4B400]/15 text-[#FDE68A]"
+              ? "border-[#F4B400]/35 bg-[#F4B400]/12 text-[#FDE68A]"
               : "border-[#8B5CF6]/40 bg-[#8B5CF6]/20 text-[#E0E7FF]"
           )}
         >
           {portal === "admin" ? (
-            <ShieldCheck className="h-4 w-4 shrink-0 text-[#F4B400]" aria-hidden="true" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#F4B400]" aria-hidden="true" />
           ) : (
-            <GraduationCap className="h-4 w-4 shrink-0 text-[#FDE68A]" aria-hidden="true" />
+            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" aria-hidden="true" />
           )}
           <span className="truncate">
             {portal === "admin" ? t.brand.portalAdmin : t.brand.portalStudent}
@@ -146,7 +146,10 @@ export function PortalShell({
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1" aria-label={portal}>
+      <nav
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-2 space-y-0.5"
+        aria-label={portal}
+      >
         {navItems.map((item) => {
           const active = isActive(item.href);
           const Icon = item.icon;
@@ -157,7 +160,7 @@ export function PortalShell({
               prefetch
               onClick={() => setDrawerOpen(false)}
               className={cn(
-                "group relative flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-all svc-focus",
+                "group relative flex min-h-[38px] items-center gap-3 rounded-xl px-3 py-1.5 text-[13.5px] font-medium transition-all svc-focus",
                 active
                   ? "bg-white/14 text-white shadow-xs"
                   : "text-[#CBD5E1] hover:bg-white/8 hover:text-white"
@@ -165,13 +168,13 @@ export function PortalShell({
             >
               {active && (
                 <span
-                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#F4B400]"
+                  className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#F4B400]"
                   aria-hidden="true"
                 />
               )}
               <Icon
                 className={cn(
-                  "h-[18px] w-[18px] shrink-0 transition-colors",
+                  "h-[17px] w-[17px] shrink-0 transition-colors",
                   active ? "text-[#F4B400]" : "text-[#94A3B8] group-hover:text-[#FDE68A]"
                 )}
               />
@@ -182,9 +185,9 @@ export function PortalShell({
       </nav>
 
       {/* Sidebar Footer */}
-      <div className="border-t border-white/10 p-4">
-        <div className="mb-3 flex items-center gap-3 px-1">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F4B400] text-xs font-bold text-[#0B1B5B]">
+      <div className="shrink-0 border-t border-white/10 bg-[#07123E]/45 p-3.5">
+        <div className="mb-2.5 flex items-center gap-2.5 px-1">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F4B400] text-[11px] font-bold text-[#0B1B5B] shadow-xs">
             {getInitials(user.fullName)}
           </div>
           <div className="min-w-0">
@@ -198,9 +201,9 @@ export function PortalShell({
           type="button"
           onClick={handleLogout}
           disabled={loggingOut}
-          className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/12 cursor-pointer disabled:opacity-60 svc-focus"
+          className="flex min-h-[38px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#FCA5A5]/40 hover:bg-[#DC2626]/20 cursor-pointer disabled:opacity-60 svc-focus"
         >
-          <LogOut className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
+          <LogOut className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
           <span>{loggingOut ? t.common.loggingOut : t.common.logout}</span>
         </button>
       </div>

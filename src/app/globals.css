@@ -85,13 +85,35 @@ body {
   border: 1px solid #E2E8F0;
   border-radius: 1rem;
   box-shadow: var(--svc-shadow-sm);
-  transition: box-shadow 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+  transition: box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .svc-card-hover:hover {
-  border-color: #CBD5E1;
-  box-shadow: var(--svc-shadow-md);
-  transform: translateY(-2px);
+  border-color: rgba(11, 27, 91, 0.22);
+  box-shadow: 0 14px 30px -10px rgba(11, 27, 91, 0.14),
+    0 4px 10px -4px rgba(244, 180, 0, 0.12);
+  transform: translateY(-3px);
+}
+
+.svc-card-artistic {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  border: 1px solid #E2E8F0;
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 8px -2px rgba(11, 27, 91, 0.06);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease;
+}
+
+.svc-card-artistic:hover {
+  transform: translateY(-4px);
+  border-color: rgba(11, 27, 91, 0.25);
+  box-shadow: 0 18px 36px -12px rgba(11, 27, 91, 0.18),
+    0 6px 14px -4px rgba(244, 180, 0, 0.16);
 }
 
 .svc-glass-indigo {

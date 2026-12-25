@@ -146,22 +146,39 @@ export function PublicShell({
       <main className="flex-1">{children}</main>
 
       {/* Footer */}
-      <footer className="bg-svc-gradient-deep text-white border-t border-[#F4B400]/25">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-3">
-              <SvcLogo variant="light" showTagline />
-              <p className="text-xs leading-relaxed text-[#CBD5E1]">{t.pub.footer.note}</p>
+      <footer className="relative overflow-hidden bg-svc-gradient-deep text-white">
+        {/* Subtle Gold Hairline Accent */}
+        <div
+          className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#F4B400]/65 to-transparent"
+          aria-hidden="true"
+        />
+
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-9 text-center sm:grid-cols-2 sm:gap-8 sm:text-left lg:grid-cols-4">
+            {/* Brand Column */}
+            <div className="flex flex-col items-center space-y-3 sm:items-start">
+              <SvcLogo variant="light" layout="sidebar" showTagline />
+              <div
+                className="h-0.5 w-10 rounded-full bg-[#F4B400]/50 sm:hidden"
+                aria-hidden="true"
+              />
+              <p className="max-w-xs text-xs leading-relaxed text-[#CBD5E1]">
+                {t.pub.footer.note}
+              </p>
             </div>
 
-            <div>
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
+            {/* Quick Links */}
+            <div className="flex flex-col items-center sm:items-start">
+              <h3 className="mb-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 {t.pub.footer.quickLinks}
               </h3>
-              <ul className="space-y-2 text-xs text-[#E0E7FF]">
+              <ul className="space-y-2.5 text-xs text-[#E0E7FF]">
                 {links.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="hover:text-[#F4B400] transition-colors">
+                    <Link
+                      href={l.href}
+                      className="inline-block rounded-md px-1 py-0.5 transition-colors hover:text-[#F4B400] svc-focus"
+                    >
                       {l.label}
                     </Link>
                   </li>
@@ -169,37 +186,56 @@ export function PublicShell({
               </ul>
             </div>
 
-            <div>
-              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
+            {/* Programs */}
+            <div className="flex flex-col items-center sm:items-start">
+              <h3 className="mb-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 {t.pub.footer.programs}
               </h3>
-              <ul className="space-y-2 text-xs text-[#E0E7FF]">
-                <li><Link href="/courses" className="hover:text-[#F4B400]">Standard 1–12</Link></li>
-                <li><Link href="/courses" className="hover:text-[#F4B400]">College Commerce</Link></li>
-                <li><Link href="/courses" className="hover:text-[#F4B400]">Diploma Courses</Link></li>
+              <ul className="space-y-2.5 text-xs text-[#E0E7FF]">
                 <li>
-                  <Link href={authHref} className="font-semibold text-[#F4B400] hover:underline">
+                  <Link href="/courses" className="transition-colors hover:text-[#F4B400]">
+                    Standard 1–12
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/courses" className="transition-colors hover:text-[#F4B400]">
+                    College Commerce
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/courses" className="transition-colors hover:text-[#F4B400]">
+                    Diploma Courses
+                  </Link>
+                </li>
+                <li className="pt-1">
+                  <Link
+                    href={authHref}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#F4B400]/45 bg-[#F4B400]/15 px-4 text-xs font-bold text-[#FDE68A] transition-colors hover:bg-[#F4B400] hover:text-[#0B1B5B] svc-focus"
+                  >
                     {authLabel}
                   </Link>
                 </li>
               </ul>
             </div>
 
-            <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#FDE68A]">
+            {/* Contact & Language */}
+            <div className="flex flex-col items-center space-y-3 sm:items-start">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 {t.pub.footer.contact}
               </h3>
               {phone && <p className="text-xs text-[#E0E7FF]">{phone}</p>}
-              {email && <p className="text-xs text-[#E0E7FF]">{email}</p>}
-              <div className="pt-1">
+              {email && <p className="text-xs text-[#E0E7FF] break-all">{email}</p>}
+              <div className="pt-1 flex justify-center sm:justify-start">
                 <LanguageSelector variant="dark" compact />
               </div>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-5 text-xs text-[#CBD5E1] sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-10 flex flex-col items-center gap-2 border-t border-white/10 pt-5 text-center text-xs text-[#CBD5E1] sm:flex-row sm:justify-between sm:text-left">
             <span>© {new Date().getFullYear()} {t.brand.copyright}</span>
-            <span className="font-medium text-[#FDE68A]">{t.brand.tagline}</span>
+            <span className="font-semibold tracking-wide text-[#FDE68A]">
+              {t.brand.tagline}
+            </span>
           </div>
         </div>
       </footer>

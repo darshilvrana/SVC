@@ -15,7 +15,7 @@ import {
 import { useI18n } from "@/components/providers/I18nProvider";
 import { SvcLogo, SvcMark } from "@/components/brand/SvcLogo";
 import { LanguageSelector } from "@/components/brand/LanguageSelector";
-import { Button, Input } from "@/components/ui/primitives";
+import { BackPill, Button, Input } from "@/components/ui/primitives";
 import { LoginVisual } from "@/components/ui/LoginVisual";
 
 export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
@@ -133,14 +133,9 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
 
       {/* Right Authentication Form Panel */}
       <main className="flex-1 flex flex-col justify-between px-5 py-6 sm:px-10 lg:px-16 relative">
-        {/* Desktop Language Switcher & Home link in normal flow (no overlap) */}
+        {/* Desktop Language Switcher & Home pill in normal flow (no overlap) */}
         <div className="hidden lg:flex items-center justify-between gap-4 pb-4">
-          <a
-            href="/"
-            className="text-xs font-semibold text-[#0B1B5B] hover:underline svc-focus rounded-md px-2 py-1"
-          >
-            ← {t.brand.shortName} Home
-          </a>
+          <BackPill href="/" label={`${t.brand.shortName} ${t.pub.nav.home}`} />
           <LanguageSelector variant="pill" />
         </div>
 

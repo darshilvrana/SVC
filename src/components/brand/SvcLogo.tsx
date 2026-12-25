@@ -82,37 +82,43 @@ export function SvcMark({
 export function SvcLogo({
   variant = "dark",
   compact = false,
+  layout = "inline",
   showTagline = true,
   className,
 }: {
   variant?: "dark" | "light";
   compact?: boolean;
+  layout?: "inline" | "sidebar";
   showTagline?: boolean;
   className?: string;
 }) {
   const { t } = useI18n();
   const isLight = variant === "light";
+  const isSidebar = layout === "sidebar";
 
   return (
-    <div className={cn("inline-flex items-center gap-3 select-none", className)}>
-      <SvcMark size={compact ? 36 : 42} />
+    <div className={cn("flex min-w-0 items-center gap-3 select-none", className)}>
+      <SvcMark size={compact ? 36 : isSidebar ? 38 : 42} />
       {!compact && (
-        <div className="min-w-0 leading-tight">
+        <div className="min-w-0 flex-1 leading-tight">
           <div
             className={cn(
-              "font-bold tracking-tight text-sm sm:text-base truncate",
+              "font-bold tracking-tight truncate",
+              isSidebar ? "text-base" : "text-sm sm:text-base",
               isLight ? "text-white" : "text-[#0B1B5B]"
             )}
           >
             {t.brand.shortName}
-            <span className="ml-1.5 font-medium opacity-80 hidden sm:inline">
-              • {t.brand.name}
-            </span>
+            {!isSidebar && (
+              <span className="ml-1.5 font-medium opacity-80 hidden sm:inline">
+                • {t.brand.name}
+              </span>
+            )}
           </div>
           {showTagline && (
             <div
               className={cn(
-                "text-[11px] font-medium tracking-wide",
+                "truncate text-[11px] font-medium tracking-wide",
                 isLight ? "text-[#FDE68A]" : "text-[#64748B]"
               )}
             >

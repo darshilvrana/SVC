@@ -1,10 +1,9 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { ArrowLeft, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { BackPill, Badge, Card, EmptyState } from "@/components/ui/primitives";
 
 export function PublicCourseDetailView({
   course,
@@ -33,13 +32,7 @@ export function PublicCourseDetailView({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
-      <Link
-        href="/courses"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1B5B] hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>{t.pub.sections.backToCourses}</span>
-      </Link>
+      <BackPill href="/courses" label={t.pub.sections.backToCourses} />
 
       <Card className="p-6 sm:p-8 bg-svc-gradient text-white border-none space-y-3">
         <div className="flex flex-wrap gap-2">

@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, KeyRound, ShieldAlert, Wallet, Plus, Copy, Check } from "lucide-react";
+import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check } from "lucide-react";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatCurrencyINR, formatDate, getInitials } from "@/lib/utils";
-import { Badge, Button, Card, Input, ProgressBar } from "@/components/ui/primitives";
+import { BackPill, Badge, Button, Card, Input, ProgressBar } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
 
@@ -247,13 +246,7 @@ export function AdminStudentDetailView({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/admin/students"
-          className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-[#0B1B5B] hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>{t.common.back}</span>
-        </Link>
+        <BackPill href="/admin/students" label={t.common.back} />
         <Badge
           variant={
             student.status === "ACTIVE"

@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Info } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 
 /* ---------------- Button ---------------- */
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -298,4 +299,33 @@ export function StatCard({
 /* ---------------- Skeleton ---------------- */
 export function Skeleton({ className }: { className?: string }) {
   return <div className={cn("svc-skeleton rounded-lg", className)} aria-hidden="true" />;
+}
+
+/* ---------------- Back Pill Button (Unified Site-Wide) ---------------- */
+export function BackPill({
+  href,
+  label,
+  className,
+}: {
+  href: string;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "group inline-flex min-h-[42px] items-center gap-2.5 rounded-full border border-[#E2E8F0] bg-white py-1.5 pl-1.5 pr-4 text-xs font-semibold text-[#0B1B5B] shadow-[0_2px_10px_-2px_rgba(11,27,91,0.08)] transition-all duration-200 hover:border-[#0B1B5B]/30 hover:bg-[#F8FAFC] hover:shadow-[0_6px_16px_-4px_rgba(11,27,91,0.14)] active:scale-[0.98] svc-focus",
+        className
+      )}
+    >
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E0E7FF] text-[#0B1B5B] transition-all duration-200 group-hover:bg-[#0B1B5B] group-hover:text-[#F4B400]">
+        <ArrowLeft
+          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
+          aria-hidden="true"
+        />
+      </span>
+      <span>{label}</span>
+    </Link>
+  );
 }
