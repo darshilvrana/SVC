@@ -1,86 +1,144 @@
 "use client";
 
-import React, { useState } from "react";
-import { Download, Save, Sparkles } from "lucide-react";
-import type { BranchFeeStructureItem } from "@/lib/fees/installment-fees";
+import React, { useMemo, useState } from "react";
+import { Download, Save, Edit3, Sparkles, ShieldCheck } from "lucide-react";
+import {
+  DEFAULT_BRANCH,
+  DEFAULT_FEE_ACADEMIC_YEAR,
+  getClassesForCategory,
+  type AcademicCategory,
+  type BranchFeeStructureItem,
+} from "@/lib/fees/installment-fees";
+import { fromPaise, toPaise } from "@/lib/finance";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatCurrencyINR } from "@/lib/utils";
 import { Badge, Button, Card, Input, PageHeader } from "@/components/ui/primitives";
 
-interface FeeStructRow {
-  id: string;
-  course_id: string;
-  course_name: string;
-  duration_months: number;
-  amount: number;
-  academic_year: string;
-  is_active: boolean;
-  is_published: boolean;
-}
-
 export function AdminFeeStructuresView({
-  initialItems,
-  courses,
-  branchFees = [],
+  branchFees: initialFees = [],
 }: {
-  initialItems: FeeStructRow[];
-  courses: { id: string; name_en: string }[];
   branchFees?: BranchFeeStructureItem[];
 }) {
   const { t, locale } = useI18n();
   const { notify } = useToast();
-  const [items, setItems] = useState<FeeStructRow[]>(initialItems);
+
+  const [items, setItems] = useState<BranchFeeStructureItem[]>(initialFees);
+  const [categoryFilter, setCategoryFilter] = useState<"ALL" | AcademicCategory>("ALL");
   const [saving, setSaving] = useState(false);
+
   const [form, setForm] = useState({
-    courseId: courses[0]?.id ?? "",
-    durationMonths: "12",
-    amount: "",
-    academicYear: "2026-27",
-    isPublished: true,
+    branch: DEFAULT_BRANCH,
+    academicYear: DEFAULT_FEE_ACADEMIC_YEAR,
+    academicCategory: "STANDARD" as AcademicCategory,
+    classLabel: "Sr. KG",
+    firstInstallmentAmount: "2200",
+    secondInstallmentAmount: "1400",
+    fullPaymentAmount: "3400",
+    isActive: true,
   });
 
-  async function refresh() {
-    const res = await fetch("/api/admin/fee-structures");
+  const classOptions = getClassesForCategory(form.academicCategory);
+
+  const computed = useMemo(() => {
+    const firstP = Math.max(0, toPaise(form.firstInstallmentAmount || 0));
+    const secondP = Math.max(0, toPaise(form.secondInstallmentAmount || 0));
+    const totalP = firstP + secondP;
+    const fullP = Math.max(0, toPaise(form.fullPaymentAmount || 0));
+    const savingsP = Math.max(0, totalP - fullP);
+    return {
+      total: fromPaise(totalP),
+      savings: fromPaise(savingsP),
+      invalidFull: fullP <= 0 || (totalP > 0 && fullP > totalP),
+      invalidTotal: totalP <= 0,
+    };
+  }, [form.firstInstallmentAmount, form.secondInstallmentAmount, form.fullPaymentAmount]);
+
+  async function refresh(branch = form.branch, academicYear = form.academicYear) {
+    const sp = new URLSearchParams({
+      branch,
+      academicYear,
+      includeInactive: "true",
+    });
+    const res = await fetch(`/api/admin/fee-catalog?${sp.toString()}`);
     if (res.ok) {
       const data = await res.json();
-      setItems(data.items ?? []);
+      setItems(Array.isArray(data.items) ? data.items : []);
     }
+  }
+
+  function loadIntoForm(row: BranchFeeStructureItem) {
+    setForm({
+      branch: row.branch,
+      academicYear: row.academicYear,
+      academicCategory: row.academicCategory,
+      classLabel: row.classLabel,
+      firstInstallmentAmount: String(row.firstInstallmentAmount),
+      secondInstallmentAmount: String(row.secondInstallmentAmount),
+      fullPaymentAmount: String(row.fullPaymentAmount),
+      isActive: row.isActive,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    if (computed.invalidTotal) {
+      notify("Installment total must be greater than ₹0.", "error");
+      return;
+    }
+    if (computed.invalidFull) {
+      notify("Discounted full payment must be between ₹1 and the installment total.", "error");
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await fetch("/api/admin/fee-structures", {
+      const res = await fetch("/api/admin/fee-catalog", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          courseId: form.courseId,
-          durationMonths: Number(form.durationMonths),
-          amount: Number(form.amount),
+          branch: form.branch,
           academicYear: form.academicYear,
-          isActive: true,
-          isPublished: form.isPublished,
+          academicCategory: form.academicCategory,
+          classLabel: form.classLabel,
+          firstInstallmentAmount: Number(form.firstInstallmentAmount),
+          secondInstallmentAmount: Number(form.secondInstallmentAmount),
+          fullPaymentAmount: Number(form.fullPaymentAmount),
+          isActive: form.isActive,
         }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        notify(t.p2.actionFailed, "error");
+        notify(
+          data.error === "invalidFullPaymentAmount"
+            ? "Discounted full payment cannot exceed the installment total."
+            : t.p2.actionFailed,
+          "error"
+        );
         return;
       }
       notify(t.phase5c.adminFees.saved, "success");
-      setForm({ ...form, amount: "" });
-      await refresh();
+      await refresh(form.branch, form.academicYear);
     } finally {
       setSaving(false);
     }
   }
+
+  const filteredItems = items.filter((row) =>
+    categoryFilter === "ALL" ? true : row.academicCategory === categoryFilter
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t.phase5c.adminFees.title}
         subtitle={t.phase5c.adminFees.subtitle}
+        badge={
+          <Badge variant="gold">
+            {form.branch} • {form.academicYear}
+          </Badge>
+        }
         action={
           <a
             href="/api/admin/fees/export"
@@ -92,31 +150,218 @@ export function AdminFeeStructuresView({
         }
       />
 
-      {branchFees.length > 0 && (
-        <Card className="p-0 overflow-hidden border-[#0B1B5B]/15">
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#0B1B5B] via-[#132A7A] to-[#0B1B5B] px-5 py-3.5 text-white">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <Sparkles className="h-4 w-4 text-[#F4B400]" aria-hidden="true" />
-              <span>Official Installment Fee Structure</span>
-            </div>
-            <Badge variant="gold">
-              {branchFees[0].branch} • {branchFees[0].academicYear}
-            </Badge>
+      {/* Official Installment & Discounted Full-Payment Editor */}
+      <Card accent="gold" className="p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+            <h2 className="text-sm font-extrabold text-[#0B1B5B]">
+              Add / Edit Installment Fee Plan
+            </h2>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
+            Changes apply to new students only; existing fee snapshots stay locked.
+          </span>
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.branch}
+              </label>
+              <Input
+                value={form.branch}
+                onChange={(e) => setForm({ ...form, branch: e.target.value.toUpperCase() })}
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.academicYear}
+              </label>
+              <Input
+                value={form.academicYear}
+                onChange={(e) => setForm({ ...form, academicYear: e.target.value })}
+                placeholder="2025-26"
+                required
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.academicCategory}
+              </label>
+              <select
+                value={form.academicCategory}
+                onChange={(e) => {
+                  const cat = e.target.value as AcademicCategory;
+                  const nextClasses = getClassesForCategory(cat);
+                  setForm({
+                    ...form,
+                    academicCategory: cat,
+                    classLabel: nextClasses[0],
+                  });
+                }}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F172A] svc-focus"
+              >
+                <option value="STANDARD">{t.installmentFees.standardCategory}</option>
+                <option value="COLLEGE">{t.installmentFees.collegeCategory}</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.classLabel}
+              </label>
+              <select
+                value={form.classLabel}
+                onChange={(e) => {
+                  const nextClass = e.target.value;
+                  const existing = items.find(
+                    (i) =>
+                      i.branch === form.branch &&
+                      i.academicYear === form.academicYear &&
+                      i.academicCategory === form.academicCategory &&
+                      i.classLabel === nextClass
+                  );
+                  if (existing) {
+                    loadIntoForm(existing);
+                  } else {
+                    setForm({ ...form, classLabel: nextClass });
+                  }
+                }}
+                className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#0F172A] svc-focus"
+              >
+                {classOptions.map((cls) => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.firstInstallment} (₹)
+              </label>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                value={form.firstInstallmentAmount}
+                onChange={(e) => setForm({ ...form, firstInstallmentAmount: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.secondInstallment} (₹)
+              </label>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                value={form.secondInstallmentAmount}
+                onChange={(e) => setForm({ ...form, secondInstallmentAmount: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#334155]">
+                {t.installmentFees.normalTotal} (Auto)
+              </label>
+              <div className="flex min-h-[44px] items-center rounded-xl border border-[#C7D2FE] bg-[#E0E7FF]/35 px-3 text-sm font-extrabold text-[#0B1B5B] tabular-nums">
+                {formatCurrencyINR(computed.total, locale)}
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#065F46]">
+                {t.installmentFees.discountedFullFee} (₹)
+              </label>
+              <Input
+                type="number"
+                min={1}
+                step="0.01"
+                required
+                value={form.fullPaymentAmount}
+                onChange={(e) => setForm({ ...form, fullPaymentAmount: e.target.value })}
+              />
+              {!computed.invalidFull && computed.savings > 0 && (
+                <p className="mt-1 text-[11px] font-bold text-[#047857]">
+                  {t.installmentFees.saveDiscount}: {formatCurrencyINR(computed.savings, locale)}
+                </p>
+              )}
+            </div>
+            <Button type="submit" variant="gold" disabled={saving} className="w-full">
+              <Save className="h-4 w-4" aria-hidden="true" />
+              <span>{t.phase5c.adminFees.savePlan}</span>
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {/* Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(["ALL", "STANDARD", "COLLEGE"] as const).map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => setCategoryFilter(cat)}
+            className={`min-h-[36px] rounded-full border px-4 text-xs font-bold transition-colors cursor-pointer svc-focus ${
+              categoryFilter === cat
+                ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
+                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0B1B5B]/35"
+            }`}
+          >
+            {cat === "ALL"
+              ? `${t.installmentFees.allCategories} (${items.length})`
+              : cat === "STANDARD"
+              ? `STANDARD (${items.filter((i) => i.academicCategory === "STANDARD").length})`
+              : `COLLEGE (${items.filter((i) => i.academicCategory === "COLLEGE").length})`}
+          </button>
+        ))}
+      </div>
+
+      {/* Live Official Installment Fee Table */}
+      <Card className="p-0 overflow-hidden border-[#0B1B5B]/15">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#0B1B5B] via-[#132A7A] to-[#0B1B5B] px-5 py-3.5 text-white">
+          <div className="flex items-center gap-2 text-sm font-bold">
+            <Sparkles className="h-4 w-4 text-[#F4B400]" aria-hidden="true" />
+            <span>Official Installment Fee Structure</span>
+          </div>
+          {items.length > 0 && (
+            <Badge variant="gold">
+              {items[0].branch} • {items[0].academicYear}
+            </Badge>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+              <tr>
+                <th className="px-4 py-3">{t.installmentFees.academicCategory}</th>
+                <th className="px-4 py-3">{t.installmentFees.classLabel}</th>
+                <th className="px-4 py-3 text-right">{t.installmentFees.firstInstallment}</th>
+                <th className="px-4 py-3 text-right">{t.installmentFees.secondInstallment}</th>
+                <th className="px-4 py-3 text-right">{t.installmentFees.normalTotal}</th>
+                <th className="px-4 py-3 text-right text-[#065F46]">
+                  {t.installmentFees.discountedFullFee}
+                </th>
+                <th className="px-4 py-3">{t.common.status}</th>
+                <th className="px-4 py-3 text-right">{t.common.actions}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {filteredItems.length === 0 ? (
                 <tr>
-                  <th className="px-4 py-3">{t.installmentFees.academicCategory}</th>
-                  <th className="px-4 py-3">{t.installmentFees.classLabel}</th>
-                  <th className="px-4 py-3 text-right">{t.installmentFees.firstInstallment}</th>
-                  <th className="px-4 py-3 text-right">{t.installmentFees.secondInstallment}</th>
-                  <th className="px-4 py-3 text-right">{t.installmentFees.normalTotal}</th>
-                  <th className="px-4 py-3 text-right text-[#065F46]">{t.installmentFees.discountedFullFee}</th>
+                  <td colSpan={8} className="px-4 py-8 text-center text-xs text-[#64748B]">
+                    No installment fee plans found. Use the form above to add one.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {branchFees.map((f) => {
+              ) : (
+                filteredItems.map((f) => {
                   const save = Math.max(0, f.totalAmount - f.fullPaymentAmount);
                   return (
                     <tr key={f.id} className="hover:bg-[#F8FAFC]">
@@ -143,87 +388,20 @@ export function AdminFeeStructuresView({
                           </span>
                         )}
                       </td>
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <Badge variant={f.isActive ? "success" : "neutral"}>
+                          {f.isActive ? t.common.active : t.common.inactive}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                        <Button size="sm" variant="outline" onClick={() => loadIntoForm(f)}>
+                          <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t.p2.edit}</span>
+                        </Button>
+                      </td>
                     </tr>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      <Card className="p-6">
-        <form onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end">
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-[#334155]">{t.common.course}</label>
-            <select
-              value={form.courseId}
-              onChange={(e) => setForm({ ...form, courseId: e.target.value })}
-              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
-            >
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>{c.name_en}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#334155]">Duration</label>
-            <select
-              value={form.durationMonths}
-              onChange={(e) => setForm({ ...form, durationMonths: e.target.value })}
-              className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-medium text-[#0F172A]"
-            >
-              <option value="3">{t.phase5c.publicFees.m3}</option>
-              <option value="6">{t.phase5c.publicFees.m6}</option>
-              <option value="12">{t.phase5c.publicFees.m12}</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#334155]">INR (₹)</label>
-            <Input type="number" min={1} required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
-          </div>
-          <Button type="submit" variant="gold" disabled={saving}>
-            <Save className="h-4 w-4" aria-hidden="true" />
-            <span>{t.phase5c.adminFees.savePlan}</span>
-          </Button>
-        </form>
-      </Card>
-
-      <Card className="p-0 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
-              <tr>
-                <th className="px-4 py-3">{t.common.course}</th>
-                <th className="px-4 py-3">Duration</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-                <th className="px-4 py-3">Year</th>
-                <th className="px-4 py-3">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
-              {items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-xs text-[#64748B]">
-                    No fee plans configured yet. Unconfigured courses display &ldquo;{t.phase5c.publicFees.contactForFees}&rdquo; publicly.
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F8FAFC]">
-                    <td className="px-4 py-3 font-semibold text-[#0F172A]">{item.course_name}</td>
-                    <td className="px-4 py-3">{item.duration_months} mo</td>
-                    <td className="px-4 py-3 text-right font-bold text-[#0B1B5B]">
-                      {formatCurrencyINR(item.amount, locale)}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#64748B]">{item.academic_year}</td>
-                    <td className="px-4 py-3">
-                      <Badge variant={item.is_published && item.is_active ? "success" : "neutral"}>
-                        {item.is_published && item.is_active ? "PUBLIC" : "DRAFT"}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))
+                })
               )}
             </tbody>
           </table>
