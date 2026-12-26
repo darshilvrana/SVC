@@ -442,7 +442,7 @@ export const hi: TranslationDictionary = {
       announcements: "सूचनाएं",
       events: "कार्यक्रम",
       contact: "संपर्क",
-      studentLogin: "विद्यार्थी लॉगिन",
+      studentLogin: "लॉगिन",
       studentDashboard: "विद्यार्थी डैशबोर्ड",
       adminDashboard: "एडमिन डैशबोर्ड",
       websiteAdmin: "वेबसाइट सामग्री",
@@ -453,7 +453,7 @@ export const hi: TranslationDictionary = {
       defaultSubtitle:
         "श्री विद्या कोचिंग क्लासेस विद्यालयी शिक्षा (कक्षा 1–12), कॉलेज कॉमर्स और डिप्लोमा पाठ्यक्रमों के लिए व्यवस्थित कोचिंग प्रदान करता है।",
       exploreCourses: "कोर्स देखें",
-      studentLogin: "विद्यार्थी लॉगिन",
+      studentLogin: "लॉगिन",
     },
     sections: {
       categoriesTitle: "शैक्षणिक श्रेणियाँ",

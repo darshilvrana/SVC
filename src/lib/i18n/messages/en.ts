@@ -440,7 +440,7 @@ export const en = {
       announcements: "Announcements",
       events: "Events",
       contact: "Contact",
-      studentLogin: "Student Login",
+      studentLogin: "Login",
       studentDashboard: "Student Dashboard",
       adminDashboard: "Admin Dashboard",
       websiteAdmin: "Website Content",
@@ -451,7 +451,7 @@ export const en = {
       defaultSubtitle:
         "Shree Vidhya Coaching Classes offers structured, concept-focused coaching for School Education (Standards 1–12), College Commerce, and Diploma courses.",
       exploreCourses: "Explore Courses",
-      studentLogin: "Student Login",
+      studentLogin: "Login",
     },
     sections: {
       categoriesTitle: "Educational Categories",

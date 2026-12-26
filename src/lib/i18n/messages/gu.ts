@@ -442,7 +442,7 @@ export const gu: TranslationDictionary = {
       announcements: "સૂચનાઓ",
       events: "કાર્યક્રમો",
       contact: "સંપર્ક",
-      studentLogin: "વિદ્યાર્થી લોગિન",
+      studentLogin: "લોગિન",
       studentDashboard: "વિદ્યાર્થી ડેશબોર્ડ",
       adminDashboard: "એડમિન ડેશબોર્ડ",
       websiteAdmin: "વેબસાઇટ સામગ્રી",
@@ -453,7 +453,7 @@ export const gu: TranslationDictionary = {
       defaultSubtitle:
         "શ્રી વિદ્યા કોચિંગ ક્લાસીસ શાળાકીય શિક્ષણ (ધોરણ ૧–૧૨), કોલેજ કોમર્સ અને ડિપ્લોમા કોર્સ માટે સંરચિત અને સમજણલક્ષી કોચિંગ આપે છે.",
       exploreCourses: "કોર્સ જુઓ",
-      studentLogin: "વિદ્યાર્થી લોગિન",
+      studentLogin: "લોગિન",
     },
     sections: {
       categoriesTitle: "શૈક્ષણિક શ્રેણીઓ",
