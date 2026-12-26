@@ -65,8 +65,8 @@ export function TeacherStudentsView({
       />
 
       <Card className="p-4">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
             <Input
               value={q}
@@ -75,20 +75,22 @@ export function TeacherStudentsView({
               className="pl-10"
             />
           </div>
-          <Select
-            value={courseFilter}
-            onChange={(e) => setCourseFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-xs font-bold text-[#0F172A] svc-focus"
-          >
-            <option value="">
-              {t.common.course}: {t.common.all}
-            </option>
-            {courseOptions.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
+          <div className="sm:w-[215px] shrink-0">
+            <Select
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
+              className="text-xs"
+            >
+              <option value="">
+                {t.common.course}: {t.common.all}
               </option>
-            ))}
-          </Select>
+              {courseOptions.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
       </Card>
 

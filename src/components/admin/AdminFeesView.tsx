@@ -386,19 +386,19 @@ export function AdminFeesView({
         </Card>
       </div>
 
-      {/* Filters */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
+      {/* Filters — Premium Unified Toolbar Card */}
+      <Card className="p-4 space-y-3.5">
+        <div className="flex flex-wrap items-center gap-2">
           {tabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setFilter(tab.key)}
               className={cn(
-                "min-h-[38px] rounded-full border px-3.5 text-xs font-semibold transition-all cursor-pointer svc-focus",
+                "min-h-[36px] shrink-0 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-all cursor-pointer svc-focus",
                 filter === tab.key
-                  ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
-                  : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0B1B5B]/40"
+                  ? "border-[#0B1B5B] bg-[#0B1B5B] text-white shadow-xs"
+                  : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0B1B5B]/40 hover:bg-white"
               )}
             >
               {tab.label}
@@ -406,8 +406,8 @@ export function AdminFeesView({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex flex-col gap-2.5 border-t border-[#E2E8F0]/80 pt-3.5 xl:flex-row xl:items-center">
+          <div className="relative flex-1 min-w-[220px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <Input
               value={q}
@@ -416,41 +416,49 @@ export function AdminFeesView({
               className="pl-9"
             />
           </div>
-          <Select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
-          >
-            <option value="ALL">{t.installmentFees.allCategories}</option>
-            <option value="STANDARD">STANDARD</option>
-            <option value="COLLEGE">COLLEGE</option>
-          </Select>
-          <Select
-            value={classFilter}
-            onChange={(e) => setClassFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
-          >
-            <option value="ALL">{t.installmentFees.allClasses}</option>
-            {filterOptions.classLabels.map((cls) => (
-              <option key={cls} value={cls}>
-                {cls}
-              </option>
-            ))}
-          </Select>
-          <Select
-            value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
-          >
-            <option value="ALL">{t.installmentFees.allYears}</option>
-            {filterOptions.academicYears.map((yr) => (
-              <option key={yr} value={yr}>
-                {yr}
-              </option>
-            ))}
-          </Select>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:flex xl:items-center xl:shrink-0">
+            <div className="xl:w-[165px]">
+              <Select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="text-xs"
+              >
+                <option value="ALL">{t.installmentFees.allCategories}</option>
+                <option value="STANDARD">STANDARD</option>
+                <option value="COLLEGE">COLLEGE</option>
+              </Select>
+            </div>
+            <div className="xl:w-[155px]">
+              <Select
+                value={classFilter}
+                onChange={(e) => setClassFilter(e.target.value)}
+                className="text-xs"
+              >
+                <option value="ALL">{t.installmentFees.allClasses}</option>
+                {filterOptions.classLabels.map((cls) => (
+                  <option key={cls} value={cls}>
+                    {cls}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="xl:w-[140px]">
+              <Select
+                value={yearFilter}
+                onChange={(e) => setYearFilter(e.target.value)}
+                className="text-xs"
+              >
+                <option value="ALL">{t.installmentFees.allYears}</option>
+                {filterOptions.academicYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
         </div>
-      </div>
+      </Card>
 
       {/* Student Fee Accounts Table */}
       <Card className="p-0 overflow-hidden">
