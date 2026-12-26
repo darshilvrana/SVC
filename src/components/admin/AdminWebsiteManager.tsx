@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   Save,
   Sparkles,
@@ -300,15 +299,16 @@ export function AdminWebsiteManager() {
         subtitle={t.pub.adminCms.subtitle}
         action={
           <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <Link
-              href="/"
+            <a
+              href="https://svc-three.vercel.app/"
               target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/35 hover:bg-[#F8FAFC] svc-focus"
             >
               <Globe className="h-4 w-4 text-[#0B1B5B]" aria-hidden="true" />
               <span>View Live Site</span>
               <ExternalLink className="h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
-            </Link>
+            </a>
             <Button type="submit" variant="gold" loading={saving}>
               <Save className="h-4 w-4" aria-hidden="true" />
               <span>{saving ? t.common.saving : t.pub.adminCms.saveContent}</span>
