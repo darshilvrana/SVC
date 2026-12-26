@@ -17,6 +17,7 @@ import {
   Settings,
   Users,
   Globe,
+  Home,
   Menu,
   X,
   LogOut,
@@ -574,15 +575,25 @@ export function PortalShell({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={loggingOut}
-          className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#FCA5A5]/45 hover:bg-[#DC2626]/20 cursor-pointer disabled:opacity-60 svc-focus"
-        >
-          <LogOut className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
-          <span>{loggingOut ? t.common.loggingOut : t.common.logout}</span>
-        </button>
+        <div className="mb-2 space-y-2">
+          <Link
+            href="/"
+            onClick={() => setDrawerOpen(false)}
+            className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[#F4B400]/30 bg-[#F4B400]/10 px-3 py-1.5 text-xs font-semibold text-[#FDE68A] transition-colors hover:border-[#F4B400]/55 hover:bg-[#F4B400]/20 hover:text-white svc-focus"
+          >
+            <Home className="h-3.5 w-3.5 text-[#F4B400]" aria-hidden="true" />
+            <span>{t.brand.shortName} {t.pub.nav.home}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#FCA5A5]/45 hover:bg-[#DC2626]/20 cursor-pointer disabled:opacity-60 svc-focus"
+          >
+            <LogOut className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+            <span>{loggingOut ? t.common.loggingOut : t.common.logout}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
