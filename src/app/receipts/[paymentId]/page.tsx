@@ -7,6 +7,7 @@ import { formatCurrencyINR } from "@/lib/utils";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Badge, Card } from "@/components/ui/primitives";
 import { PrintButton } from "@/components/shared/PrintButton";
+import { BackHistoryPill } from "@/components/shared/BackHistoryPill";
 
 export default async function PaymentReceiptPage({
   params,
@@ -78,9 +79,16 @@ export default async function PaymentReceiptPage({
       ? t.installmentFees.secondInstallment
       : null;
 
+  const fallbackBackHref = isAdmin
+    ? `/admin/students/${row.student_user_id}`
+    : user.role === "PARENT"
+    ? "/parent/fees"
+    : "/student/fees";
+
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-6">
-      <div className="flex justify-end print:hidden">
+    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <BackHistoryPill fallbackHref={fallbackBackHref} label={t.common.back} />
         <PrintButton label={t.print.printSavePdf} />
       </div>
       <Card className="border-2 border-[#0B1B5B]/20 bg-white p-8 space-y-6 print:border-[#0B1B5B] print:shadow-none">
