@@ -246,7 +246,24 @@ export async function getStudentFeeDetails(userId: string): Promise<{
     `,
   ]);
 
-  let summary = computeFeeSummary(toNumber(account.total_fees), toNumber(paidRows[0]?.paid));
+  const { computeLedgerBalance, fromPaise, toPaise } = await import("@/lib/finance");
+  const totalReversedPaise = paymentRows.reduce(
+    (sum, p) => sum + (p.status === "CONFIRMED" ? Math.max(0, toPaise(p.reversed_amount)) : 0),
+    0
+  );
+  const legacyBal = computeLedgerBalance({
+    assignedFees: toNumber(account.total_fees),
+    adjustmentsTotal: toNumber(adjRows[0]?.adj ?? 0),
+    confirmedPaymentsTotal: toNumber(paidRows[0]?.paid),
+    reversalsTotal: fromPaise(totalReversedPaise),
+  });
+  const legacyNetAssigned = fromPaise(
+    Math.max(0, toPaise(legacyBal.assignedFees) + toPaise(legacyBal.adjustmentsTotal))
+  );
+  const legacyNetPaid = fromPaise(
+    Math.max(0, toPaise(legacyBal.confirmedPaymentsTotal) - toPaise(legacyBal.reversalsTotal))
+  );
+  let summary = computeFeeSummary(legacyNetAssigned, legacyNetPaid);
 
   if (
     account.installment_total_amount !== null &&

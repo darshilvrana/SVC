@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check, Phone, Mail, ClipboardCheck } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check, Phone, Mail, ClipboardCheck, Edit3, RotateCcw, Printer } from "lucide-react";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -99,6 +100,23 @@ export function AdminStudentDetailView({
 
   const [resetResult, setResetResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const [editPay, setEditPay] = useState<FeePaymentItem | null>(null);
+  const [editPayForm, setEditPayForm] = useState({
+    amount: "",
+    description: "",
+    referenceNo: "",
+    status: "CONFIRMED" as FeePaymentItem["status"],
+    editReason: "",
+  });
+  const [savingEditPay, setSavingEditPay] = useState(false);
+
+  const [reversePay, setReversePay] = useState<FeePaymentItem | null>(null);
+  const [reverseForm, setReverseForm] = useState({
+    amount: "",
+    reason: "",
+  });
+  const [savingReverse, setSavingReverse] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -278,6 +296,89 @@ export function AdminStudentDetailView({
       notify(t.p2.updatedSuccess, "success");
     } else {
       notify(t.p2.actionFailed, "error");
+    }
+  }
+
+  async function handleEditPaymentSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editPay) return;
+    if (editPayForm.editReason.trim().length < 2) {
+      notify(t.p2.fees.editReasonRequired, "error");
+      return;
+    }
+    setSavingEditPay(true);
+    try {
+      const res = await fetch(`/api/admin/fees/payments/${editPay.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: editPay.status === "CONFIRMED" ? undefined : Number(editPayForm.amount),
+          description: editPayForm.description.trim(),
+          referenceNo: editPayForm.referenceNo.trim(),
+          status: editPay.status === "CONFIRMED" ? undefined : editPayForm.status,
+          editReason: editPayForm.editReason.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setEditPay(null);
+        notify(t.p2.updatedSuccess, "success");
+        void load();
+      } else if (json.error === "useReversalForConfirmedPayment") {
+        notify(t.installmentFees.confirmedPaymentsLocked, "error");
+      } else if (json.error === "exceedsTotalBalance") {
+        notify(
+          `${t.installmentFees.errorExceedsBalance}${typeof json.maxAllowed === "number" ? ` (Max: ${formatCurrencyINR(json.maxAllowed, locale)})` : ""}`,
+          "error"
+        );
+      } else {
+        notify(t.p2.actionFailed, "error");
+      }
+    } finally {
+      setSavingEditPay(false);
+    }
+  }
+
+  async function handleReversePaymentSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reversePay) return;
+    const reversible = Math.max(0, reversePay.amount - (reversePay.reversedAmount ?? 0));
+    const amt = Number(reverseForm.amount);
+    if (!Number.isFinite(amt) || amt <= 0 || amt > reversible) {
+      notify(
+        `Reversal amount must be between ₹1 and ${formatCurrencyINR(reversible, locale)}.`,
+        "error"
+      );
+      return;
+    }
+    if (reverseForm.reason.trim().length < 2) {
+      notify("Please enter a reason for reversing this payment.", "error");
+      return;
+    }
+    setSavingReverse(true);
+    try {
+      const res = await fetch("/api/admin/fees/reversals", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paymentId: reversePay.id,
+          reversalAmount: amt,
+          reason: reverseForm.reason.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setReversePay(null);
+        setReverseForm({ amount: "", reason: "" });
+        notify("Payment reversed and balance updated.", "success");
+        void load();
+      } else if (json.error === "exceedsReversibleAmount") {
+        notify(`Amount exceeds reversible balance (${formatCurrencyINR(reversible, locale)}).`, "error");
+      } else {
+        notify(t.p2.actionFailed, "error");
+      }
+    } finally {
+      setSavingReverse(false);
     }
   }
 
@@ -559,27 +660,94 @@ export function AdminStudentDetailView({
                     <th className="px-4 py-3 font-semibold">{t.p2.fees.method}</th>
                     <th className="px-4 py-3 font-semibold">{t.common.status}</th>
                     <th className="px-4 py-3 font-semibold text-right">{t.p2.fees.amount}</th>
+                    <th className="px-4 py-3 font-semibold text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {fees.payments.map((p) => (
-                    <tr key={p.id}>
-                      <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
-                      <td className="px-4 py-3 font-medium">{p.description}</td>
-                      <td className="px-4 py-3">{t.p2.fees.methods[p.paymentMethod]}</td>
-                      <td className="px-4 py-3">
-                        <Badge variant={p.status === "CONFIRMED" ? "success" : "neutral"}>
-                          {t.p2.fees.statuses[p.status]}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right font-bold text-[#0B1B5B]">
-                        {formatCurrencyINR(p.amount, locale)}
-                      </td>
-                    </tr>
-                  ))}
+                  {fees.payments.map((p) => {
+                    const reversed = p.reversedAmount ?? 0;
+                    const reversible = Math.max(0, p.amount - reversed);
+                    const fullyReversed = p.status === "CONFIRMED" && reversible <= 0 && reversed > 0;
+                    return (
+                      <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                        <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
+                        <td className="px-4 py-3 font-medium">
+                          <p>{p.description}</p>
+                          {p.referenceNo && (
+                            <p className="font-mono text-[10px] text-[#64748B]">Ref: {p.referenceNo}</p>
+                          )}
+                          {p.editReason && (
+                            <p className="text-[10px] text-[#64748B]">↳ {p.editReason}</p>
+                          )}
+                          {reversed > 0 && (
+                            <p className="mt-0.5 text-[10px] font-bold text-[#B45309]">
+                              Reversed: {formatCurrencyINR(reversed, locale)}
+                              {fullyReversed ? " (Full)" : ""}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">{t.p2.fees.methods[p.paymentMethod]}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <Badge variant={fullyReversed ? "neutral" : p.status === "CONFIRMED" ? "success" : "neutral"}>
+                            {fullyReversed ? "Reversed" : t.p2.fees.statuses[p.status]}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 text-right font-bold text-[#0B1B5B] whitespace-nowrap tabular-nums">
+                          {formatCurrencyINR(p.amount, locale)}
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {p.status === "CONFIRMED" && (
+                              <Link
+                                href={`/receipts/${p.id}`}
+                                title="Print receipt"
+                                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 text-[#0B1B5B] hover:bg-[#E0E7FF]/45"
+                              >
+                                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Link>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setEditPay(p);
+                                setEditPayForm({
+                                  amount: String(p.amount),
+                                  description: p.description,
+                                  referenceNo: p.referenceNo ?? "",
+                                  status: p.status,
+                                  editReason: "",
+                                });
+                              }}
+                            >
+                              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t.p2.edit}</span>
+                            </Button>
+                            {p.status === "CONFIRMED" && reversible > 0 && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="border-[#FECACA] text-[#DC2626] hover:bg-[#FEF2F2]"
+                                onClick={() => {
+                                  setReversePay(p);
+                                  setReverseForm({
+                                    amount: String(reversible),
+                                    reason: "",
+                                  });
+                                }}
+                              >
+                                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Reverse</span>
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {fees.payments.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#64748B]">
                         {t.student.noPaymentsTitle}
                       </td>
                     </tr>
@@ -758,6 +926,146 @@ export function AdminStudentDetailView({
             <Button type="submit" variant="gold">{t.p2.create}</Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Edit Payment Modal */}
+      <Modal
+        open={Boolean(editPay)}
+        onClose={() => setEditPay(null)}
+        title={t.p2.fees.editPayment}
+        subtitle={t.p2.fees.auditTrail}
+        size="sm"
+      >
+        <form onSubmit={handleEditPaymentSubmit} className="space-y-3.5">
+          {editPay?.status === "CONFIRMED" && (
+            <div className="rounded-xl border border-[#F4B400]/45 bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
+              {t.installmentFees.confirmedPaymentsLocked}
+            </div>
+          )}
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.amount} *</label>
+            <Input
+              type="number"
+              min={1}
+              step="0.01"
+              required
+              disabled={editPay?.status === "CONFIRMED"}
+              value={editPayForm.amount}
+              onChange={(e) => setEditPayForm({ ...editPayForm, amount: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.common.description} *</label>
+            <Input
+              required
+              value={editPayForm.description}
+              onChange={(e) => setEditPayForm({ ...editPayForm, description: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.referenceNo}</label>
+            <Input
+              value={editPayForm.referenceNo}
+              onChange={(e) => setEditPayForm({ ...editPayForm, referenceNo: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.common.status}</label>
+            <Select
+              disabled={editPay?.status === "CONFIRMED"}
+              value={editPayForm.status}
+              onChange={(e) =>
+                setEditPayForm({
+                  ...editPayForm,
+                  status: e.target.value as FeePaymentItem["status"],
+                })
+              }
+              className="text-xs"
+            >
+              {(["CONFIRMED", "PENDING", "REJECTED", "REFUNDED", "VOIDED"] as const).map((s) => (
+                <option key={s} value={s}>{t.p2.fees.statuses[s]}</option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.reason} *</label>
+            <Input
+              required
+              placeholder="Reason for this edit"
+              value={editPayForm.editReason}
+              onChange={(e) => setEditPayForm({ ...editPayForm, editReason: e.target.value })}
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setEditPay(null)}>
+              {t.p2.cancel}
+            </Button>
+            <Button type="submit" variant="primary" loading={savingEditPay}>
+              {t.p2.save}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Reverse / Remove Payment Modal (Audited Compensating Entry) */}
+      <Modal
+        open={Boolean(reversePay)}
+        onClose={() => setReversePay(null)}
+        title="Reverse Payment"
+        subtitle="Creates an audited reversal entry and restores the student's remaining balance."
+        size="sm"
+      >
+        {reversePay && (
+          <form onSubmit={handleReversePaymentSubmit} className="space-y-3.5">
+            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs text-[#991B1B] space-y-1">
+              <p className="font-bold">
+                Payment: {formatCurrencyINR(reversePay.amount, locale)} ({reversePay.description})
+              </p>
+              <p>
+                Reversible balance:{" "}
+                <strong className="tabular-nums">
+                  {formatCurrencyINR(
+                    Math.max(0, reversePay.amount - (reversePay.reversedAmount ?? 0)),
+                    locale
+                  )}
+                </strong>
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Reversal Amount (INR) *</label>
+              <Input
+                type="number"
+                min={1}
+                step="0.01"
+                max={Math.max(0, reversePay.amount - (reversePay.reversedAmount ?? 0))}
+                required
+                value={reverseForm.amount}
+                onChange={(e) => setReverseForm({ ...reverseForm, amount: e.target.value })}
+              />
+              <p className="mt-1 text-[11px] text-[#64748B]">
+                Enter the full amount to remove the payment, or a smaller amount for a partial reversal.
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">Reason *</label>
+              <Input
+                required
+                placeholder="e.g. Duplicate entry / Entered in error"
+                value={reverseForm.reason}
+                onChange={(e) => setReverseForm({ ...reverseForm, reason: e.target.value })}
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setReversePay(null)}>
+                {t.p2.cancel}
+              </Button>
+              <Button type="submit" variant="danger" loading={savingReverse}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Confirm Reversal</span>
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       {/* Password Reset Reveal */}
