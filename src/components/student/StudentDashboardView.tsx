@@ -83,43 +83,55 @@ export function StudentDashboardView({
         title={user.fullName}
         subtitle={t.student.dashboardSubtitle}
         avatar={
-          <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl border-2 border-[#F4B400]/75 bg-white/12 text-lg sm:text-xl font-extrabold text-[#FDE68A] shadow-inner">
+          <div className="relative flex h-16 w-16 sm:h-[72px] sm:w-[72px] items-center justify-center rounded-2xl border-2 border-[#F4B400]/80 bg-gradient-to-br from-white/18 to-white/6 text-xl sm:text-2xl font-extrabold text-[#FDE68A] shadow-[0_0_28px_-6px_rgba(244,180,0,0.45)] ring-4 ring-[#F4B400]/12">
             {getInitials(user.fullName)}
           </div>
         }
         actions={
-          <>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#FDE68A]">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-xs sm:max-w-sm">
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center backdrop-blur-xs shadow-inner">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 {t.student.studentId}
               </span>
-              <span className="font-mono text-xs sm:text-sm font-bold text-white">
+              <span className="mt-0.5 block font-mono text-xs sm:text-sm font-bold text-white">
                 {user.studentCode || user.username}
               </span>
             </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 backdrop-blur-xs">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#FDE68A]">
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center backdrop-blur-xs shadow-inner">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 {t.common.academicYear}
               </span>
-              <span className="text-xs sm:text-sm font-bold text-white">
+              <span className="mt-0.5 block text-xs sm:text-sm font-bold text-white">
                 {user.academicYear || "2026-27"}
               </span>
             </div>
-          </>
+          </div>
         }
         meta={
-          <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
-            <div className="rounded-lg bg-white/8 px-3 py-2 border border-white/10">
-              <span className="text-[#CBD5E1]">{t.common.category}: </span>
-              <span className="font-semibold text-white">{user.categoryName || t.common.notAssigned}</span>
+          <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3 text-center">
+            <div className="rounded-xl bg-white/8 px-3.5 py-2.5 border border-white/12 backdrop-blur-xs">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#FDE68A]/85">
+                {t.common.category}
+              </span>
+              <span className="mt-0.5 block text-xs font-bold text-white">
+                {user.categoryName || t.common.notAssigned}
+              </span>
             </div>
-            <div className="rounded-lg bg-white/8 px-3 py-2 border border-white/10">
-              <span className="text-[#CBD5E1]">{t.common.course}: </span>
-              <span className="font-semibold text-white">{user.courseName || t.common.notAssigned}</span>
+            <div className="rounded-xl bg-white/8 px-3.5 py-2.5 border border-white/12 backdrop-blur-xs">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#FDE68A]/85">
+                {t.common.course}
+              </span>
+              <span className="mt-0.5 block text-xs font-bold text-white">
+                {user.courseName || t.common.notAssigned}
+              </span>
             </div>
-            <div className="rounded-lg bg-white/8 px-3 py-2 border border-white/10">
-              <span className="text-[#CBD5E1]">{t.common.batch}: </span>
-              <span className="font-semibold text-white">{user.batchName || t.common.notAssigned}</span>
+            <div className="rounded-xl bg-white/8 px-3.5 py-2.5 border border-white/12 backdrop-blur-xs">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.1em] text-[#FDE68A]/85">
+                {t.common.batch}
+              </span>
+              <span className="mt-0.5 block text-xs font-bold text-white">
+                {user.batchName || t.common.notAssigned}
+              </span>
             </div>
           </div>
         }
