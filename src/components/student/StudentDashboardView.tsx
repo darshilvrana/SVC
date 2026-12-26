@@ -140,19 +140,28 @@ export function StudentDashboardView({
       {/* Main Summary Grid */}
       <StaggerReveal className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Fee Summary Card */}
-        <Card data-svc-stagger accent="gold" className="lg:col-span-2 flex flex-col justify-between gap-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-extrabold text-[#0B1B5B]">{t.student.feeProgress}</h2>
-              <p className="mt-0.5 text-xs text-[#64748B]">{t.student.feeNote}</p>
+        <Card data-svc-stagger accent="gold" className="lg:col-span-2 flex flex-col justify-between gap-6">
+          <div className="flex flex-col items-center gap-2.5 text-center">
+            <div className="space-y-1 max-w-lg">
+              <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
+                {t.student.feeProgress}
+              </h2>
+              <p className="text-xs leading-relaxed text-[#64748B]">
+                {t.student.feeNote}
+              </p>
             </div>
-            <Badge variant={feeStatusVariant}>{feeStatusLabel}</Badge>
+            <Badge variant={feeStatusVariant} className="px-3 py-1 text-xs shadow-xs">
+              {feeStatusLabel}
+            </Badge>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition-colors hover:border-[#0B1B5B]/20">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">{t.student.totalFees}</p>
-              <p className="mt-1.5 text-xl font-extrabold text-[#0B1B5B] tabular-nums">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-center">
+            <div className="relative overflow-hidden rounded-2xl border border-[#CBD5E1]/70 bg-gradient-to-b from-[#F8FAFC] to-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#0B1B5B]/25 hover:shadow-md">
+              <span className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0B1B5B]/70 via-[#3B82F6]/60 to-[#0B1B5B]/70" aria-hidden="true" />
+              <p className="text-[11px] font-bold tracking-wide text-[#475569]">
+                {t.student.totalFees}
+              </p>
+              <p className="mt-1.5 text-2xl font-black tracking-tight text-[#0B1B5B] tabular-nums">
                 <AnimatedNumber
                   value={feeSummary.totalFees}
                   locale={locale}
@@ -160,9 +169,12 @@ export function StudentDashboardView({
                 />
               </p>
             </div>
-            <div className="rounded-xl border border-[#A7F3D0] bg-gradient-to-br from-[#ECFDF5] to-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#065F46]">{t.student.paidFees}</p>
-              <p className="mt-1.5 text-xl font-extrabold text-[#047857] tabular-nums">
+            <div className="relative overflow-hidden rounded-2xl border border-[#A7F3D0] bg-gradient-to-b from-[#ECFDF5] to-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <span className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#059669] via-[#10B981] to-[#059669]" aria-hidden="true" />
+              <p className="text-[11px] font-bold tracking-wide text-[#065F46]">
+                {t.student.paidFees}
+              </p>
+              <p className="mt-1.5 text-2xl font-black tracking-tight text-[#047857] tabular-nums">
                 <AnimatedNumber
                   value={feeSummary.paidFees}
                   locale={locale}
@@ -170,9 +182,12 @@ export function StudentDashboardView({
                 />
               </p>
             </div>
-            <div className="rounded-xl border border-[#FDE68A] bg-gradient-to-br from-[#FFFBEB] to-white p-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">{t.student.remainingFees}</p>
-              <p className="mt-1.5 text-xl font-extrabold text-[#B45309] tabular-nums">
+            <div className="relative overflow-hidden rounded-2xl border border-[#FDE68A] bg-gradient-to-b from-[#FFFBEB] to-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md">
+              <span className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#F4B400] via-[#FBBF24] to-[#D97706]" aria-hidden="true" />
+              <p className="text-[11px] font-bold tracking-wide text-[#92400E]">
+                {t.student.remainingFees}
+              </p>
+              <p className="mt-1.5 text-2xl font-black tracking-tight text-[#B45309] tabular-nums">
                 <AnimatedNumber
                   value={feeSummary.remainingFees}
                   locale={locale}
@@ -182,32 +197,36 @@ export function StudentDashboardView({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold">
-              <span className="text-[#475569] tabular-nums">{feeSummary.progressPercent}%</span>
+          <div className="space-y-3">
+            <ProgressBar value={feeSummary.progressPercent} tone="gold" className="h-3" />
+            <div className="flex flex-col items-center gap-2.5 sm:flex-row sm:justify-between">
+              <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1 text-xs font-extrabold text-[#92400E] tabular-nums">
+                {feeSummary.progressPercent}% Paid
+              </span>
               <Link
                 href="/student/fees"
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-[#0B1B5B] hover:bg-[#E0E7FF]/50 transition-colors svc-focus"
+                className="group inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-xs font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#E0E7FF]/50 svc-focus"
               >
                 <span>{t.common.viewAll}</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </div>
-            <ProgressBar value={feeSummary.progressPercent} tone="gold" />
           </div>
         </Card>
 
         {/* Attendance Overview Card */}
         <Card data-svc-stagger accent="purple" className="flex flex-col items-center justify-between text-center gap-4">
-          <div className="w-full flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-[#0B1B5B]">{t.student.attendanceOverview}</h2>
+          <div className="flex flex-col items-center gap-2">
             <Link
               href="/student/attendance"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDE9FE] text-[#6D28D9] hover:bg-[#DDD6FE] transition-colors svc-focus"
+              className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#DDD6FE] bg-[#EDE9FE] text-[#6D28D9] shadow-xs hover:bg-[#DDD6FE] transition-colors svc-focus"
               aria-label={t.student.attendanceOverview}
             >
-              <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+              <ClipboardCheck className="h-4.5 w-4.5" aria-hidden="true" />
             </Link>
+            <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
+              {t.student.attendanceOverview}
+            </h2>
           </div>
 
           <ProgressRing
@@ -341,26 +360,34 @@ export function StudentDashboardView({
           )}
         </Card>
 
-        <Card>
-          <div className="mb-4 flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E0E7FF] text-[#0B1B5B]">
-              <UserCheck className="h-4 w-4" aria-hidden="true" />
+        <Card accent="indigo">
+          <div className="mb-5 flex flex-col items-center gap-2 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#C7D2FE] bg-gradient-to-br from-[#E0E7FF] to-white text-[#0B1B5B] shadow-xs">
+              <UserCheck className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
-            <h2 className="text-base font-extrabold text-[#0B1B5B]">{t.student.quickLinks}</h2>
+            <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
+              {t.student.quickLinks}
+            </h2>
+            <span
+              className="h-0.5 w-10 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]"
+              aria-hidden="true"
+            />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {quickLinks.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex min-h-[76px] flex-col items-start justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 transition-all hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:bg-white hover:shadow-md svc-focus"
+                  className="group flex min-h-[96px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-gradient-to-b from-white to-[#F8FAFC] p-3.5 text-center shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:shadow-[0_10px_24px_-10px_rgba(11,27,91,0.18)] svc-focus"
                 >
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${item.color}`}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-2xl shadow-xs transition-transform duration-200 group-hover:scale-110 ${item.color}`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className="text-xs font-bold text-[#0F172A] leading-tight">
+                  <span className="text-xs font-bold text-[#0F172A] leading-tight group-hover:text-[#0B1B5B]">
                     {item.label}
                   </span>
                 </Link>
