@@ -166,10 +166,20 @@ check("7. Payment API uses FOR UPDATE locking, validation, atomic receipt, and a
   assert.match(paymentsApi, /CONFLICTING_PAYMENT_PLAN/);
   assert.match(paymentsApi, /EXCEEDS_INSTALLMENT_BALANCE/);
   assert.match(paymentsApi, /EXCEEDS_FULL_PAYMENT_BALANCE/);
+  assert.match(paymentsApi, /EXCEEDS_TOTAL_BALANCE/);
+  assert.match(paymentsApi, /TOTAL_FEES_NOT_SET/);
   assert.match(paymentsApi, /INSERT INTO payment_receipts/);
   assert.match(paymentsApi, /writeAuditLog/);
   assert.match(paymentsApi, /idempotency_key/);
   assert.match(paymentsApi, /DUPLICATE_REFERENCE/);
+});
+
+check("7b. Legacy payment PATCH and total-fees update enforce paid <= total cap", () => {
+  const paymentPatchApi = read("src/app/api/admin/fees/payments/[id]/route.ts");
+  assert.match(paymentPatchApi, /FOR UPDATE/);
+  assert.match(paymentPatchApi, /EXCEEDS_TOTAL_BALANCE/);
+  assert.match(paymentPatchApi, /TOTAL_FEES_NOT_SET/);
+  assert.match(feesApi, /TOTAL_BELOW_PAID/);
 });
 
 check("8. Fees API supports category, class, year, and installment status filters + integer paise", () => {

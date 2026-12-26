@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
 import { runInTransaction, toNumber } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { getAuthoritativeAccountBalance } from "@/lib/db/finance";
+import { fromPaise, toPaise } from "@/lib/finance";
 import { updatePaymentSchema } from "@/lib/validation";
 
 export async function PATCH(
@@ -28,11 +30,13 @@ export async function PATCH(
   }
 
   const d = parsed.data;
+  let validationMaxAllowed = 0;
 
   try {
     await runInTransaction(async (tx) => {
       const rows = await tx<
         {
+          fee_account_id: string;
           amount: string;
           description: string;
           payment_method: string;
@@ -40,7 +44,7 @@ export async function PATCH(
           status: string;
           paid_at: Date | string;
         }[]
-      >`SELECT amount::text, description, payment_method, reference_no, status, paid_at FROM fee_payments WHERE id = ${id} LIMIT 1`;
+      >`SELECT fee_account_id, amount::text, description, payment_method, reference_no, status, paid_at FROM fee_payments WHERE id = ${id} LIMIT 1 FOR UPDATE`;
 
       const existing = rows[0];
       if (!existing) throw new Error("NOT_FOUND");
@@ -51,6 +55,29 @@ export async function PATCH(
         const statusChanged = d.status !== undefined && d.status !== existing.status;
         if (amountChanged || statusChanged) {
           throw new Error("CONFIRMED_PAYMENT_LOCKED");
+        }
+      }
+
+      const nextStatus = d.status ?? existing.status;
+      const nextAmount = d.amount ?? toNumber(existing.amount);
+
+      // Enforce total-fee cap when confirming or editing a non-confirmed payment upward
+      if (existing.status !== "CONFIRMED" && (nextStatus === "CONFIRMED" || nextStatus === "PENDING")) {
+        await tx`SELECT id FROM fee_accounts WHERE id = ${existing.fee_account_id} FOR UPDATE`;
+        const bal = await getAuthoritativeAccountBalance(tx, existing.fee_account_id);
+        const payablePaise = Math.max(0, toPaise(bal.assignedFees) + toPaise(bal.adjustmentsTotal));
+        const paidNetPaise = Math.max(0, toPaise(bal.confirmedPaymentsTotal) - toPaise(bal.reversalsTotal));
+        const remainingPaise = Math.max(0, payablePaise - paidNetPaise);
+
+        if (payablePaise <= 0) {
+          throw new Error("TOTAL_FEES_NOT_SET");
+        }
+        if (remainingPaise <= 0) {
+          throw new Error("ACCOUNT_ALREADY_PAID");
+        }
+        if (toPaise(nextAmount) > remainingPaise) {
+          validationMaxAllowed = fromPaise(remainingPaise);
+          throw new Error("EXCEEDS_TOTAL_BALANCE");
         }
       }
 
@@ -101,6 +128,18 @@ export async function PATCH(
     if (err instanceof Error && err.message === "CONFIRMED_PAYMENT_LOCKED") {
       return NextResponse.json(
         { error: "useReversalForConfirmedPayment" },
+        { status: 409 }
+      );
+    }
+    if (err instanceof Error && err.message === "TOTAL_FEES_NOT_SET") {
+      return NextResponse.json({ error: "totalFeesNotSet" }, { status: 400 });
+    }
+    if (err instanceof Error && err.message === "ACCOUNT_ALREADY_PAID") {
+      return NextResponse.json({ error: "accountAlreadyPaid" }, { status: 409 });
+    }
+    if (err instanceof Error && err.message === "EXCEEDS_TOTAL_BALANCE") {
+      return NextResponse.json(
+        { error: "exceedsTotalBalance", maxAllowed: validationMaxAllowed },
         { status: 409 }
       );
     }

@@ -324,6 +324,7 @@ export async function POST(request: Request) {
 
   const d = parsed.data;
   let accountId = "";
+  let minAllowedTotal = 0;
 
   try {
     await runInTransaction(async (tx) => {
@@ -343,6 +344,28 @@ export async function POST(request: Request) {
       if (existing) {
         if (existing.fee_snapshot_locked && (!d.reason || d.reason.trim().length < 3)) {
           throw new Error("LOCKED_SNAPSHOT_REQUIRES_REASON");
+        }
+        // Prevent lowering total_fees below net confirmed payments already collected
+        const [paidRow, revRow] = await Promise.all([
+          tx<{ paid: string }[]>`
+            SELECT COALESCE(SUM(amount), 0)::text AS paid
+            FROM fee_payments
+            WHERE fee_account_id = ${existing.id} AND status = 'CONFIRMED'
+          `,
+          tx<{ rev: string }[]>`
+            SELECT COALESCE(SUM(pr.reversal_amount), 0)::text AS rev
+            FROM payment_reversals pr
+            JOIN fee_payments fp ON fp.id = pr.payment_id
+            WHERE fp.fee_account_id = ${existing.id}
+          `,
+        ]);
+        const netPaidPaise = Math.max(
+          0,
+          toPaise(paidRow[0]?.paid ?? 0) - toPaise(revRow[0]?.rev ?? 0)
+        );
+        if (toPaise(d.totalFees) < netPaidPaise) {
+          minAllowedTotal = fromPaise(netPaidPaise);
+          throw new Error("TOTAL_BELOW_PAID");
         }
         accountId = existing.id;
         await tx`
@@ -378,6 +401,12 @@ export async function POST(request: Request) {
     }
     if (msg === "LOCKED_SNAPSHOT_REQUIRES_REASON") {
       return NextResponse.json({ error: "lockedSnapshotRequiresReason" }, { status: 409 });
+    }
+    if (msg === "TOTAL_BELOW_PAID") {
+      return NextResponse.json(
+        { error: "totalBelowPaidAmount", minAllowed: minAllowedTotal },
+        { status: 409 }
+      );
     }
     return NextResponse.json({ error: "updateFailed" }, { status: 500 });
   }

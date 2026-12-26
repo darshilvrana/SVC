@@ -5,6 +5,7 @@ import { runInTransaction, toNumber } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { getAuthoritativeAccountBalance } from "@/lib/db/finance";
 import { getInstallmentAccountState } from "@/lib/db/installment-fees";
+import { fromPaise, toPaise } from "@/lib/finance";
 import {
   validateInstallmentPayment,
   type FeePlanMode,
@@ -141,6 +142,30 @@ export async function POST(request: Request) {
       } else {
         const prevBalance = await getAuthoritativeAccountBalance(tx, accountId);
         prevRemainingBalance = prevBalance.remainingBalance;
+
+        // Enforce strict total-fee cap for legacy (non-installment) accounts too
+        if (d.status === "CONFIRMED" || d.status === "PENDING") {
+          const payablePaise = Math.max(
+            0,
+            toPaise(prevBalance.assignedFees) + toPaise(prevBalance.adjustmentsTotal)
+          );
+          const paidNetPaise = Math.max(
+            0,
+            toPaise(prevBalance.confirmedPaymentsTotal) - toPaise(prevBalance.reversalsTotal)
+          );
+          const remainingPaise = Math.max(0, payablePaise - paidNetPaise);
+
+          if (payablePaise <= 0) {
+            throw new Error("TOTAL_FEES_NOT_SET");
+          }
+          if (remainingPaise <= 0) {
+            throw new Error("ACCOUNT_ALREADY_PAID");
+          }
+          if (toPaise(d.amount) > remainingPaise) {
+            validationMaxAllowed = fromPaise(remainingPaise);
+            throw new Error("EXCEEDS_TOTAL_BALANCE");
+          }
+        }
       }
 
       // Always insert payment + receipt atomically; any failure rolls back the transaction.
@@ -227,6 +252,15 @@ export async function POST(request: Request) {
         { error: "exceedsFullPaymentBalance", maxAllowed: validationMaxAllowed },
         { status: 409 }
       );
+    }
+    if (msg === "EXCEEDS_TOTAL_BALANCE") {
+      return NextResponse.json(
+        { error: "exceedsTotalBalance", maxAllowed: validationMaxAllowed },
+        { status: 409 }
+      );
+    }
+    if (msg === "TOTAL_FEES_NOT_SET") {
+      return NextResponse.json({ error: "totalFeesNotSet" }, { status: 400 });
     }
     if (msg === "ACCOUNT_ALREADY_PAID") {
       return NextResponse.json({ error: "accountAlreadyPaid" }, { status: 409 });

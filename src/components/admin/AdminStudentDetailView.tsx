@@ -172,21 +172,35 @@ export function AdminStudentDetailView({
   async function handleSetTotalFees(e: React.FormEvent) {
     e.preventDefault();
     if (!data) return;
+    const nextTotal = Number(totalFeesVal);
+    if (!Number.isFinite(nextTotal) || nextTotal < data.fees.summary.paidFees) {
+      notify(
+        `Total fees cannot be lower than already paid fees (${formatCurrencyINR(data.fees.summary.paidFees, locale)}).`,
+        "error"
+      );
+      return;
+    }
     const res = await fetch("/api/admin/fees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         studentUserId: studentId,
         academicYear: data.student.academicYear,
-        totalFees: Number(totalFeesVal),
+        totalFees: nextTotal,
         reason: feeReason,
       }),
     });
+    const json = await res.json().catch(() => ({}));
     if (res.ok) {
       setTotalFeesModal(false);
       setFeeReason("");
       notify(t.p2.updatedSuccess, "success");
       void load();
+    } else if (json.error === "totalBelowPaidAmount") {
+      notify(
+        `Total fees cannot be lower than already paid fees (${formatCurrencyINR(json.minAllowed ?? data.fees.summary.paidFees, locale)}).`,
+        "error"
+      );
     } else {
       notify(t.p2.actionFailed, "error");
     }
@@ -195,24 +209,57 @@ export function AdminStudentDetailView({
   async function handleRecordPayment(e: React.FormEvent) {
     e.preventDefault();
     if (!data) return;
+    const remaining = data.fees.summary.remainingFees;
+    const amountNum = Number(payForm.amount);
+    if (payForm.status === "CONFIRMED" || payForm.status === "PENDING") {
+      if (data.fees.summary.totalFees <= 0) {
+        notify("Set total fees before recording payments.", "error");
+        return;
+      }
+      if (remaining <= 0) {
+        notify(t.installmentFees.errorAlreadyPaid, "error");
+        return;
+      }
+      if (!Number.isFinite(amountNum) || amountNum <= 0) {
+        notify("Enter a valid positive amount.", "error");
+        return;
+      }
+      if (amountNum > remaining) {
+        notify(
+          `Payment cannot exceed remaining fees (${formatCurrencyINR(remaining, locale)}).`,
+          "error"
+        );
+        return;
+      }
+    }
     const res = await fetch("/api/admin/fees/payments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         studentUserId: studentId,
         academicYear: data.student.academicYear,
-        amount: Number(payForm.amount),
+        amount: amountNum,
         description: payForm.description,
         paymentMethod: payForm.paymentMethod,
         referenceNo: payForm.referenceNo,
         status: payForm.status,
       }),
     });
+    const json = await res.json().catch(() => ({}));
     if (res.ok) {
       setPaymentModal(false);
       setPayForm({ amount: "", description: "", paymentMethod: "CASH", referenceNo: "", status: "CONFIRMED" });
       notify(t.p2.createdSuccess, "success");
       void load();
+    } else if (json.error === "exceedsTotalBalance" || json.error === "exceedsInstallmentBalance" || json.error === "exceedsFullPaymentBalance") {
+      notify(
+        `${t.installmentFees.errorExceedsBalance}${typeof json.maxAllowed === "number" ? ` (Max: ${formatCurrencyINR(json.maxAllowed, locale)})` : ""}`,
+        "error"
+      );
+    } else if (json.error === "accountAlreadyPaid") {
+      notify(t.installmentFees.errorAlreadyPaid, "error");
+    } else if (json.error === "totalFeesNotSet") {
+      notify("Set total fees before recording payments.", "error");
     } else {
       notify(t.p2.actionFailed, "error");
     }
@@ -459,7 +506,17 @@ export function AdminStudentDetailView({
               <Wallet className="h-4 w-4" />
               <span>{t.p2.fees.setTotalFees}</span>
             </Button>
-            <Button variant="gold" onClick={() => setPaymentModal(true)}>
+            <Button
+              variant="gold"
+              disabled={fees.summary.totalFees <= 0 || fees.summary.remainingFees <= 0}
+              onClick={() => {
+                setPayForm((prev) => ({
+                  ...prev,
+                  amount: fees.summary.remainingFees > 0 ? String(fees.summary.remainingFees) : "",
+                }));
+                setPaymentModal(true);
+              }}
+            >
               <Plus className="h-4 w-4" />
               <span>{t.p2.fees.recordPayment}</span>
             </Button>
@@ -613,7 +670,18 @@ export function AdminStudentDetailView({
         <form onSubmit={handleSetTotalFees} className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-semibold">{t.student.totalFees} (INR)</label>
-            <Input type="number" min={0} required value={totalFeesVal} onChange={(e) => setTotalFeesVal(e.target.value)} />
+            <Input
+              type="number"
+              min={Math.max(0, fees.summary.paidFees)}
+              required
+              value={totalFeesVal}
+              onChange={(e) => setTotalFeesVal(e.target.value)}
+            />
+            {fees.summary.paidFees > 0 && (
+              <p className="mt-1 text-[11px] text-[#64748B]">
+                Minimum allowed: {formatCurrencyINR(fees.summary.paidFees, locale)} (already paid).
+              </p>
+            )}
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">{t.p2.fees.reason}</label>
@@ -635,8 +703,21 @@ export function AdminStudentDetailView({
       >
         <form onSubmit={handleRecordPayment} className="space-y-3.5">
           <div>
-            <label className="mb-1 block text-xs font-semibold">{t.p2.fees.amount} *</label>
-            <Input type="number" min={1} required value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} />
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="block text-xs font-semibold">{t.p2.fees.amount} *</label>
+              <span className="text-[11px] font-bold text-[#0B1B5B] tabular-nums">
+                Max: {formatCurrencyINR(fees.summary.remainingFees, locale)}
+              </span>
+            </div>
+            <Input
+              type="number"
+              min={1}
+              step="0.01"
+              max={fees.summary.remainingFees > 0 ? fees.summary.remainingFees : undefined}
+              required
+              value={payForm.amount}
+              onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+            />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold">{t.common.description} *</label>

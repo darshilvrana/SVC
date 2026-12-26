@@ -217,9 +217,12 @@ export function AdminFeesView({
         return t.installmentFees.errorPlanConflict;
       case "exceedsInstallmentBalance":
       case "exceedsFullPaymentBalance":
+      case "exceedsTotalBalance":
         return `${t.installmentFees.errorExceedsBalance}${
           typeof maxAllowed === "number" ? ` (Max: ${formatCurrencyINR(maxAllowed, locale)})` : ""
         }`;
+      case "totalFeesNotSet":
+        return "Set total fees before recording payments.";
       case "accountAlreadyPaid":
         return t.installmentFees.errorAlreadyPaid;
       case "duplicatePaymentOrReference":
@@ -342,6 +345,8 @@ export function AdminFeesView({
       : payForm.installmentNumber === 1
       ? activeInst.firstInstallmentRemaining
       : activeInst.secondInstallmentRemaining
+    : payModal
+    ? payModal.summary.remainingFees
     : null;
 
   return (
@@ -534,7 +539,11 @@ export function AdminFeesView({
                         <Button
                           size="sm"
                           variant="gold"
-                          disabled={Boolean(inst && inst.status === "PAID" && inst.remainingBalance <= 0)}
+                          disabled={
+                            inst
+                              ? inst.status === "PAID" && inst.remainingBalance <= 0
+                              : a.summary.totalFees <= 0 || a.summary.remainingFees <= 0
+                          }
                           onClick={() => openPaymentModal(a)}
                         >
                           <Plus className="h-3.5 w-3.5" />
