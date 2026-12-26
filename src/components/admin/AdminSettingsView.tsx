@@ -26,6 +26,10 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { formatDate, getInitials } from "@/lib/utils";
 import { LanguageSelector } from "@/components/brand/LanguageSelector";
 import { PasswordChangeForm } from "@/components/auth/PasswordChangeForm";
+import {
+  OwnerManageAdminsCard,
+  type ManagedAdminItem,
+} from "@/components/admin/OwnerManageAdminsCard";
 import { PortalHero } from "@/components/shared/PortalHero";
 import { useToast } from "@/components/ui/ToastProvider";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
@@ -51,10 +55,12 @@ interface AdminAccountUser {
 export function AdminSettingsView({
   user,
   activeSessionsCount: initialSessionCount,
+  managedAdmins = [],
   recentLogs,
 }: {
   user: AdminAccountUser;
   activeSessionsCount: number;
+  managedAdmins?: ManagedAdminItem[];
   recentLogs: AuditItem[];
 }) {
   const { t, locale } = useI18n();
@@ -369,6 +375,9 @@ export function AdminSettingsView({
           </div>
         </form>
       </Card>
+
+      {/* Owner-Only: Manage Admin Accounts */}
+      {isOwner && <OwnerManageAdminsCard admins={managedAdmins} />}
 
       {/* Security & Preferences Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
