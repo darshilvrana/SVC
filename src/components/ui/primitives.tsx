@@ -195,30 +195,26 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col items-center gap-3 pb-4 text-center border-b border-[#E2E8F0]/80 sm:flex-row sm:items-end sm:justify-between sm:text-left animate-svc-fade">
-      <div className="min-w-0 w-full sm:w-auto">
+    <div className="mb-6 flex flex-col items-center gap-3 pb-4 text-center border-b border-[#E2E8F0]/80 animate-svc-fade">
+      <div className="min-w-0 w-full">
         {badge ? (
-          <div className="mb-2 flex justify-center sm:justify-start">{badge}</div>
+          <div className="mb-2 flex justify-center">{badge}</div>
         ) : eyebrow ? (
           <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.09em] text-[#D99B00]">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="flex items-center justify-center gap-2.5 text-xl font-extrabold tracking-tight text-[#0B1B5B] sm:justify-start sm:text-2xl">
-          <span
-            className="hidden sm:inline-block h-6 w-1 rounded-full bg-gradient-to-b from-[#F4B400] to-[#0B1B5B]"
-            aria-hidden="true"
-          />
+        <h1 className="flex items-center justify-center gap-2.5 text-xl font-extrabold tracking-tight text-[#0B1B5B] sm:text-2xl">
           <span className="truncate">{title}</span>
         </h1>
         {subtitle && (
-          <p className="mx-auto mt-1.5 text-sm text-[#64748B] max-w-2xl leading-relaxed sm:mx-0">
+          <p className="mx-auto mt-1.5 text-sm text-[#64748B] max-w-2xl leading-relaxed">
             {subtitle}
           </p>
         )}
       </div>
       {action && (
-        <div className="shrink-0 flex flex-wrap items-center justify-center gap-2 sm:justify-end">
+        <div className="shrink-0 flex flex-wrap items-center justify-center gap-2">
           {action}
         </div>
       )}

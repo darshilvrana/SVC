@@ -700,7 +700,7 @@ export function AdminStudentDetailView({
                             {p.status === "CONFIRMED" && (
                               <Link
                                 href={`/receipts/${p.id}`}
-                                title="Print receipt"
+                                title="Print Receipt"
                                 className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 text-[#0B1B5B] hover:bg-[#E0E7FF]/45"
                               >
                                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
