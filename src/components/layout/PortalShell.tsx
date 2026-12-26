@@ -121,6 +121,7 @@ export function PortalShell({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   const isOwner = portal === "admin" && user.role === "OWNER";
   const gl = GROUP_LABELS[locale] ?? GROUP_LABELS.en;
@@ -270,6 +271,7 @@ export function PortalShell({
             { href: "/notifications", label: t.phase5c.notificationsNav, icon: Bell },
             { href: "/admin/audit", label: t.phase5c.auditNav, icon: ShieldCheck },
             { href: "/admin/website", label: t.pub.nav.websiteAdmin, icon: Globe },
+            { href: "/admin/profile", label: t.nav.student.profile, icon: User },
             { href: "/admin/settings", label: t.nav.admin.settings, icon: Settings, mobilePrimary: true },
           ],
         },
@@ -315,6 +317,7 @@ export function PortalShell({
             { href: "/teacher/leaves", label: t.stage3.leavesNav, icon: CalendarDays },
             { href: "/notifications", label: t.phase5c.notificationsNav, icon: Bell },
             { href: "/teacher/profile", label: t.stage2.teacherPortal.myProfile, icon: User, mobilePrimary: true },
+            { href: "/teacher/settings", label: t.nav.student.settings, icon: Settings },
           ],
         },
       ];
@@ -362,12 +365,31 @@ export function PortalShell({
   const flatItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
   const mobileTabs = useMemo(() => flatItems.filter((item) => item.mobilePrimary), [flatItems]);
 
+  const effectivePath = pendingHref ?? pathname;
+
   const isActive = (href: string) => {
     if (href === "/student" || href === "/admin" || href === "/teacher" || href === "/parent") {
-      return pathname === href;
+      return effectivePath === href;
     }
-    return pathname === href || pathname.startsWith(`${href}/`);
+    return effectivePath === href || effectivePath.startsWith(`${href}/`);
   };
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
+
+  function handleNavClick(href: string) {
+    setDrawerOpen(false);
+    if (href !== pathname) {
+      setPendingHref(href);
+    }
+  }
 
   // Track expanded groups; all sections open by default (user can collapse to minimize)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
@@ -418,7 +440,9 @@ export function PortalShell({
       <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 pb-3.5 border-b border-white/10">
         <Link
           href={portalHome}
-          onClick={() => setDrawerOpen(false)}
+          prefetch
+          onMouseEnter={() => router.prefetch(portalHome)}
+          onClick={() => handleNavClick(portalHome)}
           className="min-w-0 flex-1 overflow-hidden rounded-xl svc-focus"
         >
           <SvcLogo variant="light" layout="sidebar" showTagline />
@@ -475,7 +499,8 @@ export function PortalShell({
                 <Link
                   href={item.href}
                   prefetch
-                  onClick={() => setDrawerOpen(false)}
+                  onMouseEnter={() => router.prefetch(item.href)}
+                  onClick={() => handleNavClick(item.href)}
                   className={cn(
                     "group relative flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-semibold transition-all svc-focus",
                     active
@@ -531,7 +556,8 @@ export function PortalShell({
                         key={item.href}
                         href={item.href}
                         prefetch
-                        onClick={() => setDrawerOpen(false)}
+                        onMouseEnter={() => router.prefetch(item.href)}
+                        onClick={() => handleNavClick(item.href)}
                         className={cn(
                           "group relative flex min-h-[38px] items-center gap-3 rounded-xl px-3 py-1.5 text-[13px] font-medium transition-all svc-focus",
                           active
@@ -623,6 +649,15 @@ export function PortalShell({
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#E2E8F0]/90 bg-white/92 px-4 backdrop-blur-md shadow-[0_1px_12px_-4px_rgba(11,27,91,0.08)] sm:px-6 lg:px-8">
+          {pendingHref && (
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[#E0E7FF]"
+              role="progressbar"
+              aria-label="Loading page"
+            >
+              <div className="h-full w-40 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#0B1B5B] animate-svc-loader-beam" />
+            </div>
+          )}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -653,7 +688,7 @@ export function PortalShell({
             <Link
               href={
                 portal === "admin"
-                  ? "/admin/settings"
+                  ? "/admin/profile"
                   : portal === "student"
                   ? "/student/profile"
                   : portal === "teacher"
@@ -701,6 +736,7 @@ export function PortalShell({
                   key={item.href}
                   href={item.href}
                   prefetch
+                  onClick={() => handleNavClick(item.href)}
                   className={cn(
                     "flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10.5px] font-semibold tracking-[-0.01em] transition-colors svc-focus",
                     active ? "text-[#0B1B5B]" : "text-[#64748B] hover:text-[#0B1B5B]"

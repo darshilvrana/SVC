@@ -189,25 +189,29 @@ export function TeacherDashboardView({
         </Card>
 
         <Card accent="indigo" className="p-5 sm:p-6">
-          <div className="mb-4 flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E0E7FF] text-[#0B1B5B]">
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+          <div className="mb-5 flex flex-col items-center gap-2 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#C7D2FE] bg-gradient-to-br from-[#E0E7FF] to-white text-[#0B1B5B] shadow-xs">
+              <CalendarDays className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
-            <h2 className="text-base font-extrabold text-[#0B1B5B]">Quick Actions</h2>
+            <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">Quick Actions</h2>
+            <span
+              className="h-0.5 w-10 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]"
+              aria-hidden="true"
+            />
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {quickActions.map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="group flex min-h-[76px] flex-col items-start justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 transition-all hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:bg-white hover:shadow-md svc-focus"
+                  className="group flex min-h-[92px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-gradient-to-b from-white to-[#F8FAFC] p-3.5 text-center shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:shadow-[0_10px_24px_-10px_rgba(11,27,91,0.18)] svc-focus"
                 >
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${item.color}`}>
-                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span className={`flex h-10 w-10 items-center justify-center rounded-2xl shadow-xs transition-transform duration-200 group-hover:scale-110 ${item.color}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className="text-xs font-bold text-[#0F172A] leading-tight">
+                  <span className="text-xs font-bold text-[#0F172A] leading-tight group-hover:text-[#0B1B5B]">
                     {item.label}
                   </span>
                 </Link>

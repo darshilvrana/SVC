@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSql, isDatabaseConfigured } from "@/lib/db";
@@ -11,7 +12,7 @@ export const LOCALE_COOKIE_NAME = "svc_locale";
 
 const SHORT_SESSION_SECONDS = 60 * 60 * 24; // 1 day
 const REMEMBER_SESSION_SECONDS = 60 * 60 * 24 * 14; // 14 days
-const SESSION_CACHE_TTL_MS = 15_000; // 15s in-memory cache cuts remote DB round-trips on rapid navigation
+const SESSION_CACHE_TTL_MS = 60_000; // 60s in-memory cache cuts remote DB round-trips; invalidated immediately on any auth/profile change
 
 interface CachedSession {
   user: SessionUser;
@@ -92,7 +93,7 @@ export async function revokeCurrentSession(): Promise<void> {
   });
 }
 
-export async function getCurrentUser(): Promise<SessionUser | null> {
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!isDatabaseConfigured()) return null;
 
   const cookieStore = await cookies();
@@ -192,7 +193,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   });
 
   return user;
-}
+});
 
 export async function requireRole(
   allowed: UserRole | readonly UserRole[]

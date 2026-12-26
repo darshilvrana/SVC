@@ -29,7 +29,7 @@ export default async function StudentProfilePage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         title={t.student.profileTitle}
         subtitle={t.student.profileSubtitle}
@@ -55,9 +55,15 @@ export default async function StudentProfilePage() {
         </Card>
 
         <Card accent="indigo" className="lg:col-span-2">
-          <h2 className="mb-4 text-center text-base font-extrabold text-[#0B1B5B] sm:text-left">
-            {t.student.personalInfo}
-          </h2>
+          <div className="mb-4 flex flex-col items-center gap-1.5 text-center">
+            <h2 className="text-base font-extrabold tracking-tight text-[#0B1B5B]">
+              {t.student.personalInfo}
+            </h2>
+            <span
+              className="h-0.5 w-10 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]"
+              aria-hidden="true"
+            />
+          </div>
           <dl className="divide-y divide-[#E2E8F0]">
             {personalRows.map((row) => {
               const Icon = row.icon;
@@ -80,9 +86,15 @@ export default async function StudentProfilePage() {
         </Card>
 
         <Card className="lg:col-span-3">
-          <h2 className="mb-4 text-center text-base font-extrabold text-[#0B1B5B] sm:text-left">
-            {t.student.academicInfo}
-          </h2>
+          <div className="mb-4 flex flex-col items-center gap-1.5 text-center">
+            <h2 className="text-base font-extrabold tracking-tight text-[#0B1B5B]">
+              {t.student.academicInfo}
+            </h2>
+            <span
+              className="h-0.5 w-10 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]"
+              aria-hidden="true"
+            />
+          </div>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {academicRows.map((row) => (
               <div

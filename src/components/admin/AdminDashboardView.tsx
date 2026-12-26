@@ -180,9 +180,9 @@ export function AdminDashboardView({
       {/* Collection Health Ring + Quick Actions + Secondary Counters */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card accent="gold" className="flex flex-col items-center justify-between text-center gap-4 p-6">
-          <div className="w-full flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-[#0B1B5B]">Fee Collection</h2>
-            <Badge variant={collectionRate >= 80 ? "success" : "warning"}>{collectionRate}%</Badge>
+          <div className="flex flex-col items-center gap-1.5">
+            <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">Fee Collection</h2>
+            <Badge variant={collectionRate >= 80 ? "success" : "warning"}>{collectionRate}% Collected</Badge>
           </div>
           <ProgressRing
             value={collectionRate}
@@ -192,16 +192,16 @@ export function AdminDashboardView({
             colorEnd="#F4B400"
             label="Collected"
           />
-          <div className="w-full grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-2.5">
-              <span className="block text-[10px] font-semibold text-[#065F46]">Collected</span>
-              <span className="font-extrabold text-[#047857] tabular-nums">
+          <div className="w-full grid grid-cols-2 gap-2.5 text-xs">
+            <div className="rounded-xl border border-[#A7F3D0] bg-gradient-to-b from-[#ECFDF5] to-white p-3">
+              <span className="block text-[10px] font-bold tracking-wide text-[#065F46]">Collected</span>
+              <span className="mt-0.5 block font-extrabold text-[#047857] tabular-nums">
                 {formatCurrencyINR(stats.totalCollectedFees, locale)}
               </span>
             </div>
-            <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-2.5">
-              <span className="block text-[10px] font-semibold text-[#92400E]">Pending</span>
-              <span className="font-extrabold text-[#B45309] tabular-nums">
+            <div className="rounded-xl border border-[#FDE68A] bg-gradient-to-b from-[#FFFBEB] to-white p-3">
+              <span className="block text-[10px] font-bold tracking-wide text-[#92400E]">Pending</span>
+              <span className="mt-0.5 block font-extrabold text-[#B45309] tabular-nums">
                 {formatCurrencyINR(stats.outstandingFees, locale)}
               </span>
             </div>
@@ -210,22 +210,28 @@ export function AdminDashboardView({
 
         <Card accent="indigo" className="lg:col-span-2 p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div>
-            <h2 className="text-base font-extrabold text-[#0B1B5B] mb-3.5">
-              {isOwner ? "Executive Shortcuts" : "Quick Actions"}
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="mb-4 flex flex-col items-center gap-1.5 text-center">
+              <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
+                {isOwner ? "Executive Shortcuts" : "Quick Actions"}
+              </h2>
+              <span
+                className="h-0.5 w-10 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]"
+                aria-hidden="true"
+              />
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {quickActions.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex min-h-[76px] flex-col items-start justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:bg-white hover:shadow-md svc-focus"
+                    className="group flex min-h-[92px] flex-col items-center justify-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-gradient-to-b from-white to-[#F8FAFC] p-3.5 text-center shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0B1B5B]/30 hover:shadow-[0_10px_24px_-10px_rgba(11,27,91,0.18)] svc-focus"
                   >
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${item.color}`}>
-                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-2xl shadow-xs transition-transform duration-200 group-hover:scale-110 ${item.color}`}>
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="text-xs font-bold text-[#0F172A] leading-tight">
+                    <span className="text-xs font-bold text-[#0F172A] leading-tight group-hover:text-[#0B1B5B]">
                       {item.label}
                     </span>
                   </Link>

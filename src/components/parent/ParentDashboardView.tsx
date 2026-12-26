@@ -50,9 +50,9 @@ export function ParentDashboardView({
           </div>
         }
         meta={
-          <div className="grid w-full grid-cols-3 gap-2.5 text-center sm:text-left text-xs">
+          <div className="grid w-full grid-cols-3 gap-2.5 text-center text-xs">
             <div className="rounded-xl border border-white/12 bg-white/10 px-3 py-2.5">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#A7F3D0]">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-[#A7F3D0]">
                 Children
               </span>
               <span className="text-base sm:text-lg font-extrabold text-white tabular-nums">
@@ -60,7 +60,7 @@ export function ParentDashboardView({
               </span>
             </div>
             <div className="rounded-xl border border-white/12 bg-white/10 px-3 py-2.5">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#FDE68A]">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-[#FDE68A]">
                 {t.stage3.assignmentsNav}
               </span>
               <span className="text-base sm:text-lg font-extrabold text-white tabular-nums">
@@ -68,7 +68,7 @@ export function ParentDashboardView({
               </span>
             </div>
             <div className="rounded-xl border border-white/12 bg-white/10 px-3 py-2.5">
-              <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#BAE6FD]">
+              <span className="block text-[10px] font-bold uppercase tracking-wide text-[#BAE6FD]">
                 {t.stage3.leavesNav}
               </span>
               <span className="text-base sm:text-lg font-extrabold text-white tabular-nums">

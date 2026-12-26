@@ -180,6 +180,16 @@ export function AdminSettingsView({
       <PageHeader
         title={t.admin.settingsTitle}
         subtitle={t.admin.settingsSubtitle}
+        action={
+          <Link
+            href="/admin/profile"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-4 py-1.5 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/30 hover:bg-[#F8FAFC] svc-focus"
+          >
+            <UserCog className="h-3.5 w-3.5 text-[#0B1B5B]" aria-hidden="true" />
+            <span>{t.nav.student.profile}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
+          </Link>
+        }
       />
 
       {/* Account Overview Hero */}
