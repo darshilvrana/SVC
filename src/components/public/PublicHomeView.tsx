@@ -146,7 +146,7 @@ export function PublicHomeView({
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
                 <Link
                   href="/courses"
-                  className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F4B400] to-[#F59E0B] px-6 py-3 text-sm font-bold text-[#0B1B5B] shadow-[0_10px_28px_-6px_rgba(244,180,0,0.55)] transition-all hover:brightness-105 hover:-translate-y-0.5 svc-focus"
+                  className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FDE047] via-[#F4B400] to-[#E5A400] px-6 py-3 text-sm font-bold text-[#0B1B5B] ring-1 ring-inset ring-white/40 shadow-[0_10px_24px_-8px_rgba(4,10,36,0.75),0_2px_6px_-1px_rgba(4,10,36,0.45)] transition-all hover:brightness-105 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-8px_rgba(4,10,36,0.85),0_4px_10px_-2px_rgba(4,10,36,0.5)] active:translate-y-0 svc-focus"
                 >
                   <span>{t.pub.hero.exploreCourses}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -553,7 +553,7 @@ export function PublicHomeView({
           </div>
           <Link
             href={authHref}
-            className="relative z-10 inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F4B400] px-7 py-3 text-sm font-bold text-[#0B1B5B] shadow-[0_6px_20px_-4px_rgba(244,180,0,0.45)] transition-all hover:bg-[#E0A500] hover:-translate-y-0.5 svc-focus"
+            className="relative z-10 inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FDE047] via-[#F4B400] to-[#E5A400] px-7 py-3 text-sm font-bold text-[#0B1B5B] ring-1 ring-inset ring-white/40 shadow-[0_10px_24px_-8px_rgba(4,10,36,0.75),0_2px_6px_-1px_rgba(4,10,36,0.45)] transition-all hover:brightness-105 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-8px_rgba(4,10,36,0.85),0_4px_10px_-2px_rgba(4,10,36,0.5)] active:translate-y-0 svc-focus"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
             <span>{authLabel}</span>

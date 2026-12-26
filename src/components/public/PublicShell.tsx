@@ -169,7 +169,7 @@ export function PublicShell({
               <Link
                 href={authHref}
                 onClick={() => setDrawerOpen(false)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F4B400] px-4 text-sm font-bold text-[#0B1B5B] shadow-[0_6px_18px_-4px_rgba(244,180,0,0.45)] transition-colors hover:bg-[#E0A500] svc-focus"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FDE047] via-[#F4B400] to-[#E5A400] px-4 text-sm font-bold text-[#0B1B5B] ring-1 ring-inset ring-white/40 shadow-[0_10px_24px_-8px_rgba(4,10,36,0.75)] transition-all hover:brightness-105 svc-focus"
               >
                 <AuthIcon className="h-4 w-4" aria-hidden="true" />
                 <span>{authLabel}</span>
