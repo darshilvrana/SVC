@@ -86,7 +86,7 @@ export default async function ParentFeesPage() {
       {accounts.length === 0 ? (
         <EmptyState
           icon={<Wallet className="h-6 w-6" />}
-          title="No fee accounts yet"
+          title="No Fee Accounts Yet"
           description="Fee accounts assigned to your linked children will appear here."
         />
       ) : (

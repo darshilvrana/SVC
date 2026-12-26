@@ -55,16 +55,18 @@ export default async function StudentProfilePage() {
         </Card>
 
         <Card accent="indigo" className="lg:col-span-2">
-          <h2 className="mb-4 text-base font-extrabold text-[#0B1B5B]">{t.student.personalInfo}</h2>
+          <h2 className="mb-4 text-center text-base font-extrabold text-[#0B1B5B] sm:text-left">
+            {t.student.personalInfo}
+          </h2>
           <dl className="divide-y divide-[#E2E8F0]">
             {personalRows.map((row) => {
               const Icon = row.icon;
               return (
                 <div
                   key={row.label}
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 py-3.5"
+                  className="flex flex-col items-center gap-1.5 py-3.5 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left"
                 >
-                  <dt className="flex items-center gap-2 text-xs font-semibold text-[#64748B]">
+                  <dt className="flex items-center justify-center gap-2 text-xs font-semibold text-[#64748B] sm:justify-start">
                     <Icon className="h-4 w-4 text-[#0B1B5B]/70" aria-hidden="true" />
                     <span>{row.label}</span>
                   </dt>
@@ -78,12 +80,14 @@ export default async function StudentProfilePage() {
         </Card>
 
         <Card className="lg:col-span-3">
-          <h2 className="mb-4 text-base font-extrabold text-[#0B1B5B]">{t.student.academicInfo}</h2>
+          <h2 className="mb-4 text-center text-base font-extrabold text-[#0B1B5B] sm:text-left">
+            {t.student.academicInfo}
+          </h2>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {academicRows.map((row) => (
               <div
                 key={row.label}
-                className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition-colors hover:border-[#0B1B5B]/20"
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center transition-colors hover:border-[#0B1B5B]/20 sm:text-left"
               >
                 <dt className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                   {row.label}
