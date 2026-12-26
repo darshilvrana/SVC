@@ -239,39 +239,39 @@ export function PublicHomeView({
         </div>
       </section>
 
-      {/* Institute Highlights Strip (Factual Data Only) */}
+      {/* Institute Highlights Strip (Student & Parent Overview) */}
       <section className="relative z-20 mx-auto -mt-6 max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E8F0] bg-white/95 p-3 shadow-[0_14px_34px_-16px_rgba(11,27,91,0.22)] backdrop-blur-md sm:grid-cols-4 sm:gap-4 sm:p-4">
-          <div className="flex flex-col items-center rounded-xl bg-[#F8FAFC] px-3 py-3 text-center">
-            <span className="text-xl font-black tracking-tight text-[#0B1B5B] sm:text-2xl">
+          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/60 bg-[#F8FAFC] px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/20">
+            <span className="text-lg font-black tracking-tight text-[#0B1B5B] sm:text-xl">
               {totalCourses}
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
-              {t.student.coursesCount}
+              Active Courses
             </span>
           </div>
-          <div className="flex flex-col items-center rounded-xl bg-[#F8FAFC] px-3 py-3 text-center">
-            <span className="text-xl font-black tracking-tight text-[#0B1B5B] sm:text-2xl">
-              {categories.length}
+          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/60 bg-[#F8FAFC] px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/20">
+            <span className="text-lg font-black tracking-tight text-[#0B1B5B] sm:text-xl">
+              Std 1–12
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
-              {t.pub.footer.programs}
+              School Coaching
             </span>
           </div>
-          <div className="flex flex-col items-center rounded-xl bg-[#F8FAFC] px-3 py-3 text-center">
-            <span className="text-xl font-black tracking-tight text-[#0B1B5B] sm:text-2xl">
-              3
+          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/60 bg-[#F8FAFC] px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/20">
+            <span className="text-lg font-black tracking-tight text-[#0B1B5B] sm:text-xl">
+              F.Y. – T.Y.
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
-              EN • GU • HI
+              College Commerce
             </span>
           </div>
-          <div className="flex flex-col items-center rounded-xl bg-[#FFFBEB] px-3 py-3 text-center">
-            <span className="text-xl font-black tracking-tight text-[#B45309] sm:text-2xl">
-              4
+          <div className="flex flex-col items-center rounded-xl border border-[#FDE68A]/80 bg-[#FFFBEB] px-3 py-3.5 text-center transition-colors hover:border-[#F4B400]/60">
+            <span className="text-lg font-black tracking-tight text-[#B45309] sm:text-xl">
+              Regular
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#92400E]">
-              {t.brand.shortName} Portals
+              Tests & Revision
             </span>
           </div>
         </div>
