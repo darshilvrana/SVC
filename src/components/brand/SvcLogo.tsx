@@ -97,10 +97,10 @@ export function SvcLogo({
   const isSidebar = layout === "sidebar";
 
   return (
-    <div className={cn("flex min-w-0 items-center gap-3 select-none", className)}>
+    <div className={cn("inline-flex min-w-0 items-center gap-3 text-left select-none", className)}>
       <SvcMark size={compact ? 36 : isSidebar ? 38 : 42} />
       {!compact && (
-        <div className="min-w-0 flex-1 leading-tight">
+        <div className="min-w-0 leading-tight">
           <div
             className={cn(
               "font-bold tracking-tight truncate",

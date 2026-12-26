@@ -253,13 +253,18 @@ export function PublicShell({
         <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-9 text-center sm:grid-cols-2 sm:gap-8 sm:text-left lg:grid-cols-4">
             {/* Brand Column */}
-            <div className="flex flex-col items-center space-y-3 sm:items-start">
-              <SvcLogo variant="light" layout="sidebar" showTagline />
+            <div className="flex flex-col items-center space-y-4 sm:items-start">
+              <Link
+                href="/"
+                className="group inline-flex items-center rounded-2xl border border-white/12 bg-white/5 px-3.5 py-2.5 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xs transition-all hover:border-[#F4B400]/40 hover:bg-white/8 svc-focus"
+              >
+                <SvcLogo variant="light" layout="sidebar" showTagline />
+              </Link>
               <div
-                className="h-0.5 w-10 rounded-full bg-[#F4B400]/50 sm:hidden"
+                className="h-px w-16 bg-gradient-to-r from-transparent via-[#F4B400]/65 to-transparent sm:from-[#F4B400]/75 sm:to-transparent"
                 aria-hidden="true"
               />
-              <p className="max-w-xs text-xs leading-relaxed text-[#CBD5E1]">
+              <p className="max-w-[260px] text-xs font-medium leading-relaxed text-[#CBD5E1]">
                 {t.pub.footer.note}
               </p>
             </div>
