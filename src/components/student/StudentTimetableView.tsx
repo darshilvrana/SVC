@@ -39,15 +39,16 @@ export function StudentTimetableView({ entries }: { entries: Entry[] }) {
     <div className="space-y-5">
       <PageHeader title={t.student.timetableTitle} subtitle={t.student.timetableSubtitle} />
 
-      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      {/* Centered day filter pills — all days visible without clipping */}
+      <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-xs sm:inline-flex sm:justify-start">
         <button
           type="button"
           onClick={() => setSelectedDay(0)}
           className={cn(
-            "min-h-[42px] shrink-0 rounded-full border px-4 text-xs font-bold transition-all cursor-pointer svc-focus",
+            "min-h-[38px] shrink-0 whitespace-nowrap rounded-full border px-4 text-xs font-bold transition-all cursor-pointer svc-focus",
             selectedDay === 0
-              ? "border-[#0B1B5B] bg-[#0B1B5B] text-white shadow-sm"
-              : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0B1B5B]/30"
+              ? "border-[#0B1B5B] bg-[#0B1B5B] text-white shadow-xs"
+              : "border-transparent bg-[#F8FAFC] text-[#475569] hover:border-[#0B1B5B]/25 hover:text-[#0B1B5B]"
           )}
         >
           {t.student.weeklyView}
@@ -58,10 +59,10 @@ export function StudentTimetableView({ entries }: { entries: Entry[] }) {
             type="button"
             onClick={() => setSelectedDay(idx + 1)}
             className={cn(
-              "min-h-[42px] shrink-0 rounded-full border px-4 text-xs font-bold transition-all cursor-pointer svc-focus",
+              "min-h-[38px] min-w-[54px] shrink-0 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-all cursor-pointer svc-focus",
               selectedDay === idx + 1
-                ? "border-[#0B1B5B] bg-[#0B1B5B] text-white shadow-sm"
-                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0B1B5B]/30"
+                ? "border-[#0B1B5B] bg-[#0B1B5B] text-white shadow-xs"
+                : "border-transparent bg-[#F8FAFC] text-[#475569] hover:border-[#0B1B5B]/25 hover:text-[#0B1B5B]"
             )}
           >
             {day}

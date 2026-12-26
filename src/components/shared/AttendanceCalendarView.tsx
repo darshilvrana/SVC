@@ -52,12 +52,26 @@ export function AttendanceCalendarView({ records }: { records: AttRecord[] }) {
         title={t.phase5c.calendar.title}
         subtitle={t.phase5c.calendar.subtitle}
         action={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setCursor(new Date(year, month - 1, 1))}>
+          <div className="mx-auto flex w-full max-w-[260px] items-center justify-between gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-1.5 shadow-xs sm:mx-0">
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 w-9 shrink-0 rounded-xl p-0"
+              aria-label="Previous month"
+              onClick={() => setCursor(new Date(year, month - 1, 1))}
+            >
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="min-w-[130px] text-center text-sm font-bold text-[#0B1B5B]">{monthLabel}</span>
-            <Button variant="outline" size="sm" onClick={() => setCursor(new Date(year, month + 1, 1))}>
+            <span className="flex-1 text-center text-sm font-extrabold text-[#0B1B5B] whitespace-nowrap">
+              {monthLabel}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-9 w-9 shrink-0 rounded-xl p-0"
+              aria-label="Next month"
+              onClick={() => setCursor(new Date(year, month + 1, 1))}
+            >
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
