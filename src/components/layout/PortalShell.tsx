@@ -295,6 +295,7 @@ export function PortalShell({
           items: [
             { href: "/teacher/classes", label: t.stage2.teacherPortal.myClasses, icon: BookOpen, mobilePrimary: true },
             { href: "/teacher/students", label: t.stage2.teacherPortal.myStudents, icon: Users, mobilePrimary: true },
+            { href: "/teacher/timetable", label: t.nav.student.timetable, icon: Clock },
             { href: "/teacher/assignments", label: t.stage3.assignmentsNav, icon: FileText },
             { href: "/teacher/chapters", label: t.phase5b.chaptersNav, icon: BookMarked },
           ],
@@ -338,6 +339,7 @@ export function PortalShell({
         defaultOpen: true,
         items: [
           { href: "/parent/assignments", label: t.stage3.assignmentsNav, mobileLabel: "Tasks", icon: BookOpen, mobilePrimary: true },
+          { href: "/parent/timetable", label: t.nav.student.timetable, icon: Clock },
           { href: "/parent/exams", label: t.phase5b.examsNav, icon: GraduationCap },
           { href: "/parent/attendance-calendar", label: t.nav.student.attendance, icon: ClipboardCheck },
           { href: "/parent/documents", label: t.stage3.documentsNav, mobileLabel: "Docs", icon: FolderOpen, mobilePrimary: true },

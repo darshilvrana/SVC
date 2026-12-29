@@ -5,6 +5,7 @@ import { Printer } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Badge, Button, Card } from "@/components/ui/primitives";
+import { triggerPrint } from "@/lib/print";
 
 export interface ReportCardPayload {
   exam: {
@@ -54,7 +55,7 @@ export function ReportCardView({ data }: { data: ReportCardPayload }) {
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4 sm:p-6">
       <div className="flex items-center justify-end gap-2 print:hidden">
-        <Button variant="gold" onClick={() => window.print()}>
+        <Button variant="gold" onClick={() => triggerPrint(`SVC Report Card - ${exam.name}`)}>
           <Printer className="h-4 w-4" aria-hidden="true" />
           <span>{t.print.printSavePdf}</span>
         </Button>

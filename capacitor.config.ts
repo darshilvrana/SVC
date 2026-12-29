@@ -4,7 +4,7 @@ const PRODUCTION_ORIGIN = "https://svc-three.vercel.app";
 
 const config: CapacitorConfig = {
   appId: "in.shreevidhya.svc",
-  appName: "Shree Vidhya Coaching Classes",
+  appName: "SVC",
   webDir: "capacitor-web",
   backgroundColor: "#0B1B5B",
   server: {

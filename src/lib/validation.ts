@@ -161,17 +161,55 @@ export const timetableEntrySchema = z
   .object({
     courseId: z.string().trim().min(1),
     batchId: z.string().trim().optional().or(z.literal("")),
-    subjectId: z.string().trim().min(1),
-    weekday: z.coerce.number().int().min(1).max(6),
-    startTime: z.string().regex(/^\d{2}:\d{2}$/),
-    endTime: z.string().regex(/^\d{2}:\d{2}$/),
+    subjectId: z.string().trim().optional().or(z.literal("")),
+    weekday: z.coerce.number().int().min(1).max(7),
+    startTime: z
+      .string()
+      .regex(/^\d{2}:\d{2}$/)
+      .optional()
+      .nullable()
+      .or(z.literal("")),
+    endTime: z
+      .string()
+      .regex(/^\d{2}:\d{2}$/)
+      .optional()
+      .nullable()
+      .or(z.literal("")),
     teacherName: z.string().trim().max(100).optional().or(z.literal("")),
+    teacherUserId: z.string().trim().optional().nullable().or(z.literal("")),
     room: z.string().trim().max(60).optional().or(z.literal("")),
+    sessionType: z
+      .enum(["MORNING", "AFTERNOON", "EVENING", "WEEKEND", "EXAM", "GENERAL"])
+      .optional()
+      .default("GENERAL"),
+    academicYear: z.string().trim().min(4).max(20).optional().default("2026-27"),
+    displayLabelEn: z.string().trim().max(160).optional().or(z.literal("")),
+    displayLabelGu: z.string().trim().max(160).optional().or(z.literal("")),
+    displayLabelHi: z.string().trim().max(160).optional().or(z.literal("")),
+    originalLabelGu: z.string().trim().max(200).optional().or(z.literal("")),
+    printedTimeNote: z.string().trim().max(240).optional().or(z.literal("")),
+    needsVerification: z.boolean().optional().default(false),
+    verificationNote: z.string().trim().max(400).optional().or(z.literal("")),
+    notes: z.string().trim().max(400).optional().or(z.literal("")),
     isPublished: z.boolean().optional().default(true),
+    isActive: z.boolean().optional().default(true),
   })
-  .refine((d) => d.endTime > d.startTime, {
-    message: "endTimeAfterStart",
-    path: ["endTime"],
+  .refine(
+    (d) => {
+      const hasStart = Boolean(d.startTime);
+      const hasEnd = Boolean(d.endTime);
+      if (!hasStart && !hasEnd) return true;
+      if (hasStart !== hasEnd) return false;
+      return (d.endTime as string) > (d.startTime as string);
+    },
+    {
+      message: "endTimeAfterStart",
+      path: ["endTime"],
+    }
+  )
+  .refine((d) => Boolean(d.subjectId) || Boolean(d.displayLabelEn) || Boolean(d.originalLabelGu), {
+    message: "subjectOrLabelRequired",
+    path: ["displayLabelEn"],
   });
 
 /* ---------- Schedules ---------- */

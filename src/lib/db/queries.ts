@@ -382,17 +382,18 @@ export async function getStudentTimetableEntries(user: SessionUser) {
       batch_name: string | null;
     }[]
   >`
-    SELECT t.id, t.weekday, t.start_time, t.end_time, t.teacher_name, t.room,
-           s.name_en AS subject_en, s.name_gu AS subject_gu, s.name_hi AS subject_hi,
+    SELECT t.id, t.weekday, COALESCE(t.start_time, '') AS start_time, COALESCE(t.end_time, '') AS end_time,
+           t.teacher_name, t.room,
+           COALESCE(s.name_en, '') AS subject_en, COALESCE(s.name_gu, '') AS subject_gu, COALESCE(s.name_hi, '') AS subject_hi,
            c.name_en AS course_en, b.name AS batch_name
     FROM timetable_entries t
-    JOIN subjects s ON s.id = t.subject_id
+    LEFT JOIN subjects s ON s.id = t.subject_id
     JOIN courses c ON c.id = t.course_id
     LEFT JOIN batches b ON b.id = t.batch_id
     WHERE t.is_published = TRUE
       AND t.course_id = ${user.courseId}
       AND (t.batch_id IS NULL OR t.batch_id = ${user.batchId ?? ""})
-    ORDER BY t.weekday ASC, t.start_time ASC
+    ORDER BY t.weekday ASC, t.start_time ASC NULLS LAST
   `;
   return rows.map((r) => ({ ...r }));
 }

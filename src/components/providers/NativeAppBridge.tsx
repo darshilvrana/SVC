@@ -120,7 +120,18 @@ export function NativeAppBridge() {
       });
       handles.push(stateHandle);
 
-      // 5. Open untrusted external links & signed Supabase downloads via external browser
+      // 5. Delegate window.print() to Android's native PrintManager bridge
+      const originalPrint = window.print.bind(window);
+      const androidBridge = (
+        window as Window & { SvcAndroidPrint?: { print?: (jobName: string) => void } }
+      ).SvcAndroidPrint;
+      if (typeof androidBridge?.print === "function") {
+        window.print = () => {
+          androidBridge.print?.(document.title?.trim() || "SVC Document");
+        };
+      }
+
+      // 6. Open untrusted external links & signed Supabase downloads via external browser
       const onClick = (ev: MouseEvent) => {
         const target = ev.target as HTMLElement | null;
         const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
@@ -149,7 +160,12 @@ export function NativeAppBridge() {
         }
       };
       document.addEventListener("click", onClick, true);
-      removeLinkListener = () => document.removeEventListener("click", onClick, true);
+      removeLinkListener = () => {
+        document.removeEventListener("click", onClick, true);
+        if (typeof androidBridge?.print === "function") {
+          window.print = originalPrint;
+        }
+      };
     }
 
     void init();
