@@ -92,99 +92,162 @@ export default async function PaymentReceiptPage({
     : "/student/fees";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 print:hidden">
-        <BackHistoryPill fallbackHref={fallbackBackHref} label={t.common.back} />
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="mx-auto max-w-2xl space-y-4 px-3 py-4 sm:p-6 print:max-w-none print:p-0">
+      {/* Compact, Balanced Action Bar */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div className="flex items-center justify-between">
+          <BackHistoryPill fallbackHref={fallbackBackHref} label={t.common.back} />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] sm:hidden">
+            {t.print.receiptTitle}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
           <DownloadPdfButton
             pdfUrl={`/api/fees/receipts/${row.id}/pdf`}
             filename={`SVC-Receipt-${safeFile}.pdf`}
+            className="w-full justify-center whitespace-nowrap text-xs sm:w-auto sm:text-sm"
           />
-          <PrintButton label={t.print.printSavePdf} jobName={`SVC Receipt ${receiptNo}`} />
+          <PrintButton
+            label={t.print.printSavePdf}
+            jobName={`SVC Receipt ${receiptNo}`}
+            className="w-full justify-center whitespace-nowrap text-xs sm:w-auto sm:text-sm"
+          />
         </div>
       </div>
 
-      <Card className="border-2 border-[#0B1B5B]/20 bg-white p-6 sm:p-8 space-y-6 print:border-[#0B1B5B] print:shadow-none">
-        {/* Header + Official Slogan */}
-        <div className="flex flex-col items-center justify-between gap-4 border-b-2 border-[#F4B400] pb-4 sm:flex-row">
-          <div className="space-y-1.5 text-center sm:text-left">
-            <SvcLogo variant="dark" showTagline />
-            <p className="text-[11px] italic font-medium text-[#475569]">
-              &ldquo;{t.brand.slogan}&rdquo;
-            </p>
+      {/* Premium Official Receipt Card */}
+      <Card className="overflow-hidden border border-[#0B1B5B]/15 bg-white p-0 shadow-[0_18px_45px_-20px_rgba(11,27,91,0.28)] print:border-2 print:border-[#0B1B5B] print:shadow-none">
+        {/* Royal Indigo & Gold Banner Header */}
+        <div className="relative bg-svc-gradient px-5 py-6 text-white sm:px-7">
+          <div
+            className="svc-dot-pattern pointer-events-none absolute inset-0 opacity-25"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:justify-between sm:text-left">
+            <div className="flex flex-col items-center gap-2 sm:items-start">
+              <SvcLogo variant="light" showTagline />
+              <p className="max-w-xs text-[11px] italic font-medium leading-relaxed text-[#E0E7FF]">
+                &ldquo;{t.brand.slogan}&rdquo;
+              </p>
+            </div>
+            <div className="w-full rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-sm sm:w-auto sm:min-w-[185px] sm:text-right">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                {t.print.receiptTitle}
+              </p>
+              <p className="mt-0.5 text-[10px] font-medium text-[#CBD5E1]">
+                {t.admission.receiptNo}
+              </p>
+              <p className="font-mono text-xs font-extrabold tracking-wide text-white">
+                {receiptNo}
+              </p>
+            </div>
           </div>
-          <div className="text-center sm:text-right shrink-0">
-            <h1 className="text-lg font-extrabold text-[#0B1B5B]">{t.print.receiptTitle}</h1>
-            <p className="text-[11px] font-semibold text-[#64748B]">{t.admission.receiptNo}</p>
-            <p className="font-mono text-xs font-extrabold text-[#0B1B5B]">{receiptNo}</p>
-          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#F4B400] via-[#FDE68A] to-[#F4B400]" />
         </div>
 
-        {/* Required Receipt Details (Standard, Date, Receipt No., Student, Mode, Ref) */}
-        <dl className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
-          <div>
-            <dt className="text-[#64748B] font-semibold">{t.student.fullName}</dt>
-            <dd className="text-sm font-bold text-[#0F172A]">{row.student_name}</dd>
+        <div className="space-y-5 p-5 sm:p-7">
+          {/* Highlighted Amount Received Box */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#F4B400]/55 bg-gradient-to-br from-[#FFFBEB] via-white to-[#FEF3C7]/45 px-4 py-4 shadow-[0_8px_24px_-16px_rgba(244,180,0,0.45)] sm:px-5">
+            <div>
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#92400E]">
+                {t.admission.receiptReceived}
+              </p>
+              <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0B1B5B] tabular-nums sm:text-3xl">
+                {formatCurrencyINR(toNumber(row.amount), locale)}
+              </p>
+            </div>
+            <Badge
+              variant={row.status === "CONFIRMED" ? "success" : "warning"}
+              className="px-3 py-1 text-[11px] font-extrabold tracking-wide"
+            >
+              {row.status}
+            </Badge>
           </div>
-          <div>
-            <dt className="text-[#64748B] font-semibold">{t.student.studentId}</dt>
-            <dd className="font-mono text-sm font-bold text-[#0B1B5B]">{row.student_code}</dd>
-          </div>
-          <div>
-            <dt className="text-[#64748B] font-semibold">{t.admission.receiptStandard}</dt>
-            <dd className="font-bold text-[#0F172A]">
-              {standardLabel}
-              {row.batch_name ? ` (${row.batch_name})` : ""}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[#64748B] font-semibold">{t.admission.receiptDate}</dt>
-            <dd className="font-bold text-[#0F172A]">{toIsoStringSafe(row.paid_at).slice(0, 10)}</dd>
-          </div>
-          <div>
-            <dt className="text-[#64748B] font-semibold">{t.print.paymentMode}</dt>
-            <dd className="font-semibold text-[#0F172A]">{row.payment_method}</dd>
-          </div>
-          <div>
-            <dt className="text-[#64748B] font-semibold">{t.print.reference}</dt>
-            <dd className="font-mono text-[#0F172A]">{row.reference_no || "—"}</dd>
-          </div>
-          {planBadgeLabel && (
-            <div className="sm:col-span-2">
-              <dt className="text-[#64748B] font-semibold">{t.installmentFees.paymentMode}</dt>
-              <dd className="font-semibold text-[#0B1B5B]">{planBadgeLabel}</dd>
+
+          {/* Crisp 2-Column Details Grid (Mobile & Desktop) */}
+          <dl className="grid grid-cols-2 gap-2.5 text-xs sm:gap-3">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {t.student.fullName}
+              </dt>
+              <dd className="mt-0.5 truncate text-sm font-extrabold text-[#0F172A]">
+                {row.student_name}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {t.student.studentId}
+              </dt>
+              <dd className="mt-0.5 font-mono text-sm font-extrabold text-[#0B1B5B]">
+                {row.student_code}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {t.admission.receiptStandard}
+              </dt>
+              <dd className="mt-0.5 text-xs font-bold text-[#0F172A] sm:text-sm">
+                {standardLabel}
+                {row.batch_name ? ` (${row.batch_name})` : ""}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {t.admission.receiptDate}
+              </dt>
+              <dd className="mt-0.5 text-xs font-bold text-[#0F172A] tabular-nums sm:text-sm">
+                {toIsoStringSafe(row.paid_at).slice(0, 10)}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {t.print.paymentMode}
+              </dt>
+              <dd className="mt-0.5 text-xs font-bold text-[#0F172A] sm:text-sm">
+                {row.payment_method}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/90 px-3.5 py-2.5">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                {t.print.reference}
+              </dt>
+              <dd className="mt-0.5 truncate font-mono text-xs font-bold text-[#0F172A] sm:text-sm">
+                {row.reference_no || "—"}
+              </dd>
+            </div>
+            {planBadgeLabel && (
+              <div className="col-span-2 rounded-xl border border-[#0B1B5B]/15 bg-[#EEF2FF]/70 px-3.5 py-2.5">
+                <dt className="text-[10px] font-semibold uppercase tracking-wide text-[#3730A3]">
+                  {t.installmentFees.paymentMode}
+                </dt>
+                <dd className="mt-0.5 text-xs font-extrabold text-[#0B1B5B] sm:text-sm">
+                  {planBadgeLabel}
+                </dd>
+              </div>
+            )}
+          </dl>
+
+          {/* Description Strip */}
+          {row.description && (
+            <div className="rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs text-[#475569]">
+              <span className="font-bold text-[#0F172A]">{t.common.description}:</span>{" "}
+              {row.description}
             </div>
           )}
-        </dl>
 
-        {/* Highlighted Received Box */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F4B400]/55 bg-[#FFFBEB] p-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-[#92400E]">
-              {t.admission.receiptReceived}
-            </p>
-            <p className="text-2xl font-extrabold text-[#0B1B5B] tabular-nums">
-              {formatCurrencyINR(toNumber(row.amount), locale)}
-            </p>
-          </div>
-          <Badge variant={row.status === "CONFIRMED" ? "success" : "warning"}>{row.status}</Badge>
-        </div>
-
-        <p className="text-xs text-[#475569]">
-          <strong className="text-[#0F172A]">{t.common.description}:</strong> {row.description}
-        </p>
-
-        {/* Dedicated Signature Area */}
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-[#E2E8F0] pt-6 sm:flex-row sm:items-end">
-          <p className="text-[10.5px] text-[#64748B]">
-            {t.common.academicYear}: <strong>{row.academic_year}</strong>
-          </p>
-          <div className="w-full max-w-[220px] text-center">
-            <div className="h-12 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC]" />
-            <p className="mt-1.5 text-xs font-extrabold text-[#0B1B5B]">
-              {t.admission.receiptSignature}
-            </p>
-            <p className="text-[10px] text-[#64748B]">{t.print.authorizedSignatory}</p>
+          {/* Footer: Academic Year & Signature Box */}
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-dashed border-[#CBD5E1] pt-5 sm:flex-row sm:items-end">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold text-[#475569]">
+              <span>{t.common.academicYear}:</span>
+              <strong className="text-[#0B1B5B]">{row.academic_year}</strong>
+            </div>
+            <div className="w-full max-w-[220px] text-center">
+              <div className="h-12 rounded-xl border border-dashed border-[#94A3B8]/70 bg-[#F8FAFC]" />
+              <p className="mt-1.5 text-xs font-extrabold text-[#0B1B5B]">
+                {t.admission.receiptSignature}
+              </p>
+              <p className="text-[10px] text-[#64748B]">{t.print.authorizedSignatory}</p>
+            </div>
           </div>
         </div>
       </Card>

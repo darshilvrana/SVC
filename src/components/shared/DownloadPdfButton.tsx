@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/primitives";
 export function DownloadPdfButton({
   pdfUrl,
   filename,
+  className = "",
 }: {
   pdfUrl: string;
   filename: string;
+  className?: string;
 }) {
   const { t } = useI18n();
   const { notify } = useToast();
@@ -49,7 +51,7 @@ export function DownloadPdfButton({
       variant="primary"
       loading={downloading}
       onClick={() => void handleDownload()}
-      className="print:hidden"
+      className={`print:hidden ${className}`.trim()}
     >
       <Download className="h-4 w-4" aria-hidden="true" />
       <span>{downloading ? t.admission.downloadingPdf : t.admission.downloadPdf}</span>
