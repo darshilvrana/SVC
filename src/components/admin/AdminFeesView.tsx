@@ -365,30 +365,30 @@ export function AdminFeesView({
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card accent="indigo">
-          <p className="text-xs font-medium text-[#64748B]">{t.admin.stats.expectedFees}</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#0B1B5B] tabular-nums">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Card accent="indigo" className="p-4 sm:p-5">
+          <p className="text-[11px] font-medium text-[#64748B] sm:text-xs">{t.admin.stats.expectedFees}</p>
+          <p className="mt-1 text-lg font-extrabold text-[#0B1B5B] tabular-nums sm:mt-1.5 sm:text-2xl">
             {formatCurrencyINR(totals.expected, locale)}
           </p>
         </Card>
-        <Card className="border-[#A7F3D0] bg-[#ECFDF5]/60">
-          <p className="text-xs font-medium text-[#065F46]">{t.admin.stats.collectedFees}</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#047857] tabular-nums">
+        <Card className="border-[#A7F3D0] bg-[#ECFDF5]/60 p-4 sm:p-5">
+          <p className="text-[11px] font-medium text-[#065F46] sm:text-xs">{t.admin.stats.collectedFees}</p>
+          <p className="mt-1 text-lg font-extrabold text-[#047857] tabular-nums sm:mt-1.5 sm:text-2xl">
             {formatCurrencyINR(totals.collected, locale)}
           </p>
         </Card>
-        <Card accent="gold" className="border-[#FDE68A] bg-[#FFFBEB]/70">
-          <p className="text-xs font-medium text-[#92400E]">{t.admin.stats.outstandingFees}</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#B45309] tabular-nums">
+        <Card accent="gold" className="col-span-2 border-[#FDE68A] bg-[#FFFBEB]/70 p-4 sm:col-span-1 sm:p-5">
+          <p className="text-[11px] font-medium text-[#92400E] sm:text-xs">{t.admin.stats.outstandingFees}</p>
+          <p className="mt-1 text-lg font-extrabold text-[#B45309] tabular-nums sm:mt-1.5 sm:text-2xl">
             {formatCurrencyINR(totals.outstanding, locale)}
           </p>
         </Card>
       </div>
 
       {/* Filters — Premium Unified Toolbar Card */}
-      <Card className="p-4 space-y-3.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <Card className="p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -406,8 +406,8 @@ export function AdminFeesView({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-[#E2E8F0]/80 pt-3.5 xl:flex-row xl:items-center">
-          <div className="relative flex-1 min-w-[220px]">
+        <div className="flex flex-col gap-2.5 border-t border-[#E2E8F0]/80 pt-3 xl:flex-row xl:items-center">
+          <div className="relative flex-1 min-w-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <Input
               value={q}
@@ -416,7 +416,7 @@ export function AdminFeesView({
               className="pl-9"
             />
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:flex xl:items-center xl:shrink-0">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:items-center xl:shrink-0">
             <div className="xl:w-[165px]">
               <Select
                 value={categoryFilter}
@@ -442,7 +442,7 @@ export function AdminFeesView({
                 ))}
               </Select>
             </div>
-            <div className="xl:w-[140px]">
+            <div className="col-span-2 sm:col-span-1 xl:w-[140px]">
               <Select
                 value={yearFilter}
                 onChange={(e) => setYearFilter(e.target.value)}
@@ -460,8 +460,124 @@ export function AdminFeesView({
         </div>
       </Card>
 
-      {/* Student Fee Accounts Table */}
-      <Card className="p-0 overflow-hidden">
+      {/* Student Fee Accounts — Zero-Scroll Mobile Cards + Desktop Table */}
+      <div className="space-y-3 md:hidden">
+        {!loading &&
+          accounts.map((a) => {
+            const inst = a.summary.installmentState;
+            const disabled = inst
+              ? inst.status === "PAID" && inst.remainingBalance <= 0
+              : a.summary.totalFees <= 0 || a.summary.remainingFees <= 0;
+            return (
+              <Card key={a.studentUserId} className="p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/students/${a.studentUserId}`}
+                      className="block truncate text-sm font-extrabold text-[#0B1B5B] hover:underline"
+                    >
+                      {a.fullName}
+                    </Link>
+                    <p className="mt-0.5 text-[11px] font-medium text-[#64748B]">
+                      <span className="font-mono">{a.studentCode}</span> • {a.academicYear}
+                    </p>
+                  </div>
+                  <div className="shrink-0">{renderStatusBadge(a.summary.status)}</div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {a.classLabel ? (
+                    <Badge variant={a.academicCategory === "COLLEGE" ? "purple" : "indigo"}>
+                      {a.academicCategory} • {a.classLabel}
+                    </Badge>
+                  ) : (
+                    <Badge variant="neutral">{a.courseName || t.common.notAssigned}</Badge>
+                  )}
+                  {a.branch && (
+                    <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[10px] font-semibold text-[#475569]">
+                      {a.branch}
+                    </span>
+                  )}
+                  {!inst && (
+                    <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[10px] font-semibold text-[#64748B]">
+                      Legacy
+                    </span>
+                  )}
+                  {inst?.effectivePlanMode === "FULL_PAYMENT" && (
+                    <span className="rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-[10px] font-bold text-[#047857]">
+                      {t.installmentFees.fullPaymentMode}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                      {t.student.totalFees}
+                    </p>
+                    <p className="mt-0.5 text-xs font-extrabold text-[#0B1B5B] tabular-nums">
+                      {formatCurrencyINR(a.summary.totalFees, locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5]/70 px-2 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#065F46]">
+                      {t.student.paidFees}
+                    </p>
+                    <p className="mt-0.5 text-xs font-extrabold text-[#047857] tabular-nums">
+                      {formatCurrencyINR(a.summary.paidFees, locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB]/80 px-2 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#92400E]">
+                      {t.student.remainingFees}
+                    </p>
+                    <p className="mt-0.5 text-xs font-extrabold text-[#B45309] tabular-nums">
+                      {formatCurrencyINR(a.summary.remainingFees, locale)}
+                    </p>
+                  </div>
+                </div>
+
+                {inst && (
+                  <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#E2E8F0]/80 bg-[#F8FAFC]/80 px-3 py-2 text-[11px]">
+                    <p className="text-[#334155] tabular-nums">
+                      <span className="font-semibold text-[#64748B]">1st:</span>{" "}
+                      {formatCurrencyINR(inst.firstInstallmentPaid, locale)} /{" "}
+                      {formatCurrencyINR(inst.firstInstallmentAmount, locale)}
+                    </p>
+                    <p className="text-[#334155] tabular-nums">
+                      <span className="font-semibold text-[#64748B]">2nd:</span>{" "}
+                      {formatCurrencyINR(inst.secondInstallmentPaid, locale)} /{" "}
+                      {formatCurrencyINR(inst.secondInstallmentAmount, locale)}
+                    </p>
+                  </div>
+                )}
+
+                <Button
+                  size="sm"
+                  variant="gold"
+                  disabled={disabled}
+                  onClick={() => openPaymentModal(a)}
+                  className="w-full min-h-[42px] justify-center font-bold"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.p2.fees.recordPayment}</span>
+                </Button>
+              </Card>
+            );
+          })}
+        {!loading && accounts.length === 0 && (
+          <Card className="p-6">
+            <EmptyState
+              icon={<Wallet className="h-5 w-5" />}
+              title={t.p2.noRecords}
+              description={t.student.noPaymentsBody}
+            />
+          </Card>
+        )}
+      </div>
+
+      {/* Student Fee Accounts Table (Desktop) */}
+      <Card className="hidden md:block p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
@@ -575,13 +691,107 @@ export function AdminFeesView({
         )}
       </Card>
 
-      {/* Recent Payment Records with Audit Edit */}
+      {/* Recent Payment Records — Zero-Scroll Mobile Cards + Desktop Table */}
       <Card className="p-0 overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-[#E2E8F0] px-4 py-3.5">
-          <ShieldCheck className="h-4 w-4 text-[#0B1B5B]" />
-          <h2 className="text-sm font-bold text-[#0B1B5B]">{t.p2.fees.recentPayments}</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-4 py-3.5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#0B1B5B]" />
+            <h2 className="text-sm font-bold text-[#0B1B5B]">{t.p2.fees.recentPayments}</h2>
+          </div>
+          <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-bold text-[#475569] tabular-nums">
+            {payments.length}
+          </span>
         </div>
-        <div className="overflow-x-auto">
+
+        {/* Mobile Cards */}
+        <div className="divide-y divide-[#E2E8F0] md:hidden">
+          {payments.map((p) => (
+            <div key={p.id} className="p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-extrabold text-[#0F172A]">
+                    {p.student_name}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#64748B]">
+                    {formatDate(p.paid_at, locale)} • {t.p2.fees.methods[p.payment_method]}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="text-sm font-extrabold text-[#0B1B5B] tabular-nums">
+                    {formatCurrencyINR(p.amount, locale)}
+                  </p>
+                  <div className="mt-0.5">
+                    <Badge variant={p.status === "CONFIRMED" ? "success" : "neutral"}>
+                      {t.p2.fees.statuses[p.status]}
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#475569]">
+                {p.payment_plan_type === "FULL_PAYMENT" ? (
+                  <Badge variant="success">{t.installmentFees.fullPaymentMode}</Badge>
+                ) : p.payment_plan_type === "INSTALLMENT" ? (
+                  <Badge variant="indigo">
+                    {p.installment_number === 1
+                      ? t.installmentFees.firstInstallment
+                      : t.installmentFees.secondInstallment}
+                  </Badge>
+                ) : null}
+                <span className="truncate">{p.description}</span>
+              </div>
+
+              {(p.reference_no || p.edit_reason) && (
+                <div className="rounded-lg bg-[#F8FAFC] px-2.5 py-1.5 text-[10.5px] text-[#64748B] space-y-0.5">
+                  {p.reference_no && (
+                    <p className="font-mono">Ref: {p.reference_no}</p>
+                  )}
+                  {p.edit_reason && <p>↳ {p.edit_reason}</p>}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 pt-0.5">
+                {p.status === "CONFIRMED" && (
+                  <Link
+                    href={`/receipts/${p.id}`}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#0B1B5B]/20 bg-[#EEF2FF]/60 px-3 text-xs font-bold text-[#0B1B5B] transition-colors hover:bg-[#E0E7FF]"
+                  >
+                    <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.installmentFees.receiptPrefix}</span>
+                  </Link>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className={cn(
+                    "min-h-[38px] justify-center",
+                    p.status === "CONFIRMED" ? "flex-1" : "w-full"
+                  )}
+                  onClick={() => {
+                    setEditPay(p);
+                    setEditForm({
+                      amount: String(p.amount),
+                      description: p.description,
+                      status: p.status,
+                      editReason: "",
+                    });
+                  }}
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  <span>{t.p2.edit}</span>
+                </Button>
+              </div>
+            </div>
+          ))}
+          {payments.length === 0 && (
+            <div className="px-4 py-8 text-center text-xs text-[#64748B]">
+              {t.student.noPaymentsTitle}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
               <tr>
