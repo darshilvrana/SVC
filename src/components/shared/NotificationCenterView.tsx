@@ -646,9 +646,14 @@ export function NotificationCenterView({
         </div>
       )}
 
-      {/* Role-aware Tabs */}
+      {/* Role-aware Tabs — Zero-Scroll Segmented Control */}
       {canCompose && (
-        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <div
+          className={cn(
+            "grid gap-1.5 rounded-2xl border border-[#E2E8F0] bg-[#F1F5F9]/90 p-1.5 sm:inline-flex sm:w-auto sm:flex-wrap sm:items-center",
+            isAdmin ? "grid-cols-2" : "grid-cols-3"
+          )}
+        >
           {(
             [
               { key: "inbox", label: nc.tabs.inbox, icon: Inbox, count: unreadCount },
@@ -667,19 +672,19 @@ export function NotificationCenterView({
                 type="button"
                 onClick={() => setTab(item.key)}
                 className={cn(
-                  "inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-bold transition-all cursor-pointer svc-focus",
+                  "inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all cursor-pointer svc-focus sm:min-h-[38px] sm:w-auto sm:px-4 sm:gap-2",
                   active
-                    ? "border-[#0B1B5B] bg-[#0B1B5B] text-white shadow-xs"
-                    : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0B1B5B]/35 hover:text-[#0B1B5B]"
+                    ? "bg-[#0B1B5B] text-white shadow-[0_6px_16px_-8px_rgba(11,27,91,0.55)]"
+                    : "text-[#475569] hover:bg-white/80 hover:text-[#0B1B5B]"
                 )}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{item.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{item.label}</span>
                 {"count" in item && typeof item.count === "number" && item.count > 0 && (
                   <span
                     className={cn(
-                      "rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums",
-                      active ? "bg-[#F4B400] text-[#0B1B5B]" : "bg-[#EEF2FF] text-[#0B1B5B]"
+                      "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none tabular-nums",
+                      active ? "bg-[#F4B400] text-[#0B1B5B]" : "bg-[#E0E7FF] text-[#0B1B5B]"
                     )}
                   >
                     {item.count}
@@ -731,7 +736,7 @@ export function NotificationCenterView({
         <div className="space-y-4">
           {/* Parent Multi-Child Filter Strip */}
           {isParent && children.length > 0 && (
-            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1398,7 +1403,7 @@ export function NotificationCenterView({
       {tab === "history" && canCompose && (
         <div className="space-y-4">
           <Card className="p-3.5 sm:p-4 space-y-3">
-            <div className="flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+            <div className="flex flex-wrap items-center gap-2">
               {["", "SENT", "DRAFT", "ARCHIVED", "CANCELLED"].map((st) => (
                 <button
                   key={st || "ALL"}
