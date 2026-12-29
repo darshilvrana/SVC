@@ -16,6 +16,7 @@ import {
   Megaphone,
   CalendarDays,
   PhoneCall,
+  ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/lib/types";
@@ -52,6 +53,7 @@ export function PublicShell({
     { href: "/", label: t.pub.nav.home, icon: Home, mobileTab: true },
     { href: "/about", label: t.pub.nav.about, icon: Info, mobileTab: false },
     { href: "/courses", label: t.pub.nav.courses, icon: BookOpen, mobileTab: true },
+    { href: "/admission", label: t.admission.nav, icon: ClipboardList, mobileTab: false },
     { href: "/fees", label: t.phase5c.feesNav, icon: Wallet, mobileTab: true },
     { href: "/announcements", label: t.pub.nav.announcements, icon: Megaphone, mobileTab: false },
     { href: "/events", label: t.pub.nav.events, icon: CalendarDays, mobileTab: true },
@@ -266,6 +268,9 @@ export function PublicShell({
               />
               <p className="max-w-[260px] text-xs font-medium leading-relaxed text-[#CBD5E1]">
                 {t.pub.footer.note}
+              </p>
+              <p className="max-w-[260px] text-[11px] italic font-medium leading-relaxed text-[#FDE68A]/90">
+                &ldquo;{t.brand.slogan}&rdquo;
               </p>
             </div>
 

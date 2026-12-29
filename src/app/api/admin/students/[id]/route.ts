@@ -60,7 +60,7 @@ export async function GET(
     return NextResponse.json({ error: "notFound" }, { status: 404 });
   }
 
-  const [fees, attendance, attendanceHistory, auditLogs] = await Promise.all([
+  const [fees, attendance, attendanceHistory, auditLogs, colCheck] = await Promise.all([
     getStudentFeeDetails(id),
     getStudentAttendanceSummary(id),
     sql<
@@ -81,7 +81,42 @@ export async function GET(
       ORDER BY a.created_at DESC
       LIMIT 25
     `,
+    sql<{ count: number }[]>`
+      SELECT COUNT(*)::int AS count
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'student_profiles'
+        AND column_name IN ('school_name', 'school_time', 'last_exam_percentage', 'parent_occupation')
+    `,
   ]);
+
+  let admissionDetails: {
+    school_name: string | null;
+    school_time: string | null;
+    last_exam_percentage: string | null;
+    parent_occupation: string | null;
+  } = {
+    school_name: null,
+    school_time: null,
+    last_exam_percentage: null,
+    parent_occupation: null,
+  };
+  if ((colCheck[0]?.count ?? 0) === 4) {
+    const admRows = await sql<
+      {
+        school_name: string | null;
+        school_time: string | null;
+        last_exam_percentage: string | null;
+        parent_occupation: string | null;
+      }[]
+    >`
+      SELECT school_name, school_time, last_exam_percentage::text, parent_occupation
+      FROM student_profiles
+      WHERE user_id = ${id}
+      LIMIT 1
+    `;
+    if (admRows[0]) admissionDetails = admRows[0];
+  }
 
   return NextResponse.json({
     student: {
@@ -102,6 +137,13 @@ export async function GET(
       address: row.address,
       guardianName: row.guardian_name,
       guardianPhone: row.guardian_phone,
+      schoolName: admissionDetails.school_name,
+      schoolTime: admissionDetails.school_time,
+      lastExamPercentage:
+        admissionDetails.last_exam_percentage !== null
+          ? Number(admissionDetails.last_exam_percentage)
+          : null,
+      parentOccupation: admissionDetails.parent_occupation,
       notes: row.notes,
       categoryName: row.category_name,
       courseName: row.course_name,
@@ -203,6 +245,55 @@ export async function PATCH(
             notes = ${d.notes !== undefined ? d.notes || null : existing.notes}
         WHERE user_id = ${id}
       `;
+
+      const hasAnyAdmissionField =
+        d.schoolName !== undefined ||
+        d.schoolTime !== undefined ||
+        d.lastExamPercentage !== undefined ||
+        d.parentOccupation !== undefined;
+
+      if (hasAnyAdmissionField) {
+        const colCheck = await tx<{ count: number }[]>`
+          SELECT COUNT(*)::int AS count
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'student_profiles'
+            AND column_name IN ('school_name', 'school_time', 'last_exam_percentage', 'parent_occupation')
+        `;
+        if ((colCheck[0]?.count ?? 0) === 4) {
+          const curAdm = await tx<
+            {
+              school_name: string | null;
+              school_time: string | null;
+              last_exam_percentage: string | null;
+              parent_occupation: string | null;
+            }[]
+          >`
+            SELECT school_name, school_time, last_exam_percentage::text, parent_occupation
+            FROM student_profiles
+            WHERE user_id = ${id}
+            LIMIT 1
+          `;
+          const cur = curAdm[0];
+          const nextPct =
+            d.lastExamPercentage === undefined
+              ? cur?.last_exam_percentage !== null && cur?.last_exam_percentage !== undefined
+                ? Number(cur.last_exam_percentage)
+                : null
+              : d.lastExamPercentage === "" || d.lastExamPercentage === null
+              ? null
+              : Number(Number(d.lastExamPercentage).toFixed(2));
+
+          await tx`
+            UPDATE student_profiles
+            SET school_name = ${d.schoolName !== undefined ? d.schoolName || null : (cur?.school_name ?? null)},
+                school_time = ${d.schoolTime !== undefined ? d.schoolTime || null : (cur?.school_time ?? null)},
+                last_exam_percentage = ${nextPct},
+                parent_occupation = ${d.parentOccupation !== undefined ? d.parentOccupation || null : (cur?.parent_occupation ?? null)}
+            WHERE user_id = ${id}
+          `;
+        }
+      }
 
       if (d.status && d.status !== "ACTIVE") {
         await tx`DELETE FROM sessions WHERE user_id = ${id}`;

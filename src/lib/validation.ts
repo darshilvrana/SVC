@@ -19,6 +19,29 @@ export const changePasswordSchema = z
 
 export const localeSchema = z.enum(["en", "gu", "hi"]);
 
+/* ---------- Public Admission Applications ---------- */
+export const admissionApplicationSchema = z.object({
+  studentFullName: z.string().trim().min(2, "studentNameRequired").max(120),
+  parentFullName: z.string().trim().min(2, "parentNameRequired").max(120),
+  address: z.string().trim().min(5, "addressRequired").max(400),
+  schoolName: z.string().trim().min(2, "schoolNameRequired").max(160),
+  schoolTime: z.string().trim().min(2, "schoolTimeRequired").max(80),
+  courseId: z.string().trim().min(1, "standardRequired"),
+  lastExamPercentage: z.coerce
+    .number()
+    .finite()
+    .min(0, "invalidPercentage")
+    .max(100, "invalidPercentage"),
+  parentOccupation: z.string().trim().min(2, "parentOccupationRequired").max(120),
+  // Honeypot anti-spam field — bots fill it, humans leave it blank
+  website: z.string().max(0).optional().default(""),
+});
+
+export const updateAdmissionStatusSchema = z.object({
+  status: z.enum(["PENDING", "APPROVED", "REJECTED"]),
+  reviewNotes: z.string().trim().max(500).optional().or(z.literal("")),
+});
+
 /* ---------- Students ---------- */
 export const createStudentSchema = z
   .object({
@@ -31,6 +54,17 @@ export const createStudentSchema = z
     address: z.string().trim().max(300).optional().or(z.literal("")),
     guardianName: z.string().trim().max(120).optional().or(z.literal("")),
     guardianPhone: z.string().trim().max(24).optional().or(z.literal("")),
+    schoolName: z.string().trim().max(160).optional().or(z.literal("")),
+    schoolTime: z.string().trim().max(80).optional().or(z.literal("")),
+    lastExamPercentage: z
+      .union([
+        z.literal(""),
+        z.null(),
+        z.coerce.number().min(0, "invalidPercentage").max(100, "invalidPercentage"),
+      ])
+      .optional(),
+    parentOccupation: z.string().trim().max(120).optional().or(z.literal("")),
+    admissionApplicationId: z.string().trim().max(80).optional().or(z.literal("")),
     categoryId: z.string().trim().optional().or(z.literal("")),
     courseId: z.string().trim().optional().or(z.literal("")),
     batchId: z.string().trim().optional().or(z.literal("")),
@@ -61,6 +95,16 @@ export const updateStudentSchema = z.object({
   address: z.string().trim().max(300).optional().or(z.literal("")),
   guardianName: z.string().trim().max(120).optional().or(z.literal("")),
   guardianPhone: z.string().trim().max(24).optional().or(z.literal("")),
+  schoolName: z.string().trim().max(160).optional().or(z.literal("")),
+  schoolTime: z.string().trim().max(80).optional().or(z.literal("")),
+  lastExamPercentage: z
+    .union([
+      z.literal(""),
+      z.null(),
+      z.coerce.number().min(0, "invalidPercentage").max(100, "invalidPercentage"),
+    ])
+    .optional(),
+  parentOccupation: z.string().trim().max(120).optional().or(z.literal("")),
   categoryId: z.string().trim().nullable().optional(),
   courseId: z.string().trim().nullable().optional(),
   batchId: z.string().trim().nullable().optional(),

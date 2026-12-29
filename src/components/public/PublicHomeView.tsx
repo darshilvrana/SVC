@@ -139,6 +139,10 @@ export function PublicHomeView({
                 {heroTitle}
               </h1>
 
+              <blockquote className="max-w-2xl border-l-2 border-[#F4B400] pl-3.5 text-xs italic font-medium text-[#FDE68A]/95 sm:text-sm">
+                &ldquo;{t.brand.slogan}&rdquo;
+              </blockquote>
+
               <p className="max-w-2xl text-sm leading-relaxed text-[#E0E7FF]/90 sm:text-base lg:text-lg">
                 {heroSubtitle}
               </p>
@@ -150,6 +154,12 @@ export function PublicHomeView({
                 >
                   <span>{t.pub.hero.exploreCourses}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/admission"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#F4B400]/45 bg-[#F4B400]/14 px-5 py-3 text-sm font-bold text-[#FDE68A] backdrop-blur-xs transition-all hover:bg-[#F4B400]/24 hover:text-white svc-focus"
+                >
+                  <span>{t.admission.title}</span>
                 </Link>
                 <Link
                   href={authHref}

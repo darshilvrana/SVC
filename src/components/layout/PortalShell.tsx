@@ -224,6 +224,7 @@ export function PortalShell({
           defaultOpen: true,
           items: [
             { href: "/admin/students", label: t.nav.admin.students, icon: Users, mobilePrimary: true },
+            { href: "/admin/admissions", label: t.admission.adminNav, icon: ClipboardCheck },
             { href: "/admin/teachers", label: t.stage2.teachersNav, icon: BookOpen },
             { href: "/admin/parents", label: t.stage3.parentsNav, icon: Users },
           ],

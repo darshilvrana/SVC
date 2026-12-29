@@ -7,6 +7,7 @@ import { formatCurrencyINR } from "@/lib/utils";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Badge, Card } from "@/components/ui/primitives";
 import { PrintButton } from "@/components/shared/PrintButton";
+import { DownloadPdfButton } from "@/components/shared/DownloadPdfButton";
 import { BackHistoryPill } from "@/components/shared/BackHistoryPill";
 
 export default async function PaymentReceiptPage({
@@ -70,6 +71,7 @@ export default async function PaymentReceiptPage({
   if (!isAdmin && !isOwnerStudent && !isLinkedParent) notFound();
 
   const receiptNo = row.receipt_number || `SVC-PAY-${row.id.slice(0, 8).toUpperCase()}`;
+  const safeFile = receiptNo.replace(/[^A-Za-z0-9_-]/g, "_");
   const planBadgeLabel =
     row.payment_plan_type === "FULL_PAYMENT"
       ? t.installmentFees.fullPaymentMode
@@ -79,6 +81,10 @@ export default async function PaymentReceiptPage({
       ? t.installmentFees.secondInstallment
       : null;
 
+  const standardLabel = row.class_label
+    ? `${row.academic_category ? `${row.academic_category} • ` : ""}${row.class_label}`
+    : row.course_name || "—";
+
   const fallbackBackHref = isAdmin
     ? `/admin/students/${row.student_user_id}`
     : user.role === "PARENT"
@@ -87,70 +93,99 @@ export default async function PaymentReceiptPage({
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 print:hidden">
         <BackHistoryPill fallbackHref={fallbackBackHref} label={t.common.back} />
-        <PrintButton label={t.print.printSavePdf} />
+        <div className="flex flex-wrap items-center gap-2">
+          <DownloadPdfButton
+            pdfUrl={`/api/fees/receipts/${row.id}/pdf`}
+            filename={`SVC-Receipt-${safeFile}.pdf`}
+          />
+          <PrintButton label={t.print.printSavePdf} jobName={`SVC Receipt ${receiptNo}`} />
+        </div>
       </div>
-      <Card className="border-2 border-[#0B1B5B]/20 bg-white p-8 space-y-6 print:border-[#0B1B5B] print:shadow-none">
+
+      <Card className="border-2 border-[#0B1B5B]/20 bg-white p-6 sm:p-8 space-y-6 print:border-[#0B1B5B] print:shadow-none">
+        {/* Header + Official Slogan */}
         <div className="flex flex-col items-center justify-between gap-4 border-b-2 border-[#F4B400] pb-4 sm:flex-row">
-          <SvcLogo variant="dark" showTagline />
-          <div className="text-center sm:text-right">
+          <div className="space-y-1.5 text-center sm:text-left">
+            <SvcLogo variant="dark" showTagline />
+            <p className="text-[11px] italic font-medium text-[#475569]">
+              &ldquo;{t.brand.slogan}&rdquo;
+            </p>
+          </div>
+          <div className="text-center sm:text-right shrink-0">
             <h1 className="text-lg font-extrabold text-[#0B1B5B]">{t.print.receiptTitle}</h1>
-            <p className="font-mono text-xs text-[#475569]">{receiptNo}</p>
+            <p className="text-[11px] font-semibold text-[#64748B]">{t.admission.receiptNo}</p>
+            <p className="font-mono text-xs font-extrabold text-[#0B1B5B]">{receiptNo}</p>
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-4 text-xs">
+        {/* Required Receipt Details (Standard, Date, Receipt No., Student, Mode, Ref) */}
+        <dl className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
           <div>
-            <dt className="text-[#64748B]">Student</dt>
+            <dt className="text-[#64748B] font-semibold">{t.student.fullName}</dt>
             <dd className="text-sm font-bold text-[#0F172A]">{row.student_name}</dd>
           </div>
           <div>
-            <dt className="text-[#64748B]">Student ID</dt>
+            <dt className="text-[#64748B] font-semibold">{t.student.studentId}</dt>
             <dd className="font-mono text-sm font-bold text-[#0B1B5B]">{row.student_code}</dd>
           </div>
           <div>
-            <dt className="text-[#64748B]">Course / Batch</dt>
-            <dd className="font-semibold text-[#0F172A]">
-              {row.class_label
-                ? `${row.academic_category ?? ""} • ${row.class_label}`
-                : row.course_name || "—"}
+            <dt className="text-[#64748B] font-semibold">{t.admission.receiptStandard}</dt>
+            <dd className="font-bold text-[#0F172A]">
+              {standardLabel}
               {row.batch_name ? ` (${row.batch_name})` : ""}
             </dd>
           </div>
-          {planBadgeLabel && (
-            <div>
-              <dt className="text-[#64748B]">{t.installmentFees.paymentMode}</dt>
-              <dd className="font-semibold text-[#0B1B5B]">{planBadgeLabel}</dd>
-            </div>
-          )}
           <div>
-            <dt className="text-[#64748B]">Payment Date</dt>
-            <dd className="font-semibold text-[#0F172A]">{toIsoStringSafe(row.paid_at).slice(0, 10)}</dd>
+            <dt className="text-[#64748B] font-semibold">{t.admission.receiptDate}</dt>
+            <dd className="font-bold text-[#0F172A]">{toIsoStringSafe(row.paid_at).slice(0, 10)}</dd>
           </div>
           <div>
-            <dt className="text-[#64748B]">Mode</dt>
+            <dt className="text-[#64748B] font-semibold">{t.print.paymentMode}</dt>
             <dd className="font-semibold text-[#0F172A]">{row.payment_method}</dd>
           </div>
           <div>
-            <dt className="text-[#64748B]">Reference</dt>
+            <dt className="text-[#64748B] font-semibold">{t.print.reference}</dt>
             <dd className="font-mono text-[#0F172A]">{row.reference_no || "—"}</dd>
           </div>
+          {planBadgeLabel && (
+            <div className="sm:col-span-2">
+              <dt className="text-[#64748B] font-semibold">{t.installmentFees.paymentMode}</dt>
+              <dd className="font-semibold text-[#0B1B5B]">{planBadgeLabel}</dd>
+            </div>
+          )}
         </dl>
 
-        <div className="flex items-center justify-between rounded-xl border border-[#F4B400]/45 bg-[#FFFBEB] p-4">
+        {/* Highlighted Received Box */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F4B400]/55 bg-[#FFFBEB] p-4">
           <div>
-            <p className="text-xs text-[#64748B]">{t.print.amountPaid}</p>
-            <p className="text-2xl font-extrabold text-[#0B1B5B]">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#92400E]">
+              {t.admission.receiptReceived}
+            </p>
+            <p className="text-2xl font-extrabold text-[#0B1B5B] tabular-nums">
               {formatCurrencyINR(toNumber(row.amount), locale)}
             </p>
           </div>
           <Badge variant={row.status === "CONFIRMED" ? "success" : "warning"}>{row.status}</Badge>
         </div>
 
-        <p className="text-xs text-[#475569]">{t.common.description}: {row.description}</p>
-        <div className="border-t border-[#E2E8F0] pt-8 text-right text-xs text-[#64748B]">
-          {t.print.authorizedSignatory}
+        <p className="text-xs text-[#475569]">
+          <strong className="text-[#0F172A]">{t.common.description}:</strong> {row.description}
+        </p>
+
+        {/* Dedicated Signature Area */}
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-[#E2E8F0] pt-6 sm:flex-row sm:items-end">
+          <p className="text-[10.5px] text-[#64748B]">
+            {t.common.academicYear}: <strong>{row.academic_year}</strong>
+          </p>
+          <div className="w-full max-w-[220px] text-center">
+            <div className="h-12 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC]" />
+            <p className="mt-1.5 text-xs font-extrabold text-[#0B1B5B]">
+              {t.admission.receiptSignature}
+            </p>
+            <p className="text-[10px] text-[#64748B]">{t.print.authorizedSignatory}</p>
+          </div>
         </div>
       </Card>
     </div>

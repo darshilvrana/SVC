@@ -79,6 +79,10 @@ export function AdminStudentsView({
     guardianName: "",
     guardianPhone: "",
     address: "",
+    schoolName: "",
+    schoolTime: "",
+    lastExamPercentage: "",
+    parentOccupation: "",
     categoryId: "",
     courseId: "",
     batchId: "",
@@ -218,6 +222,10 @@ export function AdminStudentsView({
         guardianName: "",
         guardianPhone: "",
         address: "",
+        schoolName: "",
+        schoolTime: "",
+        lastExamPercentage: "",
+        parentOccupation: "",
         categoryId: "",
         courseId: "",
         batchId: "",
@@ -760,6 +768,66 @@ export function AdminStudentsView({
               value={form.guardianPhone}
               onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
             />
+          </div>
+
+          {/* Additional Admission Details (All 8 Official Admission Fields Covered) */}
+          <div className="sm:col-span-2 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-3">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-[#0B1B5B]">
+              {t.admission.admissionDetailsSection}
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  {t.admission.address}
+                </label>
+                <Input
+                  value={form.address}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  {t.admission.schoolName}
+                </label>
+                <Input
+                  value={form.schoolName}
+                  onChange={(e) => setForm({ ...form, schoolName: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  {t.admission.schoolTime}
+                </label>
+                <Input
+                  placeholder="e.g., 7:30 AM – 12:30 PM"
+                  value={form.schoolTime}
+                  onChange={(e) => setForm({ ...form, schoolTime: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  {t.admission.lastExamPercentage}
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  placeholder="0 – 100"
+                  value={form.lastExamPercentage}
+                  onChange={(e) => setForm({ ...form, lastExamPercentage: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  {t.admission.parentOccupation}
+                </label>
+                <Input
+                  value={form.parentOccupation}
+                  onChange={(e) => setForm({ ...form, parentOccupation: e.target.value })}
+                />
+              </div>
+            </div>
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
             <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>

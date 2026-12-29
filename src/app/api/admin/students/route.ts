@@ -321,19 +321,53 @@ export async function POST(request: Request) {
         VALUES (${userId}, ${username}, ${passwordHash}, ${d.fullName}, 'STUDENT', 'ACTIVE', 'en', ${d.phone || null}, ${d.email || null})
       `;
 
-      await tx`
-        INSERT INTO student_profiles (
-          user_id, student_code, category_id, course_id, batch_id,
-          branch, academic_category, class_label, academic_year,
-          joined_at, address, guardian_name, guardian_phone, notes
-        ) VALUES (
-          ${userId}, ${studentCode}, ${d.categoryId || null}, ${d.courseId || null}, ${d.batchId || null},
-          ${feeCatalog ? feeCatalog.branch : selectedCategory ? selectedBranch : null},
-          ${selectedCategory}, ${selectedClass}, ${d.academicYear},
-          ${d.joinedAt || new Date().toISOString()},
-          ${d.address || null}, ${d.guardianName || null}, ${d.guardianPhone || null}, ${d.notes || null}
-        )
+      const admissionColCheck = await tx<{ count: number }[]>`
+        SELECT COUNT(*)::int AS count
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'student_profiles'
+          AND column_name IN ('school_name', 'school_time', 'last_exam_percentage', 'parent_occupation')
       `;
+      const hasAdmissionCols = (admissionColCheck[0]?.count ?? 0) === 4;
+
+      if (hasAdmissionCols) {
+        const pctVal =
+          d.lastExamPercentage === "" || d.lastExamPercentage === undefined || d.lastExamPercentage === null
+            ? null
+            : Number(Number(d.lastExamPercentage).toFixed(2));
+
+        await tx`
+          INSERT INTO student_profiles (
+            user_id, student_code, category_id, course_id, batch_id,
+            branch, academic_category, class_label, academic_year,
+            joined_at, address, guardian_name, guardian_phone, notes,
+            school_name, school_time, last_exam_percentage, parent_occupation,
+            admission_application_id
+          ) VALUES (
+            ${userId}, ${studentCode}, ${d.categoryId || null}, ${d.courseId || null}, ${d.batchId || null},
+            ${feeCatalog ? feeCatalog.branch : selectedCategory ? selectedBranch : null},
+            ${selectedCategory}, ${selectedClass}, ${d.academicYear},
+            ${d.joinedAt || new Date().toISOString()},
+            ${d.address || null}, ${d.guardianName || null}, ${d.guardianPhone || null}, ${d.notes || null},
+            ${d.schoolName || null}, ${d.schoolTime || null}, ${pctVal}, ${d.parentOccupation || null},
+            ${d.admissionApplicationId || null}
+          )
+        `;
+      } else {
+        await tx`
+          INSERT INTO student_profiles (
+            user_id, student_code, category_id, course_id, batch_id,
+            branch, academic_category, class_label, academic_year,
+            joined_at, address, guardian_name, guardian_phone, notes
+          ) VALUES (
+            ${userId}, ${studentCode}, ${d.categoryId || null}, ${d.courseId || null}, ${d.batchId || null},
+            ${feeCatalog ? feeCatalog.branch : selectedCategory ? selectedBranch : null},
+            ${selectedCategory}, ${selectedClass}, ${d.academicYear},
+            ${d.joinedAt || new Date().toISOString()},
+            ${d.address || null}, ${d.guardianName || null}, ${d.guardianPhone || null}, ${d.notes || null}
+          )
+        `;
+      }
 
       if (feeCatalog) {
         const feeAccountId = crypto.randomUUID();

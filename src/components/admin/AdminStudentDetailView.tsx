@@ -30,6 +30,10 @@ interface StudentDetailPayload {
     address: string | null;
     guardianName: string | null;
     guardianPhone: string | null;
+    schoolName: string | null;
+    schoolTime: string | null;
+    lastExamPercentage: number | null;
+    parentOccupation: string | null;
     notes: string | null;
     categoryName: string | null;
     courseName: string | null;
@@ -79,6 +83,10 @@ export function AdminStudentDetailView({
     guardianName: "",
     guardianPhone: "",
     address: "",
+    schoolName: "",
+    schoolTime: "",
+    lastExamPercentage: "",
+    parentOccupation: "",
     categoryId: "",
     courseId: "",
     batchId: "",
@@ -132,6 +140,13 @@ export function AdminStudentDetailView({
         guardianName: json.student.guardianName ?? "",
         guardianPhone: json.student.guardianPhone ?? "",
         address: json.student.address ?? "",
+        schoolName: json.student.schoolName ?? "",
+        schoolTime: json.student.schoolTime ?? "",
+        lastExamPercentage:
+          json.student.lastExamPercentage !== null && json.student.lastExamPercentage !== undefined
+            ? String(json.student.lastExamPercentage)
+            : "",
+        parentOccupation: json.student.parentOccupation ?? "",
         categoryId: json.student.categoryId ?? "",
         courseId: json.student.courseId ?? "",
         batchId: json.student.batchId ?? "",
@@ -588,6 +603,47 @@ export function AdminStudentDetailView({
               <Input
                 value={editForm.address}
                 onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+              />
+            </div>
+            <div className="sm:col-span-2 pt-2 border-t border-[#E2E8F0]">
+              <p className="text-xs font-bold text-[#0B1B5B]">
+                {t.admission.admissionDetailsSection}
+              </p>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.admission.schoolName}</label>
+              <Input
+                value={editForm.schoolName}
+                onChange={(e) => setEditForm({ ...editForm, schoolName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">{t.admission.schoolTime}</label>
+              <Input
+                value={editForm.schoolTime}
+                onChange={(e) => setEditForm({ ...editForm, schoolTime: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">
+                {t.admission.lastExamPercentage}
+              </label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                step="0.01"
+                value={editForm.lastExamPercentage}
+                onChange={(e) => setEditForm({ ...editForm, lastExamPercentage: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold">
+                {t.admission.parentOccupation}
+              </label>
+              <Input
+                value={editForm.parentOccupation}
+                onChange={(e) => setEditForm({ ...editForm, parentOccupation: e.target.value })}
               />
             </div>
             <div className="sm:col-span-2 flex justify-end">
