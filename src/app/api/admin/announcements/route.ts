@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import { announcementSchema } from "@/lib/validation";
 
 export async function GET() {
@@ -74,6 +75,29 @@ export async function POST(request: Request) {
       newValue: { titleEn: d.titleEn, targetScope: d.targetScope, isImportant: d.isImportant, isPublic: d.isPublic },
     });
   });
+
+  if (d.isPublished) {
+    await emitModuleEventNotification({
+      settingKey: "autoAnnouncement",
+      category: d.isImportant ? "IMPORTANT" : "ANNOUNCEMENT",
+      priority: d.isImportant ? "IMPORTANT" : "NORMAL",
+      title: d.titleEn,
+      body: d.bodyEn.slice(0, 320),
+      linkPath: "/student/announcements",
+      sourceType: "ANNOUNCEMENT",
+      sourceId: id,
+      senderUserId: auth.user.id,
+      target:
+        d.targetScope === "ALL"
+          ? { allStudents: true }
+          : d.targetScope === "COURSE"
+          ? { courseId: d.targetId || null }
+          : d.targetScope === "BATCH"
+          ? { batchId: d.targetId || null }
+          : { allStudents: true },
+      dedupePrefix: `ANN:${id}`,
+    });
+  }
 
   return NextResponse.json({ ok: true, id }, { status: 201 });
 }

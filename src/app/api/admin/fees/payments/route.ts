@@ -5,6 +5,7 @@ import { runInTransaction, toNumber } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { getAuthoritativeAccountBalance } from "@/lib/db/finance";
 import { getInstallmentAccountState } from "@/lib/db/installment-fees";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import { fromPaise, toPaise } from "@/lib/finance";
 import {
   validateInstallmentPayment,
@@ -266,6 +267,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "accountAlreadyPaid" }, { status: 409 });
     }
     return NextResponse.json({ error: "createFailed" }, { status: 500 });
+  }
+
+  if (d.status === "CONFIRMED") {
+    await emitModuleEventNotification({
+      settingKey: "autoPayment",
+      parentSettingKey: "notifyParentsOnPayment",
+      category: "PAYMENT",
+      priority: "NORMAL",
+      title: `Payment Received — Rs. ${d.amount}`,
+      body: `Receipt No.: ${receiptNumber}. ${d.description}`,
+      linkPath: `/receipts/${paymentId}`,
+      sourceType: "PAYMENT",
+      sourceId: paymentId,
+      senderUserId: auth.user.id,
+      target: { studentUserIds: [d.studentUserId] },
+      dedupePrefix: `PAY:${paymentId}`,
+    });
   }
 
   return NextResponse.json({ ok: true, id: paymentId, receiptNumber }, { status: 201 });

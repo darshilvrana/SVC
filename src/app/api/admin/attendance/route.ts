@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import { attendanceBatchSchema } from "@/lib/validation";
 
 export async function GET(request: Request) {
@@ -91,6 +92,24 @@ export async function POST(request: Request) {
       },
     });
   });
+
+  const absentIds = d.records.filter((r) => r.status === "ABSENT").map((r) => r.studentUserId);
+  if (absentIds.length > 0) {
+    await emitModuleEventNotification({
+      settingKey: "autoAttendanceAbsent",
+      parentSettingKey: "notifyParentsOnAbsent",
+      category: "ATTENDANCE",
+      priority: "HIGH",
+      title: `Absent Marked (${d.attendanceDate})`,
+      body: `Attendance was marked Absent for ${d.attendanceDate} (${d.sessionLabel}).`,
+      linkPath: "/student/attendance",
+      sourceType: "ATTENDANCE",
+      sourceId: `${d.attendanceDate}:${d.sessionLabel}`,
+      senderUserId: auth.user.id,
+      target: { studentUserIds: absentIds },
+      dedupePrefix: `ATT_ABS:${d.attendanceDate}:${d.sessionLabel}`,
+    });
+  }
 
   return NextResponse.json({ ok: true, count: d.records.length });
 }

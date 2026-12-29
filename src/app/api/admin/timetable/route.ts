@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import {
   getAdminTimetableEntries,
   getTimetableSessionWindows,
@@ -191,6 +192,22 @@ export async function POST(request: Request) {
       }
     }
     return NextResponse.json({ error: "createFailed" }, { status: 500 });
+  }
+
+  if (d.isPublished) {
+    await emitModuleEventNotification({
+      settingKey: "autoTimetable",
+      category: "TIMETABLE",
+      priority: "NORMAL",
+      title: "Timetable Updated",
+      body: "Your class timetable has been updated. Please check the Timetable section for the latest schedule.",
+      linkPath: "/student/timetable",
+      sourceType: "TIMETABLE",
+      sourceId: id,
+      senderUserId: auth.user.id,
+      target: { courseId: d.courseId, batchId: d.batchId || null },
+      dedupePrefix: `TT:${id}`,
+    });
   }
 
   return NextResponse.json({ ok: true, id }, { status: 201 });

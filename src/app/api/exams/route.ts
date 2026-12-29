@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
 import { runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import { listExaminationsForUser } from "@/lib/db/phase5b";
 import { createExamSchema } from "@/lib/validation-5b";
 
@@ -68,6 +69,24 @@ export async function POST(request: Request) {
       newValue: { name: d.name, courseId: d.courseId, examType: d.examType, status: d.status },
     });
   });
+
+  if (d.status === "SCHEDULED" || d.status === "PUBLISHED") {
+    await emitModuleEventNotification({
+      settingKey: "autoExam",
+      category: "EXAM",
+      priority: "IMPORTANT",
+      title: `Examination: ${d.name}`,
+      body: d.examDate
+        ? `Scheduled on ${d.examDate}. Please check your portal for syllabus & details.`
+        : "A new examination has been scheduled. Please check your portal for details.",
+      linkPath: "/student/exams",
+      sourceType: "EXAM",
+      sourceId: examId,
+      senderUserId: auth.user.id,
+      target: { courseId: d.courseId, batchId: d.batchId || null },
+      dedupePrefix: `EXAM:${examId}`,
+    });
+  }
 
   return NextResponse.json({ ok: true, id: examId }, { status: 201 });
 }

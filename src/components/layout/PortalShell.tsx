@@ -37,6 +37,7 @@ import type { Locale, SessionUser } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { LanguageSelector } from "@/components/brand/LanguageSelector";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { useToast } from "@/components/ui/ToastProvider";
 
 interface NavItem {
@@ -687,6 +688,7 @@ export function PortalShell({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <NotificationBell />
             <LanguageSelector variant="light" compact />
             <Link
               href={

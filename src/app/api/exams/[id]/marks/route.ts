@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getSql, runInTransaction, toNumber } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import { getExamResultsSummary } from "@/lib/db/phase5b";
 import { isParentLinkedToStudent } from "@/lib/db/stage3";
 import { getTeacherAssignments, matchesTeacherAssignment } from "@/lib/db/teachers";
@@ -171,6 +172,24 @@ export async function POST(
       newValue: { examId, count: d.entries.length, status: d.status },
     });
   });
+
+  if (d.status === "PUBLISHED") {
+    const affectedStudentIds = Array.from(new Set(d.entries.map((e) => e.studentUserId)));
+    await emitModuleEventNotification({
+      settingKey: "autoResult",
+      parentSettingKey: "notifyParentsOnResult",
+      category: "RESULT",
+      priority: "IMPORTANT",
+      title: "Examination Result Published",
+      body: "Your latest examination marks have been published. Open Exams to view your result.",
+      linkPath: "/student/exams",
+      sourceType: "RESULT",
+      sourceId: d.examSubjectId,
+      senderUserId: auth.user.id,
+      target: { studentUserIds: affectedStudentIds },
+      dedupePrefix: `RES:${examId}:${d.examSubjectId}`,
+    });
+  }
 
   return NextResponse.json({ ok: true, count: d.entries.length });
 }

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import {
   ALLOWED_MATERIAL_MIME_TYPES,
   MAX_MATERIAL_BYTES,
@@ -126,6 +127,25 @@ export async function POST(request: Request) {
     // Prevent orphaned cloud/local object if database insert fails
     await deleteMaterialFile(storageKey).catch(() => {});
     return NextResponse.json({ error: "createFailed" }, { status: 500 });
+  }
+
+  if (isPublished) {
+    await emitModuleEventNotification({
+      settingKey: "autoMaterial",
+      category: "MATERIAL",
+      priority: "NORMAL",
+      title: `New Study Material: ${titleEn}`,
+      body: descriptionEn ? descriptionEn.slice(0, 220) : `Uploaded file: ${file.name}`,
+      linkPath: "/student/materials",
+      sourceType: "MATERIAL",
+      sourceId: id,
+      senderUserId: auth.user.id,
+      target:
+        courseId
+          ? { courseId, batchId: batchId || null }
+          : { allStudents: true },
+      dedupePrefix: `MAT:${id}`,
+    });
   }
 
   return NextResponse.json({ ok: true, id }, { status: 201 });

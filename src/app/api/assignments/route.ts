@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { emitModuleEventNotification } from "@/lib/db/notifications";
 import { listAssignmentsForUser } from "@/lib/db/stage3";
 import { getTeacherAssignments, matchesTeacherAssignment } from "@/lib/db/teachers";
 import { createAssignmentSchema } from "@/lib/validation";
@@ -74,6 +75,22 @@ export async function POST(request: Request) {
       newValue: { title: d.title, courseId: d.courseId, batchId: d.batchId || null, dueDate: d.dueDate },
     });
   });
+
+  if (d.status === "PUBLISHED") {
+    await emitModuleEventNotification({
+      settingKey: "autoAssignment",
+      category: "ASSIGNMENT",
+      priority: "NORMAL",
+      title: `New Assignment: ${d.title}`,
+      body: `Due date: ${d.dueDate}. ${d.description.slice(0, 200)}`,
+      linkPath: "/student/assignments",
+      sourceType: "ASSIGNMENT",
+      sourceId: id,
+      senderUserId: auth.user.id,
+      target: { courseId: d.courseId, batchId: d.batchId || null },
+      dedupePrefix: `ASN:${id}`,
+    });
+  }
 
   return NextResponse.json({ ok: true, id }, { status: 201 });
 }
