@@ -6,6 +6,7 @@ import { writeAuditLog } from "@/lib/db/audit";
 import {
   createBulkNotifications,
   isAdvancedNotificationsReady,
+  isPushAcceptanceSchemaReady,
   isReliabilitySchemaReady,
   recordChannelDeliveryAttempts,
   resolveRecipientsForActor,
@@ -441,10 +442,14 @@ export async function POST(request: Request) {
       : null;
 
   // Record independent PUSH/SMS channel status safely (never alters IN_APP persistence)
+  // An FCM HTTP v1 200 OK means ACCEPTED_BY_FCM — never falsely mark it DELIVERED.
   if (d.action === "SEND" && reliabilityReady && pushedItems.length > 0) {
-    const pushStatus = pushStats
+    const acceptReady = await isPushAcceptanceSchemaReady(sql);
+    const pushStatus: "ACCEPTED_BY_FCM" | "QUEUED" | "FAILED" | "SKIPPED" = pushStats
       ? pushStats.sent > 0
-        ? "DELIVERED"
+        ? acceptReady
+          ? "ACCEPTED_BY_FCM"
+          : "QUEUED"
         : pushStats.failed > 0
         ? "FAILED"
         : "SKIPPED"
@@ -453,7 +458,7 @@ export async function POST(request: Request) {
       ...pushedItems.map((it) => ({
         notificationId: it.notificationId,
         channel: "PUSH" as const,
-        status: pushStatus as "DELIVERED" | "FAILED" | "SKIPPED",
+        status: pushStatus,
         errorCode: pushStats ? null : "FCM_NOT_DISPATCHED",
       })),
       ...pushedItems.map((it) => ({

@@ -151,14 +151,44 @@ export function AndroidPushBridge({ userRole }: { userRole: UserRole }) {
         })
       );
 
+      // Re-sync token safely on foreground resume or network reconnect (no permission nagging)
+      const resyncIfGranted = async () => {
+        if (cancelled) return;
+        try {
+          const p = await PushNotifications.checkPermissions();
+          if (p.receive === "granted") {
+            await ensureChannelsAndRegister();
+          }
+        } catch {
+          // Non-fatal
+        }
+      };
+
+      const { App } = await import("@capacitor/app");
+      if (!cancelled) {
+        handles.push(
+          await App.addListener("appStateChange", ({ isActive }) => {
+            if (isActive) void resyncIfGranted();
+          })
+        );
+      }
+
+      const onOnline = () => {
+        void resyncIfGranted();
+      };
+      window.addEventListener("online", onOnline);
+
       // Check existing permission status without nagging
       const perm = await PushNotifications.checkPermissions();
-      if (cancelled) return;
+      if (cancelled) {
+        window.removeEventListener("online", onOnline);
+        return;
+      }
 
       if (perm.receive === "granted") {
         setBannerState("hidden");
         await ensureChannelsAndRegister();
-        return;
+        return onOnline;
       }
 
       const dismissed = (() => {
@@ -174,12 +204,17 @@ export function AndroidPushBridge({ userRole }: { userRole: UserRole }) {
       } else if (!dismissed) {
         setBannerState("prompt");
       }
+      return onOnline;
     }
 
-    void init();
+    let onlineListener: (() => void) | undefined;
+    void init().then((fn) => {
+      onlineListener = fn;
+    });
 
     return () => {
       cancelled = true;
+      if (onlineListener) window.removeEventListener("online", onlineListener);
       for (const h of handles) {
         void h.remove();
       }

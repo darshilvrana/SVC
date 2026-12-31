@@ -15,6 +15,7 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 export const CHANNEL_DELIVERY_STATUSES = [
   "CREATED",
   "QUEUED",
+  "ACCEPTED_BY_FCM",
   "DELIVERED",
   "FAILED",
   "SKIPPED",
@@ -26,6 +27,7 @@ export interface ChannelDispatchOutcome {
   channel: NotificationChannel;
   status: ChannelDeliveryStatus;
   queued: number;
+  accepted: number;
   delivered: number;
   failed: number;
   skipped: number;
@@ -53,6 +55,7 @@ export function evaluateSmsChannelPlaceholder(
     channel: "SMS",
     status: "SKIPPED",
     queued: 0,
+    accepted: 0,
     delivered: 0,
     failed: 0,
     skipped: items.length,
@@ -63,6 +66,7 @@ export function evaluateSmsChannelPlaceholder(
 
 /**
  * Builds an honest, independent summary across delivery channels.
+ * NOTE: An FCM HTTP v1 200 OK means ACCEPTED_BY_FCM — NOT device-level DELIVERED.
  */
 export function summarizeChannelResults(input: {
   inAppPersisted: number;
@@ -78,6 +82,7 @@ export function summarizeChannelResults(input: {
     channel: "IN_APP",
     status: input.inAppFailed > 0 ? "FAILED" : "DELIVERED",
     queued: 0,
+    accepted: input.inAppPersisted,
     delivered: input.inAppPersisted,
     failed: input.inAppFailed,
     skipped: 0,
@@ -88,12 +93,13 @@ export function summarizeChannelResults(input: {
         channel: "PUSH",
         status:
           input.push.sent > 0
-            ? "DELIVERED"
+            ? "ACCEPTED_BY_FCM"
             : input.push.failed > 0
             ? "FAILED"
             : "SKIPPED",
         queued: 0,
-        delivered: input.push.sent,
+        accepted: input.push.sent,
+        delivered: 0,
         failed: input.push.failed,
         skipped: input.push.skipped,
       }
@@ -101,6 +107,7 @@ export function summarizeChannelResults(input: {
         channel: "PUSH",
         status: "SKIPPED",
         queued: 0,
+        accepted: 0,
         delivered: 0,
         failed: 0,
         skipped: input.inAppPersisted,
@@ -113,6 +120,7 @@ export function summarizeChannelResults(input: {
       channel: "SMS",
       status: "SKIPPED",
       queued: 0,
+      accepted: 0,
       delivered: 0,
       failed: 0,
       skipped: input.inAppPersisted,

@@ -68,7 +68,24 @@ export function TeacherSettingsView({
     if (loggingOut) return;
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const pushState = (
+        window as Window & {
+          __svcPushState?: { fcmToken: string | null; deviceId: string | null };
+        }
+      ).__svcPushState;
+      if (pushState?.fcmToken || pushState?.deviceId) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fcmToken: pushState.fcmToken,
+            deviceId: pushState.deviceId,
+          }),
+        });
+        if (window.__svcPushState) window.__svcPushState.fcmToken = null;
+      } else {
+        await fetch("/api/auth/logout", { method: "POST" });
+      }
       router.replace("/login");
       router.refresh();
     } catch {

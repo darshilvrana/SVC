@@ -108,6 +108,46 @@ export function sanitizeDeepLinkPath(raw?: string | null): string {
 }
 
 /**
+ * Validates an optional post-login `next` destination (e.g. from a notification tap)
+ * against open-redirect attacks AND role-based portal boundaries.
+ * Returns null if missing or unauthorized for the authenticated user's role.
+ */
+export function resolveSafePostLoginRedirect(
+  rawNext: string | null | undefined,
+  userRole: string
+): string | null {
+  if (!rawNext) return null;
+  const trimmed = rawNext.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+  if (/[<>\\"'\s\r\n]/.test(trimmed)) return null;
+  if (trimmed === "/login" || trimmed.startsWith("/login?")) return null;
+
+  const pathOnly = trimmed.split("?")[0]?.split("#")[0] || "/";
+  if (pathOnly === "/notifications" || pathOnly.startsWith("/notifications/")) {
+    return trimmed.slice(0, 220);
+  }
+  if (pathOnly === "/admin" || pathOnly.startsWith("/admin/")) {
+    return userRole === "ADMIN" || userRole === "OWNER" ? trimmed.slice(0, 220) : null;
+  }
+  if (pathOnly === "/teacher" || pathOnly.startsWith("/teacher/")) {
+    return userRole === "TEACHER" || userRole === "ADMIN" || userRole === "OWNER"
+      ? trimmed.slice(0, 220)
+      : null;
+  }
+  if (pathOnly === "/student" || pathOnly.startsWith("/student/")) {
+    return userRole === "STUDENT" || userRole === "ADMIN" || userRole === "OWNER"
+      ? trimmed.slice(0, 220)
+      : null;
+  }
+  if (pathOnly === "/parent" || pathOnly.startsWith("/parent/")) {
+    return userRole === "PARENT" || userRole === "ADMIN" || userRole === "OWNER"
+      ? trimmed.slice(0, 220)
+      : null;
+  }
+  return null;
+}
+
+/**
  * Privacy-safe minimal lockscreen push payload.
  * Never includes sensitive financial amounts, marks, phone numbers, emails,
  * credentials, or detailed personal data inside the FCM payload.

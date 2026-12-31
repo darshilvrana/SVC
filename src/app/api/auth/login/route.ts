@@ -3,6 +3,7 @@ import { getSql } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
 import { createSession, LOCALE_COOKIE_NAME } from "@/lib/auth/session";
 import { getPortalHome } from "@/lib/auth/permissions";
+import { resolveSafePostLoginRedirect } from "@/lib/push/constants";
 import type { UserRole } from "@/lib/types";
 import {
   checkLoginRateLimitShared,
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
 
   const username = parsed.data.username.trim().toLowerCase();
   const { password, rememberMe } = parsed.data;
+  const rawNext =
+    typeof (body as { next?: unknown })?.next === "string"
+      ? (body as { next: string }).next
+      : null;
   const rateKey = getClientKey(request, username);
 
   const limit = await checkLoginRateLimitShared(rateKey);
@@ -90,7 +95,7 @@ export async function POST(request: Request) {
       role: user.role,
       preferredLocale: user.preferred_locale,
     },
-    redirectTo: getPortalHome(user.role),
+    redirectTo: resolveSafePostLoginRedirect(rawNext, user.role) ?? getPortalHome(user.role),
   });
 
   response.cookies.set(LOCALE_COOKIE_NAME, user.preferred_locale, {

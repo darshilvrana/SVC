@@ -18,6 +18,7 @@ type SqlLike = DbClient;
 
 let schemaCheckCache: { ready: boolean; checkedAt: number } | null = null;
 let reliabilityCheckCache: { ready: boolean; checkedAt: number } | null = null;
+let pushAcceptanceCheckCache: { ready: boolean; checkedAt: number } | null = null;
 const SCHEMA_CACHE_TTL_MS = 60_000;
 
 /**
@@ -58,6 +59,36 @@ export async function isAdvancedNotificationsReady(sqlOverride?: SqlLike): Promi
 export function invalidateNotificationsSchemaCache() {
   schemaCheckCache = null;
   reliabilityCheckCache = null;
+  pushAcceptanceCheckCache = null;
+}
+
+/**
+ * Checks whether Migration 0017 ('ACCEPTED_BY_FCM' status in
+ * notification_delivery_attempts CHECK constraint) has been applied.
+ */
+export async function isPushAcceptanceSchemaReady(sqlOverride?: SqlLike): Promise<boolean> {
+  const now = Date.now();
+  if (pushAcceptanceCheckCache && now - pushAcceptanceCheckCache.checkedAt < SCHEMA_CACHE_TTL_MS) {
+    return pushAcceptanceCheckCache.ready;
+  }
+  const sql = sqlOverride ?? getSql();
+  try {
+    const rows = await sql<{ def: string }[]>`
+      SELECT pg_get_constraintdef(c.oid) AS def
+      FROM pg_constraint c
+      JOIN pg_class t ON t.oid = c.conrelid
+      JOIN pg_namespace n ON n.oid = t.relnamespace
+      WHERE n.nspname = 'public'
+        AND t.relname = 'notification_delivery_attempts'
+        AND c.conname = 'notification_delivery_attempts_status_check'
+      LIMIT 1
+    `;
+    const ready = Boolean(rows[0]?.def && rows[0].def.includes("ACCEPTED_BY_FCM"));
+    pushAcceptanceCheckCache = { ready, checkedAt: now };
+    return ready;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -15,16 +15,28 @@ export async function GET() {
     return NextResponse.json({
       fcmConfigured,
       schemaReady: false,
+      totalDevices: 0,
       activeDevices: 0,
-      stats: { sent: 0, failed: 0, skipped: 0, invalidToken: 0, pending: 0 },
+      stats: {
+        sent: 0,
+        acceptedByFcm: 0,
+        deliveredAck: 0,
+        failed: 0,
+        skipped: 0,
+        invalidToken: 0,
+        pending: 0,
+        retryableCount: 0,
+      },
     });
   }
 
   const [devRows, logRows] = await Promise.all([
-    sql<{ count: number }[]>`
-      SELECT COUNT(*)::int AS count
+    sql<{ total: number; active: number }[]>`
+      SELECT
+        COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE is_active = TRUE)::int AS active
       FROM push_device_tokens
-      WHERE is_active = TRUE AND user_role IN ('STUDENT', 'TEACHER', 'ADMIN', 'OWNER')
+      WHERE user_role IN ('STUDENT', 'TEACHER', 'ADMIN', 'OWNER')
     `,
     sql<
       {
@@ -33,6 +45,7 @@ export async function GET() {
         skipped: number;
         invalid_token: number;
         pending: number;
+        retryable: number;
       }[]
     >`
       SELECT
@@ -40,7 +53,11 @@ export async function GET() {
         COUNT(*) FILTER (WHERE status = 'FAILED')::int AS failed,
         COUNT(*) FILTER (WHERE status = 'SKIPPED')::int AS skipped,
         COUNT(*) FILTER (WHERE status = 'INVALID_TOKEN')::int AS invalid_token,
-        COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending
+        COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending,
+        COUNT(*) FILTER (
+          WHERE (status = 'FAILED' OR (status = 'PENDING' AND updated_at < NOW() - INTERVAL '2 minutes'))
+            AND attempt_count < 5
+        )::int AS retryable
       FROM push_delivery_logs
     `,
   ]);
@@ -49,13 +66,17 @@ export async function GET() {
   return NextResponse.json({
     fcmConfigured,
     schemaReady: true,
-    activeDevices: devRows[0]?.count ?? 0,
+    totalDevices: devRows[0]?.total ?? 0,
+    activeDevices: devRows[0]?.active ?? 0,
     stats: {
       sent: s?.sent ?? 0,
+      acceptedByFcm: s?.sent ?? 0,
+      deliveredAck: 0,
       failed: s?.failed ?? 0,
       skipped: s?.skipped ?? 0,
       invalidToken: s?.invalid_token ?? 0,
       pending: s?.pending ?? 0,
+      retryableCount: s?.retryable ?? 0,
     },
   });
 }

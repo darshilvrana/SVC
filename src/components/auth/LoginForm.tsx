@@ -18,7 +18,13 @@ import { LanguageSelector } from "@/components/brand/LanguageSelector";
 import { BackPill, Button, Input } from "@/components/ui/primitives";
 import { LoginVisual } from "@/components/ui/LoginVisual";
 
-export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
+export function LoginForm({
+  adminProvisioned,
+  nextPath = null,
+}: {
+  adminProvisioned: boolean;
+  nextPath?: string | null;
+}) {
   const { t } = useI18n();
   const router = useRouter();
 
@@ -58,6 +64,7 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
           username: username.trim(),
           password,
           rememberMe,
+          ...(nextPath ? { next: nextPath } : {}),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {

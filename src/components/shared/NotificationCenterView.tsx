@@ -277,6 +277,24 @@ export function NotificationCenterView({
   // Settings state (Admin/Owner)
   const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [pushDiag, setPushDiag] = useState<{
+    fcmConfigured: boolean;
+    schemaReady: boolean;
+    totalDevices: number;
+    activeDevices: number;
+    stats: {
+      acceptedByFcm: number;
+      deliveredAck: number;
+      failed: number;
+      skipped: number;
+      invalidToken: number;
+      pending: number;
+      retryableCount: number;
+    };
+  } | null>(null);
+  const [retryingPush, setRetryingPush] = useState(false);
+  const [pushDiagLoading, setPushDiagLoading] = useState(false);
+  const [pushDiagError, setPushDiagError] = useState(false);
 
   const notifyBell = () => {
     window.dispatchEvent(new Event("svc:notifications-updated"));
@@ -399,17 +417,77 @@ export function NotificationCenterView({
     }
   }, [tab, canCompose, loadHistory]);
 
-  // Load auto-event settings (Admin/Owner)
+  // Load auto-event settings & Android push diagnostics (Admin/Owner)
+  const loadPushDiag = useCallback(async () => {
+    if (!isAdmin) return;
+    setPushDiagLoading(true);
+    setPushDiagError(false);
+    try {
+      const res = await fetch("/api/admin/push/retry", { cache: "no-store" });
+      if (!res.ok) {
+        setPushDiagError(true);
+        return;
+      }
+      const data = await res.json();
+      setPushDiag({
+        fcmConfigured: Boolean(data.fcmConfigured),
+        schemaReady: Boolean(data.schemaReady),
+        totalDevices: Number(data.totalDevices ?? data.activeDevices ?? 0),
+        activeDevices: Number(data.activeDevices ?? 0),
+        stats: {
+          acceptedByFcm: Number(data.stats?.acceptedByFcm ?? data.stats?.sent ?? 0),
+          deliveredAck: Number(data.stats?.deliveredAck ?? 0),
+          failed: Number(data.stats?.failed ?? 0),
+          skipped: Number(data.stats?.skipped ?? 0),
+          invalidToken: Number(data.stats?.invalidToken ?? 0),
+          pending: Number(data.stats?.pending ?? 0),
+          retryableCount: Number(data.stats?.retryableCount ?? 0),
+        },
+      });
+    } catch {
+      setPushDiagError(true);
+    } finally {
+      setPushDiagLoading(false);
+    }
+  }, [isAdmin]);
+
   useEffect(() => {
     if (!isAdmin || tab !== "settings") return;
     void (async () => {
       const res = await fetch("/api/admin/notifications/settings", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.settings) setSettings(data.settings);
-      if (typeof data.migrationPending === "boolean") setSchemaReady(!data.migrationPending);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.settings) setSettings(data.settings);
+        if (typeof data.migrationPending === "boolean") setSchemaReady(!data.migrationPending);
+      }
     })();
-  }, [isAdmin, tab]);
+    void loadPushDiag();
+  }, [isAdmin, tab, loadPushDiag]);
+
+  async function retryFailedPushes() {
+    if (retryingPush) return;
+    setRetryingPush(true);
+    try {
+      const res = await fetch("/api/admin/push/retry", { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify(
+          data.error === "fcmNotConfigured"
+            ? nc.pushDiag.fcmNotConfiguredToast
+            : t.p2.actionFailed,
+          "error"
+        );
+        return;
+      }
+      notify(
+        `Retried ${data.retried ?? 0}: ${data.sent ?? 0} accepted by FCM, ${data.failed ?? 0} failed.`,
+        "success"
+      );
+      void loadPushDiag();
+    } finally {
+      setRetryingPush(false);
+    }
+  }
 
   // Invalidate preview whenever targeting changes
   useEffect(() => {
@@ -1675,6 +1753,7 @@ export function NotificationCenterView({
 
       {/* ==================== AUTO-EVENTS SETTINGS TAB (ADMIN/OWNER) ==================== */}
       {tab === "settings" && isAdmin && (
+        <div className="space-y-4">
         <Card className="p-4 sm:p-6 space-y-5">
           <div>
             <h2 className="text-base font-extrabold text-[#0B1B5B]">{nc.settings.title}</h2>
@@ -1723,6 +1802,166 @@ export function NotificationCenterView({
             </Button>
           </div>
         </Card>
+
+        <Card className="p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-[#0B1B5B]">
+                {nc.pushDiag.title}
+              </h2>
+              <p className="mt-0.5 text-xs text-[#64748B]">
+                {nc.pushDiag.subtitle}
+              </p>
+            </div>
+            {pushDiag && !pushDiagError && (
+              <Badge variant={pushDiag.fcmConfigured ? "success" : "warning"}>
+                {pushDiag.fcmConfigured
+                  ? nc.pushDiag.configured
+                  : nc.pushDiag.credentialsRequired}
+              </Badge>
+            )}
+          </div>
+
+          {pushDiagLoading && !pushDiag ? (
+            <div className="space-y-3" role="status" aria-live="polite">
+              <p className="text-xs font-medium text-[#64748B]">{nc.pushDiag.loading}</p>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {[1, 2, 3, 4].map((n) => (
+                  <div
+                    key={n}
+                    className="h-16 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] animate-pulse"
+                  />
+                ))}
+              </div>
+            </div>
+          ) : pushDiagError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#FECACA] bg-[#FEF2F2]/70 p-4 text-xs space-y-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+                <div>
+                  <p className="font-bold text-[#991B1B]">{nc.pushDiag.errorTitle}</p>
+                  <p className="mt-0.5 text-[#7F1D1D]">{nc.pushDiag.errorBody}</p>
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <Button variant="outline" size="sm" onClick={() => void loadPushDiag()}>
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{nc.pushDiag.retry}</span>
+                </Button>
+              </div>
+            </div>
+          ) : pushDiag ? (
+            <>
+              {pushDiag.totalDevices === 0 &&
+                pushDiag.stats.acceptedByFcm === 0 &&
+                pushDiag.stats.failed === 0 &&
+                pushDiag.stats.skipped === 0 && (
+                  <div className="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-xs text-[#475569]">
+                    <p className="font-bold text-[#0B1B5B]">{nc.pushDiag.emptyTitle}</p>
+                    <p className="mt-0.5">{nc.pushDiag.emptyBody}</p>
+                  </div>
+                )}
+
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.registeredDevices}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#0B1B5B] tabular-nums">
+                    {pushDiag.totalDevices}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.activeTokens}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#047857] tabular-nums">
+                    {pushDiag.activeDevices}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.acceptedByFcm}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#0B1B5B] tabular-nums">
+                    {pushDiag.stats.acceptedByFcm}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.deliveredAck}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#64748B] tabular-nums">
+                    {pushDiag.stats.deliveredAck}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.failed}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#DC2626] tabular-nums">
+                    {pushDiag.stats.failed}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.invalidTokens}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#B45309] tabular-nums">
+                    {pushDiag.stats.invalidToken}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.skipped}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#475569] tabular-nums">
+                    {pushDiag.stats.skipped}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <p className="text-[11px] font-semibold text-[#64748B]">
+                    {nc.pushDiag.retryableQueue}
+                  </p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#0B1B5B] tabular-nums">
+                    {pushDiag.stats.retryableCount}
+                  </p>
+                </div>
+              </div>
+
+              {!pushDiag.fcmConfigured && (
+                <p className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
+                  {nc.pushDiag.configHint}
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={pushDiagLoading}
+                  onClick={() => void loadPushDiag()}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{nc.pushDiag.refresh}</span>
+                </Button>
+                <Button
+                  variant="gold"
+                  size="sm"
+                  loading={retryingPush}
+                  disabled={!pushDiag.fcmConfigured || pushDiag.stats.retryableCount === 0}
+                  onClick={() => void retryFailedPushes()}
+                >
+                  <span>{nc.pushDiag.retryFailed}</span>
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </Card>
+        </div>
       )}
 
       {/* ==================== NOTIFICATION DETAIL MODAL ==================== */}
