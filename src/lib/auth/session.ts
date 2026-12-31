@@ -67,6 +67,7 @@ export async function createSession(
     sameSite: "lax",
     secure: shouldUseSecureCookie(),
     path: "/",
+    maxAge,
     expires: expiresAt,
   });
 

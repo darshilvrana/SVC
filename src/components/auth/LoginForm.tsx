@@ -79,6 +79,16 @@ export function LoginForm({
         return;
       }
 
+      // Immediately flush HttpOnly session cookie to disk in Android Capacitor WebView
+      // so closing/swiping away the app never loses the authenticated session.
+      try {
+        (
+          window as Window & { SvcAndroidCookies?: { flush?: () => void } }
+        ).SvcAndroidCookies?.flush?.();
+      } catch {
+        // Non-fatal on web browsers
+      }
+
       router.replace(data.redirectTo || "/");
       router.refresh();
     } catch {

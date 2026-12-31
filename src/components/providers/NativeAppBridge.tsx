@@ -111,9 +111,18 @@ export function NativeAppBridge() {
       });
       handles.push(backHandle);
 
-      // 4. Foreground resume: re-verify backend health only (never re-submit forms/payments)
+      // 4. App lifecycle: flush cookies on background & re-verify backend health on resume
       const stateHandle = await App.addListener("appStateChange", ({ isActive }) => {
-        if (!isActive) return;
+        if (!isActive) {
+          try {
+            (
+              window as Window & { SvcAndroidCookies?: { flush?: () => void } }
+            ).SvcAndroidCookies?.flush?.();
+          } catch {
+            // Non-fatal
+          }
+          return;
+        }
         void Network.getStatus()
           .then((s) => checkBackendHealth(s.connected))
           .catch(() => checkBackendHealth(navigator.onLine));

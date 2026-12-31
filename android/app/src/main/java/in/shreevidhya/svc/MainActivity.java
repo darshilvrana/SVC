@@ -12,6 +12,7 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.Settings;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.Toast;
@@ -31,10 +32,61 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        enablePersistentCookies();
         createNotificationChannels();
         applySafeAreaInsets();
         attachPrintBridge();
         attachSettingsBridge();
+        attachCookieBridge();
+    }
+
+    @Override
+    public void onPause() {
+        flushCookiesSafely();
+        super.onPause();
+    }
+
+    @Override
+    public void onStop() {
+        flushCookiesSafely();
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroy() {
+        flushCookiesSafely();
+        super.onDestroy();
+    }
+
+    private void enablePersistentCookies() {
+        try {
+            CookieManager cookieManager = CookieManager.getInstance();
+            cookieManager.setAcceptCookie(true);
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                cookieManager.setAcceptThirdPartyCookies(getBridge().getWebView(), false);
+            }
+        } catch (Exception ignored) {
+            // Non-fatal on older WebViews
+        }
+    }
+
+    private void flushCookiesSafely() {
+        try {
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {
+            // Non-fatal
+        }
+    }
+
+    private void attachCookieBridge() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        final WebView webView = getBridge().getWebView();
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void flush() {
+                flushCookiesSafely();
+            }
+        }, "SvcAndroidCookies");
     }
 
     @Override

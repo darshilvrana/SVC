@@ -14,13 +14,21 @@ export default function Loading() {
         aria-hidden="true"
       />
 
-      {/* Ambient radial gold & violet aurora glows */}
+      {/* Ambient radial gold & violet aurora glows (zero GPU blur for fast Android WebView rendering) */}
       <div
-        className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-[#8B5CF6]/20 blur-[110px] animate-svc-pulse-soft"
+        className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(139, 92, 246, 0.24) 0%, rgba(139, 92, 246, 0.06) 45%, transparent 72%)",
+        }}
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -bottom-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-[#F4B400]/16 blur-[100px] animate-svc-pulse-soft"
+        className="pointer-events-none absolute -bottom-24 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(244, 180, 0, 0.20) 0%, rgba(244, 180, 0, 0.05) 45%, transparent 72%)",
+        }}
         aria-hidden="true"
       />
 
@@ -90,8 +98,8 @@ export default function Loading() {
           </defs>
         </svg>
 
-        {/* Floating frosted glass crest housing the SVC mark */}
-        <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl border border-[#F4B400]/45 bg-white/10 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),0_0_32px_rgba(244,180,0,0.22)] backdrop-blur-md animate-svc-float">
+        {/* Crest housing the SVC mark (no backdrop-blur for smooth Android WebView startup) */}
+        <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl border border-[#F4B400]/45 bg-[#122670]/90 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.55),0_0_32px_rgba(244,180,0,0.22)]">
           <SvcMark size={64} />
         </div>
       </div>
