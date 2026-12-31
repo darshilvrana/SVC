@@ -31,6 +31,7 @@ import {
   BookMarked,
   Bell,
   HelpCircle,
+  MessageSquare,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import type { Locale, SessionUser } from "@/lib/types";
@@ -272,6 +273,7 @@ export function PortalShell({
           items: [
             { href: "/admin/announcements", label: t.nav.admin.announcements, icon: Megaphone },
             { href: "/notifications", label: t.phase5c.notificationsNav, icon: Bell },
+            { href: "/admin/sms", label: t.smsCenter.navLabel, icon: MessageSquare },
             { href: "/admin/audit", label: t.phase5c.auditNav, icon: ShieldCheck },
             { href: "/admin/website", label: t.pub.nav.websiteAdmin, icon: Globe },
             { href: "/admin/profile", label: t.nav.student.profile, icon: User },
