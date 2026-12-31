@@ -149,6 +149,7 @@ export interface PushDispatchItem {
   category: string;
   priority: NotificationPriority;
   title: string;
+  body?: string | null;
   linkPath?: string | null;
 }
 
@@ -213,6 +214,7 @@ export async function dispatchPushForNotifications(
       category: notif.category,
       priority: notif.priority,
       title: notif.title,
+      body: notif.body,
       linkPath: notif.linkPath,
     });
 
@@ -351,13 +353,14 @@ export async function retryFailedPushDeliveries(limit = 50): Promise<{
       category: string;
       priority: NotificationPriority;
       title: string;
+      body: string;
       link_path: string | null;
       attempt_count: number;
     }[]
   >`
     SELECT
       l.id AS log_id, l.notification_id, l.device_token_id,
-      d.fcm_token, n.category, l.priority, n.title, n.link_path, l.attempt_count
+      d.fcm_token, n.category, l.priority, n.title, n.body, n.link_path, l.attempt_count
     FROM push_delivery_logs l
     JOIN push_device_tokens d ON d.id = l.device_token_id AND d.is_active = TRUE
     JOIN notifications n ON n.id = l.notification_id
@@ -394,6 +397,7 @@ export async function retryFailedPushDeliveries(limit = 50): Promise<{
       category: row.category,
       priority: row.priority,
       title: row.title,
+      body: row.body,
       linkPath: row.link_path,
     });
     const sendRes = await sendFcmAndroidMessage({

@@ -264,6 +264,7 @@ export async function PATCH(
           category: string;
           priority: NotificationPriority;
           title: string;
+          body: string;
           link_path: string | null;
         }[]
       >`
@@ -274,7 +275,7 @@ export async function PATCH(
           AND n.delivery_status = 'FAILED'
           AND u.id = n.recipient_user_id
           AND u.status = 'ACTIVE'
-        RETURNING n.id, n.recipient_user_id, n.category, n.priority, n.title, n.link_path
+        RETURNING n.id, n.recipient_user_id, n.category, n.priority, n.title, n.body, n.link_path
       `;
       recoveredCount = updated.length;
       for (const row of updated) {
@@ -284,6 +285,7 @@ export async function PATCH(
           category: row.category,
           priority: row.priority,
           title: row.title,
+          body: row.body,
           linkPath: row.link_path,
         });
       }

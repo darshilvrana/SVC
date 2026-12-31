@@ -161,4 +161,54 @@ test("No fake google-services.json committed and .gitignore excludes Firebase se
   assert.ok(gitignore.includes("*service-account*.json"));
 });
 
+test("Phase 11.1: FCM sends actual notification title and body with safe truncation & fallbacks", () => {
+  const constants = read("src/lib/push/constants.ts");
+  assert.doesNotMatch(
+    constants,
+    /Open the SVC app to view the full notification\./,
+    "Generic body placeholder must be removed"
+  );
+  assert.match(constants, /function normalizePushText/);
+  assert.match(constants, /normalizePushText\(input\.title,\s*100\)/);
+  assert.match(constants, /normalizePushText\(input\.body,\s*240\)/);
+  assert.match(constants, /actualTitle \|\| getFallbackTitleForCategory\(cat\)/);
+  assert.match(constants, /actualBody \|\| "Open SVC to view details\."/);
+
+  // Lock screen visibility explicitly PUBLIC (still respects Android OS settings)
+  const fcm = read("src/lib/push/fcm.ts");
+  assert.match(fcm, /visibility:\s*"PUBLIC"/);
+
+  // Every dispatch / retry / reminder path must forward actual body
+  const dbPush = read("src/lib/db/push.ts");
+  assert.match(dbPush, /body\?:\s*string\s*\|\s*null/);
+  assert.match(dbPush, /body:\s*notif\.body/);
+  assert.match(dbPush, /n\.body/);
+  assert.match(dbPush, /body:\s*row\.body/);
+
+  const dbNotif = read("src/lib/db/notifications.ts");
+  assert.equal((dbNotif.match(/body:\s*bodies\[j\]/g) || []).length, 2);
+
+  const campPatch = read("src/app/api/notifications/campaigns/[id]/route.ts");
+  assert.match(campPatch, /n\.body/);
+  assert.match(campPatch, /body:\s*row\.body/);
+
+  const reminders = read("src/app/api/admin/reminders/run/route.ts");
+  assert.match(reminders, /const body = `Scheduled for/);
+  assert.match(reminders, /\bbody,\s*linkPath:/);
+
+  // Functional simulation of normalizePushText & fallback behavior
+  const norm = (raw, maxLen) => {
+    if (!raw) return "";
+    const cleaned = raw.replace(/\u0000/g, "").replace(/\r?\n+/g, " ").replace(/\s+/g, " ").trim();
+    if (cleaned.length <= maxLen) return cleaned;
+    return `${cleaned.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+  };
+  assert.equal(norm("  Mid-Term Exam  \n  Notice ", 100), "Mid-Term Exam Notice");
+  assert.equal(norm("Line 1\n\nLine 2", 240), "Line 1 Line 2");
+  assert.equal(norm("   ", 240), "");
+  const longText = "A".repeat(300);
+  assert.equal(norm(longText, 240).length, 240);
+  assert.ok(norm(longText, 240).endsWith("…"));
+});
+
 console.log(`\nALL ${passed}/${passed} PHASE 11 FCM READINESS CHECKS PASSED!`);

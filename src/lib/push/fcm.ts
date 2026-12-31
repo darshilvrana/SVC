@@ -180,6 +180,7 @@ export async function sendFcmAndroidMessage(req: FcmSendRequest): Promise<FcmSen
           channel_id: channel.id,
           sound: "default",
           color: "#0B1B5B",
+          visibility: "PUBLIC",
           default_vibrate_timings: channel.vibration,
           notification_priority:
             req.priority === "URGENT"

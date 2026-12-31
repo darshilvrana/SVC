@@ -69,12 +69,13 @@ export async function POST(request: Request) {
         const notifId = crypto.randomUUID();
         const dedupeKey = `EXAM_REMINDER:${exam.id}:${st.user_id}:${today}`;
         const title = `Upcoming Exam: ${exam.name}`;
+        const body = `Scheduled for ${exam.exam_date}. Please check your portal for details.`;
         const res = await tx`
           INSERT INTO notifications (id, recipient_user_id, category, title, body, link_path, dedupe_key)
           VALUES (
             ${notifId}, ${st.user_id}, 'EXAM',
             ${title},
-            ${`Scheduled for ${exam.exam_date}. Please check your portal for details.`},
+            ${body},
             '/student/exams', ${dedupeKey}
           )
           ON CONFLICT (dedupe_key) DO NOTHING
@@ -88,6 +89,7 @@ export async function POST(request: Request) {
             category: "EXAM",
             priority: "IMPORTANT",
             title,
+            body,
             linkPath: "/student/exams",
           });
         }

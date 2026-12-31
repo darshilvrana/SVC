@@ -147,92 +147,67 @@ export function resolveSafePostLoginRedirect(
   return null;
 }
 
+function normalizePushText(raw: string | null | undefined, maxLen: number): string {
+  if (!raw) return "";
+  const cleaned = raw
+    .replace(/\u0000/g, "")
+    .replace(/\r?\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`;
+}
+
+function getFallbackTitleForCategory(category: string): string {
+  switch (category) {
+    case "PAYMENT":
+      return "Payment Update";
+    case "FEE":
+    case "FEE_REMINDER":
+      return "Fee Notice";
+    case "RESULT":
+      return "Result Published";
+    case "ATTENDANCE":
+      return "Attendance Alert";
+    case "EXAM":
+      return "Examination Update";
+    case "ASSIGNMENT":
+    case "HOMEWORK":
+      return "New Assignment";
+    case "TIMETABLE":
+    case "SCHEDULE":
+      return "Schedule Updated";
+    case "MATERIAL":
+      return "New Study Material";
+    case "EMERGENCY":
+      return "Urgent Notice";
+    default:
+      return "SVC Notification";
+  }
+}
+
 /**
- * Privacy-safe minimal lockscreen push payload.
- * Never includes sensitive financial amounts, marks, phone numbers, emails,
- * credentials, or detailed personal data inside the FCM payload.
+ * Builds the Android FCM push notification payload using the actual
+ * SVC notification title and description.
+ * - Never replaces valid notification text with generic placeholders.
+ * - Normalizes whitespace/control characters and truncates safely for FCM limits.
+ * - Falls back to sensible defaults ONLY when actual title or body is missing/empty.
  */
 export function buildSafePushContent(input: {
   category: string;
   priority: NotificationPriority;
   title: string;
+  body?: string | null;
   linkPath?: string | null;
 }): { title: string; body: string; linkPath: string } {
   const cat = (input.category || "GENERAL").toUpperCase();
   const safeLink = sanitizeDeepLinkPath(input.linkPath);
+  const actualTitle = normalizePushText(input.title, 100);
+  const actualBody = normalizePushText(input.body, 240);
 
-  // Strip currency figures or long details for financial/result categories on lockscreen
-  switch (cat) {
-    case "PAYMENT":
-      return {
-        title: "SVC • Payment Update",
-        body: "A fee payment update is available. Open SVC to view details.",
-        linkPath: safeLink,
-      };
-    case "FEE":
-    case "FEE_REMINDER":
-      return {
-        title: "SVC • Fee Notice",
-        body: "You have a new fee notice. Open SVC to view your account.",
-        linkPath: safeLink,
-      };
-    case "RESULT":
-      return {
-        title: "SVC • Result Published",
-        body: "New examination results are available. Open SVC to view.",
-        linkPath: safeLink,
-      };
-    case "ATTENDANCE":
-      return {
-        title: "SVC • Attendance Alert",
-        body: "Your attendance record was updated. Open SVC to check.",
-        linkPath: safeLink,
-      };
-    case "EXAM":
-      return {
-        title: "SVC • Examination Update",
-        body: "Check SVC for upcoming examination details.",
-        linkPath: safeLink,
-      };
-    case "ASSIGNMENT":
-    case "HOMEWORK":
-      return {
-        title: "SVC • New Assignment",
-        body: "A new assignment update is available. Open SVC to view.",
-        linkPath: safeLink,
-      };
-    case "TIMETABLE":
-    case "SCHEDULE":
-      return {
-        title: "SVC • Schedule Updated",
-        body: "Your class timetable or schedule has been updated. Open SVC.",
-        linkPath: safeLink,
-      };
-    case "MATERIAL":
-      return {
-        title: "SVC • New Study Material",
-        body: "New study material has been uploaded. Open SVC to access.",
-        linkPath: safeLink,
-      };
-    case "EMERGENCY":
-      return {
-        title: "SVC • Urgent Notice",
-        body: "An urgent notice requires your attention. Open SVC now.",
-        linkPath: safeLink,
-      };
-    default: {
-      // Safe concise title only (strip digits-heavy financial strings)
-      const cleanedTitle = input.title
-        .replace(/Rs\.?\s*[\d,]+(?:\.\d+)?/gi, "")
-        .replace(/₹\s*[\d,]+(?:\.\d+)?/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 80);
-      return {
-        title: cleanedTitle ? `SVC • ${cleanedTitle}` : "SVC • New Notification",
-        body: "Open the SVC app to view the full notification.",
-        linkPath: safeLink,
-      };
-    }
-  }
+  return {
+    title: actualTitle || getFallbackTitleForCategory(cat),
+    body: actualBody || "Open SVC to view details.",
+    linkPath: safeLink,
+  };
 }

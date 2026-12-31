@@ -313,6 +313,7 @@ export async function createBulkNotifications(
             category: chunk[j].category,
             priority: chunk[j].priority ?? "NORMAL",
             title: titles[j],
+            body: bodies[j],
             linkPath: links[j],
           });
         }
@@ -344,6 +345,7 @@ export async function createBulkNotifications(
             category: chunk[j].category,
             priority: chunk[j].priority ?? "NORMAL",
             title: titles[j],
+            body: bodies[j],
             linkPath: links[j],
           });
         }
