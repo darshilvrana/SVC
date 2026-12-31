@@ -79,60 +79,81 @@ export function StudentFeesView({
         badge={<Badge variant={statusVariant}>{statusLabel}</Badge>}
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card accent="indigo" className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-              {t.student.totalFees}
-            </p>
-            <p className="mt-1.5 text-2xl font-extrabold text-[#0B1B5B] tabular-nums">
-              <AnimatedNumber
-                value={feeSummary.totalFees}
-                locale={locale}
-                formatter={(v) => formatCurrencyINR(v, locale)}
-              />
-            </p>
-          </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E0E7FF] text-[#0B1B5B]">
-            <Wallet className="h-5 w-5" aria-hidden="true" />
-          </span>
-        </Card>
+      {/* Editorial Royal Indigo Fee Summary Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-svc-gradient-deep p-5 text-white shadow-[0_18px_40px_-16px_rgba(11,27,91,0.45)] sm:p-7 animate-svc-enter">
+        <span
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F4B400]/80 to-transparent"
+          aria-hidden="true"
+        />
+        <div
+          className="svc-glow-gold pointer-events-none absolute -right-14 -top-14 h-56 w-56 rounded-full opacity-55"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-white/14 bg-white/9 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                  {t.student.totalFees}
+                </p>
+                <Wallet className="h-4 w-4 text-[#F4B400]" aria-hidden="true" />
+              </div>
+              <p className="mt-1.5 text-2xl font-black text-white svc-num">
+                <AnimatedNumber
+                  value={feeSummary.totalFees}
+                  locale={locale}
+                  formatter={(v) => formatCurrencyINR(v, locale)}
+                />
+              </p>
+            </div>
 
-        <Card className="border-t-2 border-t-[#059669] bg-gradient-to-br from-[#ECFDF5]/80 to-white flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#065F46]">
-              {t.student.paidFees}
-            </p>
-            <p className="mt-1.5 text-2xl font-extrabold text-[#047857] tabular-nums">
-              <AnimatedNumber
-                value={feeSummary.paidFees}
-                locale={locale}
-                formatter={(v) => formatCurrencyINR(v, locale)}
-              />
-            </p>
-          </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D1FAE5] text-[#047857]">
-            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-          </span>
-        </Card>
+            <div className="rounded-2xl border border-[#34D399]/35 bg-[#059669]/18 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#A7F3D0]">
+                  {t.student.paidFees}
+                </p>
+                <CheckCircle2 className="h-4 w-4 text-[#6EE7B7]" aria-hidden="true" />
+              </div>
+              <p className="mt-1.5 text-2xl font-black text-white svc-num">
+                <AnimatedNumber
+                  value={feeSummary.paidFees}
+                  locale={locale}
+                  formatter={(v) => formatCurrencyINR(v, locale)}
+                />
+              </p>
+            </div>
 
-        <Card accent="gold" className="bg-gradient-to-br from-[#FFFBEB]/80 to-white flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#92400E]">
-              {t.student.remainingFees}
-            </p>
-            <p className="mt-1.5 text-2xl font-extrabold text-[#B45309] tabular-nums">
-              <AnimatedNumber
-                value={feeSummary.remainingFees}
-                locale={locale}
-                formatter={(v) => formatCurrencyINR(v, locale)}
-              />
-            </p>
+            <div className="rounded-2xl border border-[#F4B400]/40 bg-[#F4B400]/16 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">
+                  {t.student.remainingFees}
+                </p>
+                <Clock className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
+              </div>
+              <p className="mt-1.5 text-2xl font-black text-white svc-num">
+                <AnimatedNumber
+                  value={feeSummary.remainingFees}
+                  locale={locale}
+                  formatter={(v) => formatCurrencyINR(v, locale)}
+                />
+              </p>
+            </div>
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
-            <Clock className="h-5 w-5" aria-hidden="true" />
-          </span>
-        </Card>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-[#E0E7FF]">{t.student.feeProgress}</span>
+              <span className="text-[#FDE68A] svc-num">{feeSummary.progressPercent}%</span>
+            </div>
+            <ProgressBar value={feeSummary.progressPercent} tone="gold" className="h-3" />
+            {feeSummary.overpaidAmount > 0 && (
+              <p className="text-xs font-semibold text-[#FDE68A]">
+                {t.p2.fees.overpaidNote}: {formatCurrencyINR(feeSummary.overpaidAmount, locale)}
+              </p>
+            )}
+            <p className="text-[11px] text-[#CBD5E1]">{t.student.feeNote}</p>
+          </div>
+        </div>
       </div>
 
       {/* Installment & Discounted Full-Payment Breakdown (read-only) */}
@@ -247,20 +268,6 @@ export function StudentFeesView({
           </div>
         </Card>
       )}
-
-      <Card>
-        <div className="mb-2.5 flex items-center justify-between text-xs font-bold">
-          <span className="text-[#0B1B5B]">{t.student.feeProgress}</span>
-          <span className="text-[#475569] tabular-nums">{feeSummary.progressPercent}%</span>
-        </div>
-        <ProgressBar value={feeSummary.progressPercent} tone="gold" />
-        {feeSummary.overpaidAmount > 0 && (
-          <p className="mt-2.5 text-xs font-semibold text-[#6D28D9]">
-            {t.p2.fees.overpaidNote}: {formatCurrencyINR(feeSummary.overpaidAmount, locale)}
-          </p>
-        )}
-        <p className="mt-3 text-xs text-[#64748B]">{t.student.feeNote}</p>
-      </Card>
 
       {payments.length === 0 ? (
         <EmptyState

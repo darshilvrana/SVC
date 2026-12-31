@@ -25,7 +25,6 @@ export function ProgressRing({
 }) {
   const uid = useId().replace(/:/g, "");
   const gradId = `svc-ring-${uid}`;
-  const glowId = `svc-glow-${uid}`;
 
   const clamped = Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
   const radius = (size - strokeWidth) / 2;
@@ -41,19 +40,24 @@ export function ProgressRing({
 
   return (
     <div
+      role="progressbar"
+      aria-valuenow={Math.round(clamped)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={label ? `${label}: ${Math.round(clamped)}%` : `${Math.round(clamped)}%`}
       className="relative inline-flex items-center justify-center select-none"
       style={{ width: size, height: size }}
     >
-      {/* Subtle ambient outer halo */}
+      {/* Lightweight GPU-free radial glow halo (no SVG feGaussianBlur or CSS blur-xl) */}
       <div
-        className="pointer-events-none absolute inset-2 rounded-full blur-xl opacity-25 transition-opacity duration-500"
-        style={{ background: `radial-gradient(circle, ${color} 0%, transparent 70%)` }}
+        className="pointer-events-none absolute inset-0 rounded-full opacity-35"
+        style={{ background: `radial-gradient(circle, ${color}55 0%, transparent 68%)` }}
         aria-hidden="true"
       />
       <svg
         width={size}
         height={size}
-        className="-rotate-90 drop-shadow-[0_4px_12px_rgba(11,27,91,0.14)]"
+        className="-rotate-90"
         aria-hidden="true"
       >
         <defs>
@@ -61,13 +65,6 @@ export function ProgressRing({
             <stop offset="0%" stopColor={color} />
             <stop offset="100%" stopColor={endStop} />
           </linearGradient>
-          <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="2" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
         {/* Subtle decorative inner hairline */}
@@ -91,7 +88,7 @@ export function ProgressRing({
           strokeWidth={strokeWidth}
         />
 
-        {/* Animated Gradient Arc */}
+        {/* Smooth Gradient Arc */}
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -102,8 +99,7 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          filter={clamped > 0 ? `url(#${glowId})` : undefined}
-          style={{ transition: "stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1)" }}
+          style={{ transition: "stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)" }}
         />
       </svg>
 
@@ -112,11 +108,11 @@ export function ProgressRing({
         style={{ width: safeTextWidth }}
       >
         <span
-          className={`tabular-nums font-extrabold tracking-tight leading-none ${
+          className={`svc-num font-extrabold tracking-tight leading-none ${
             size >= 140 ? "text-[1.75rem]" : size >= 118 ? "text-2xl" : "text-xl"
           } ${variant === "dark" ? "text-white" : "text-[#0B1B5B]"}`}
         >
-          {clamped}%
+          {Math.round(clamped)}%
         </span>
         {label && (
           <span

@@ -8,7 +8,7 @@ Shree Vidhya Coaching Classes (SVC) uses **Capacitor 9** to wrap the hosted prod
 |---|---|
 | App Name | Shree Vidhya Coaching Classes |
 | Application ID | `in.shreevidhya.svc` |
-| Web Delivery Strategy | **Option A — Hosted HTTPS WebView** (`https://svc-three.vercel.app`) |
+| Web Delivery Strategy | **Option A — Hosted HTTPS WebView** (`https://svc-in.vercel.app`) |
 | Offline Fallback Shell | `capacitor-web/index.html` (Royal Indigo & Gold) |
 | Android Platform | `android/` (`minSdkVersion = 26`, `compileSdkVersion = 37`, `targetSdkVersion = 37`) |
 | Web Debug Bridge | Disabled (`webContentsDebuggingEnabled: false`) |
@@ -24,7 +24,7 @@ Option A guarantees:
 - Zero duplicated backend, database, or auth code.
 - Website updates go live instantly for Android users without rebuilding the APK.
 - All server-side RBAC, CSRF/SameSite protections, CSP headers, and `HttpOnly` cookies stay intact.
-- `capacitor-web/index.html` provides an explicit offline fallback screen when the device cannot reach `https://svc-three.vercel.app`.
+- `capacitor-web/index.html` provides an explicit offline fallback screen when the device cannot reach `https://svc-in.vercel.app`.
 
 ---
 
@@ -82,7 +82,7 @@ Debug APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
   3. Online and healthy.
   Never retries POST/payment/financial mutations automatically.
 - **Hardware back button:** Closes open dialogs (`[role="dialog"][aria-modal="true"]`) first → navigates `window.history.back()` on nested routes → exits cleanly only from root screens (`/`, `/login`, `/admin`, `/teacher`, `/student`, `/parent`).
-- **External links & private downloads:** Links pointing outside `https://svc-three.vercel.app` (including short-lived signed Supabase Storage download URLs) open via `@capacitor/browser` so untrusted origins never access the WebView bridge.
+- **External links & private downloads:** Links pointing outside `https://svc-in.vercel.app` (including short-lived signed Supabase Storage download URLs) open via `@capacitor/browser` so untrusted origins never access the WebView bridge.
 - **Foreground resume:** Re-checks `/api/health` once when returning from background.
 
 ---

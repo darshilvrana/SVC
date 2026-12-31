@@ -104,7 +104,42 @@
   </head>
   <body>
     <main>
-      <img src="./icon.svg" alt="SVC Logo" class="logo" />
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 128 128"
+        fill="none"
+        class="logo"
+        role="img"
+        aria-label="SVC Logo"
+      >
+        <defs>
+          <linearGradient id="svc-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0B1B5B" />
+            <stop offset="65%" stop-color="#132A7A" />
+            <stop offset="100%" stop-color="#1E3A8A" />
+          </linearGradient>
+          <linearGradient id="svc-gold" x1="32" y1="16" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFD54F" />
+            <stop offset="55%" stop-color="#F4B400" />
+            <stop offset="100%" stop-color="#D99B00" />
+          </linearGradient>
+        </defs>
+        <rect width="128" height="128" rx="28" fill="url(#svc-bg)" />
+        <rect x="4" y="4" width="120" height="120" rx="24" stroke="url(#svc-gold)" stroke-width="2" stroke-opacity="0.45" />
+        <path d="M64 16L68.8 29.2L82 34L68.8 38.8L64 52L59.2 38.8L46 34L59.2 29.2L64 16Z" fill="url(#svc-gold)" />
+        <circle cx="64" cy="34" r="3" fill="#FFFBEB" />
+        <path d="M36 52C44 43 53.5 39 64 39C74.5 39 84 43 92 52" stroke="#F4B400" stroke-width="2" stroke-linecap="round" stroke-opacity="0.55" />
+        <path d="M64 60C55 54 41 53 26 57V94C41 90 54 91.5 64 98V60Z" fill="#F8FAFC" fill-opacity="0.96" />
+        <path d="M64 60C55 54 41 53 26 57V94C41 90 54 91.5 64 98V60Z" stroke="#E0E7FF" stroke-width="1.5" />
+        <path d="M64 60C73 54 87 53 102 57V94C87 90 74 91.5 64 98V60Z" fill="#FFFFFF" />
+        <path d="M64 60C73 54 87 53 102 57V94C87 90 74 91.5 64 98V60Z" stroke="#E0E7FF" stroke-width="1.5" />
+        <path d="M22 97C39 92 52 94 64 102C76 94 89 92 106 97" stroke="url(#svc-gold)" stroke-width="4.5" stroke-linecap="round" />
+        <path d="M64 60V100" stroke="#0B1B5B" stroke-width="2.5" stroke-opacity="0.25" />
+        <path d="M35 67C43 65 51 65.5 57 68" stroke="#0B1B5B" stroke-width="2" stroke-linecap="round" stroke-opacity="0.2" />
+        <path d="M35 76C43 74 51 74.5 57 77" stroke="#0B1B5B" stroke-width="2" stroke-linecap="round" stroke-opacity="0.2" />
+        <path d="M93 67C85 65 77 65.5 71 68" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-opacity="0.28" />
+        <path d="M93 76C85 74 77 74.5 71 77" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-opacity="0.28" />
+      </svg>
       <h1>Shree Vidhya Coaching Classes</h1>
       <p class="tagline">Learn &bull; Grow &bull; Excel</p>
       <div class="card">
@@ -118,7 +153,7 @@
       </div>
     </main>
     <script>
-      const ORIGIN = "https://svc-three.vercel.app";
+      const ORIGIN = "https://svc-in.vercel.app";
       const HEALTH_URL = ORIGIN + "/api/health";
       const btn = document.getElementById("retry");
       const statusEl = document.getElementById("status");
@@ -142,7 +177,22 @@
           }
           statusEl.textContent = "SVC server is temporarily unavailable. Please try again.";
         } catch {
-          statusEl.textContent = "Unable to reach SVC. Check your internet connection.";
+          try {
+            const ctrl2 = new AbortController();
+            const timer2 = setTimeout(() => ctrl2.abort(), 6000);
+            await fetch(HEALTH_URL, {
+              method: "GET",
+              mode: "no-cors",
+              cache: "no-store",
+              signal: ctrl2.signal,
+            });
+            clearTimeout(timer2);
+            statusEl.textContent = "Connected! Opening SVC...";
+            window.location.replace(ORIGIN + "/");
+            return;
+          } catch {
+            statusEl.textContent = "Unable to reach SVC. Check your internet connection.";
+          }
         } finally {
           btn.disabled = false;
         }

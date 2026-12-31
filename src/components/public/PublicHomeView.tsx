@@ -25,6 +25,7 @@ import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/primitives";
 import { SvcMark } from "@/components/brand/SvcLogo";
 import { LoginVisual } from "@/components/ui/LoginVisual";
+import { RevealOnScroll } from "@/components/animation/MotionPrimitives";
 
 const CAT_ICON = {
   school: BookOpen,
@@ -35,21 +36,21 @@ const CAT_ICON = {
 
 const CAT_STYLE: Record<
   string,
-  { bar: string; glow: string; iconBg: string }
+  { bar: string; radial: string; iconBg: string }
 > = {
   "school-education": {
     bar: "from-[#0B1B5B] via-[#2563EB] to-[#8B5CF6]",
-    glow: "bg-[#60A5FA]/20 group-hover:bg-[#60A5FA]/35",
+    radial: "radial-gradient(circle, rgba(96,165,250,0.22) 0%, rgba(96,165,250,0.04) 48%, transparent 74%)",
     iconBg: "from-[#0B1B5B] to-[#1D4ED8]",
   },
   "college-commerce": {
     bar: "from-[#0B1B5B] via-[#F4B400] to-[#D97706]",
-    glow: "bg-[#F4B400]/20 group-hover:bg-[#F4B400]/35",
+    radial: "radial-gradient(circle, rgba(244,180,0,0.22) 0%, rgba(244,180,0,0.04) 48%, transparent 74%)",
     iconBg: "from-[#0B1B5B] to-[#1E3A8A]",
   },
   diploma: {
     bar: "from-[#4C1D95] via-[#8B5CF6] to-[#0B1B5B]",
-    glow: "bg-[#8B5CF6]/20 group-hover:bg-[#8B5CF6]/35",
+    radial: "radial-gradient(circle, rgba(139,92,246,0.22) 0%, rgba(139,92,246,0.04) 48%, transparent 74%)",
     iconBg: "from-[#312E81] to-[#6D28D9]",
   },
 };
@@ -119,23 +120,23 @@ export function PublicHomeView({
         <LoginVisual />
         {/* Ambient radial accents */}
         <div
-          className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#3B82F6]/20 blur-3xl"
+          className="svc-glow-cyan pointer-events-none absolute -left-24 top-10 h-80 w-80 rounded-full"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full bg-[#F4B400]/14 blur-3xl"
+          className="svc-glow-gold pointer-events-none absolute -right-16 bottom-0 h-80 w-80 rounded-full opacity-75"
           aria-hidden="true"
         />
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-22 lg:px-8 lg:py-24">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-7 space-y-5 sm:space-y-6 animate-svc-enter">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#F4B400]/45 bg-[#F4B400]/15 px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] backdrop-blur-xs shadow-[0_0_24px_-6px_rgba(244,180,0,0.4)]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#F4B400]/45 bg-[#F4B400]/16 px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] shadow-[0_0_20px_-6px_rgba(244,180,0,0.35)]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.pub.hero.badge}</span>
               </div>
 
-              <h1 className="text-3xl font-extrabold tracking-tight leading-[1.14] sm:text-4xl lg:text-[52px]">
+              <h1 className="text-[clamp(1.85rem,1.25rem+2.2vw,3.25rem)] font-extrabold tracking-tight leading-[1.14] text-balance">
                 {heroTitle}
               </h1>
 
@@ -157,13 +158,13 @@ export function PublicHomeView({
                 </Link>
                 <Link
                   href="/admission"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#F4B400]/45 bg-[#F4B400]/14 px-5 py-3 text-sm font-bold text-[#FDE68A] backdrop-blur-xs transition-all hover:bg-[#F4B400]/24 hover:text-white svc-focus"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#F4B400]/45 bg-[#F4B400]/16 px-5 py-3 text-sm font-bold text-[#FDE68A] transition-colors hover:bg-[#F4B400]/26 hover:text-white svc-focus"
                 >
                   <span>{t.admission.title}</span>
                 </Link>
                 <Link
                   href={authHref}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-xs transition-all hover:bg-white/18 hover:border-[#F4B400]/50 svc-focus"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/12 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20 hover:border-[#F4B400]/50 svc-focus"
                 >
                   <LogIn className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
                   <span>{authLabel}</span>
@@ -176,7 +177,7 @@ export function PublicHomeView({
                   <Link
                     key={cat.id}
                     href={`/courses?category=${cat.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[11px] font-semibold text-[#E0E7FF] backdrop-blur-xs transition-colors hover:border-[#F4B400]/45 hover:text-white"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/18 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-[#E0E7FF] transition-colors hover:border-[#F4B400]/45 hover:text-white"
                   >
                     <span>{cat.name[locale] || cat.name.en}</span>
                     <span className="rounded-full bg-[#F4B400]/20 px-1.5 py-0.5 text-[10px] font-bold text-[#FDE68A]">
@@ -249,52 +250,53 @@ export function PublicHomeView({
         </div>
       </section>
 
-      {/* Institute Highlights Strip (Student & Parent Overview) */}
-      <section className="relative z-20 mx-auto -mt-6 max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E8F0] bg-white/95 p-3 shadow-[0_14px_34px_-16px_rgba(11,27,91,0.22)] backdrop-blur-md sm:grid-cols-4 sm:gap-4 sm:p-4">
-          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/60 bg-[#F8FAFC] px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/20">
-            <span className="text-lg font-black tracking-tight text-[#0B1B5B] sm:text-xl">
+      {/* Institute Highlights Strip (GPU-free crisp elevation) */}
+      <section className="relative z-20 mx-auto -mt-7 max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-3 shadow-[0_18px_42px_-18px_rgba(11,27,91,0.24)] sm:grid-cols-4 sm:gap-4 sm:p-4">
+          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/70 bg-gradient-to-b from-[#F8FAFC] to-white px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/25">
+            <span className="svc-num text-xl font-black tracking-tight text-[#0B1B5B] sm:text-2xl">
               {totalCourses}
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
               Active Courses
             </span>
           </div>
-          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/60 bg-[#F8FAFC] px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/20">
-            <span className="text-lg font-black tracking-tight text-[#0B1B5B] sm:text-xl">
+          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/70 bg-gradient-to-b from-[#F8FAFC] to-white px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/25">
+            <span className="text-xl font-black tracking-tight text-[#0B1B5B] sm:text-2xl">
               Std 1–12
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
               School Coaching
             </span>
           </div>
-          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/60 bg-[#F8FAFC] px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/20">
-            <span className="text-lg font-black tracking-tight text-[#0B1B5B] sm:text-xl">
+          <div className="flex flex-col items-center rounded-xl border border-[#E2E8F0]/70 bg-gradient-to-b from-[#F8FAFC] to-white px-3 py-3.5 text-center transition-colors hover:border-[#0B1B5B]/25">
+            <span className="text-xl font-black tracking-tight text-[#0B1B5B] sm:text-2xl">
               F.Y. – T.Y.
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#64748B]">
               College Commerce
             </span>
           </div>
-          <div className="flex flex-col items-center rounded-xl border border-[#FDE68A]/80 bg-[#FFFBEB] px-3 py-3.5 text-center transition-colors hover:border-[#F4B400]/60">
-            <span className="text-lg font-black tracking-tight text-[#B45309] sm:text-xl">
+          <div className="flex flex-col items-center rounded-xl border border-[#FDE68A] bg-gradient-to-b from-[#FFFBEB] to-[#FEF3C7]/45 px-3 py-3.5 text-center transition-colors hover:border-[#F4B400]/70">
+            <span className="text-xl font-black tracking-tight text-[#B45309] sm:text-2xl">
               Regular
             </span>
             <span className="mt-0.5 text-[11px] font-semibold text-[#92400E]">
-              Tests & Revision
+              Tests &amp; Revision
             </span>
           </div>
         </div>
       </section>
 
-      {/* Educational Categories — Whole-Card Clickable & Artistic */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      {/* Educational Categories — Whole-Card Clickable & Editorial */}
+      <RevealOnScroll className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="mb-9 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-[#8B5CF6] mb-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#7C3AED] mb-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F4B400]" aria-hidden="true" />
               {t.brand.shortName} • {t.pub.footer.programs}
             </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#0B1B5B] sm:text-3xl">
+            <h2 className="svc-h2 text-[#0B1B5B]">
               {t.pub.sections.categoriesTitle}
             </h2>
             <p className="mt-1.5 text-sm text-[#64748B] max-w-2xl">
@@ -303,7 +305,7 @@ export function PublicHomeView({
           </div>
           <Link
             href="/courses"
-            className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/35 hover:shadow-sm"
+            className="group inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/35 hover:shadow-sm svc-focus"
           >
             <span>{t.pub.sections.viewAllCourses}</span>
             <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -311,11 +313,11 @@ export function PublicHomeView({
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {categories.map((cat) => {
+          {categories.map((cat, idx) => {
             const Icon = CAT_ICON[cat.icon] ?? GraduationCap;
             const style = CAT_STYLE[cat.slug] ?? {
               bar: "from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]",
-              glow: "bg-[#8B5CF6]/20 group-hover:bg-[#8B5CF6]/35",
+              radial: "radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 72%)",
               iconBg: "from-[#0B1B5B] to-[#1D3B94]",
             };
             return (
@@ -329,9 +331,10 @@ export function PublicHomeView({
                   className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${style.bar}`}
                   aria-hidden="true"
                 />
-                {/* Artistic Corner Aura */}
+                {/* GPU-free Radial Corner Aura */}
                 <span
-                  className={`pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full blur-2xl transition-all duration-300 ${style.glow}`}
+                  className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+                  style={{ background: style.radial }}
                   aria-hidden="true"
                 />
 
@@ -342,9 +345,14 @@ export function PublicHomeView({
                     >
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </div>
-                    <Badge variant="gold">
-                      {cat.courses.length} {t.student.coursesCount}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <span className="svc-num text-xs font-black text-[#CBD5E1] transition-colors group-hover:text-[#F4B400]">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <Badge variant="gold">
+                        {cat.courses.length} {t.student.coursesCount}
+                      </Badge>
+                    </div>
                   </div>
 
                   <div>
@@ -358,7 +366,7 @@ export function PublicHomeView({
                 </div>
 
                 <div className="relative z-10 mt-6 flex items-center justify-between border-t border-[#E2E8F0]/80 pt-4 text-xs font-bold text-[#0B1B5B]">
-                  <span className="transition-colors group-hover:text-[#8B5CF6]">
+                  <span className="transition-colors group-hover:text-[#7C3AED]">
                     {t.pub.courses.viewDetails}
                   </span>
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E0E7FF]/75 text-[#0B1B5B] transition-all duration-200 group-hover:bg-[#0B1B5B] group-hover:text-[#F4B400]">
@@ -372,18 +380,18 @@ export function PublicHomeView({
             );
           })}
         </div>
-      </section>
+      </RevealOnScroll>
 
       {/* Why Choose SVC — Artistic Numbered Cards */}
       <section className="relative overflow-hidden border-y border-[#E2E8F0] bg-white">
-        <div className="svc-dot-pattern absolute inset-0 opacity-25 pointer-events-none" aria-hidden="true" />
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <div className="svc-dot-pattern absolute inset-0 opacity-22 pointer-events-none" aria-hidden="true" />
+        <RevealOnScroll className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mb-10 text-center">
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#0B1B5B] sm:text-3xl">
+            <h2 className="svc-h2 text-[#0B1B5B]">
               {t.pub.sections.whyTitle}
             </h2>
-            <p className="mt-1.5 text-sm text-[#64748B]">{t.pub.sections.whySubtitle}</p>
-            <div className="mx-auto mt-3 h-1 w-14 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]" aria-hidden="true" />
+            <p className="mt-1.5 text-sm text-[#64748B] max-w-2xl mx-auto">{t.pub.sections.whySubtitle}</p>
+            <div className="mx-auto mt-3.5 h-1 w-16 rounded-full bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6]" aria-hidden="true" />
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {benefits.map((b) => {
@@ -394,7 +402,11 @@ export function PublicHomeView({
                   className="group svc-card-artistic p-6 space-y-3.5"
                 >
                   <span
-                    className="pointer-events-none absolute right-4 top-3 text-3xl font-black tracking-tighter text-[#E2E8F0]/70 transition-colors group-hover:text-[#FDE68A]/70"
+                    className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#8B5CF6] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="svc-num pointer-events-none absolute right-4 top-3 text-3xl font-black tracking-tighter text-[#E2E8F0]/80 transition-colors group-hover:text-[#FDE68A]/85"
                     aria-hidden="true"
                   >
                     {b.num}
@@ -408,11 +420,11 @@ export function PublicHomeView({
               );
             })}
           </div>
-        </div>
+        </RevealOnScroll>
       </section>
 
       {/* Public Announcements & Events — Refined Editorial Cards */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <RevealOnScroll className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="svc-card-artistic flex flex-col p-5 sm:p-6">
             <span
@@ -430,7 +442,7 @@ export function PublicHomeView({
               </div>
               <Link
                 href="/announcements"
-                className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#E0E7FF]/50 svc-focus"
+                className="group inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#E0E7FF]/50 svc-focus"
               >
                 <span>{t.common.viewAll}</span>
                 <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -446,16 +458,20 @@ export function PublicHomeView({
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-[#E2E8F0]">
+              <ul className="space-y-2">
                 {announcements.map((a) => (
                   <li key={a.id}>
                     <Link
                       href="/announcements"
-                      className="group block rounded-xl px-2 py-3 transition-colors hover:bg-[#E0E7FF]/35 space-y-1"
+                      className={`group block rounded-xl border px-3.5 py-3 transition-all space-y-1 svc-focus ${
+                        a.is_important === 1
+                          ? "border-[#FDE68A] border-l-4 border-l-[#F4B400] bg-[#FFFBEB]/65 hover:bg-[#FFFBEB]"
+                          : "border-[#E2E8F0]/80 bg-white hover:border-[#0B1B5B]/20 hover:bg-[#F8FAFC]"
+                      }`}
                     >
                       <div className="flex items-center gap-2">
                         {a.is_important === 1 && <Badge variant="gold">{t.p2.important}</Badge>}
-                        <span className="text-[11px] text-[#64748B]">
+                        <span className="text-[11px] font-medium text-[#64748B]">
                           {formatDate(a.published_at, locale)}
                         </span>
                       </div>
@@ -485,7 +501,7 @@ export function PublicHomeView({
               </div>
               <Link
                 href="/events"
-                className="group inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#EDE9FE]/50 svc-focus"
+                className="group inline-flex min-h-[34px] shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[11px] font-bold text-[#0B1B5B] transition-all hover:border-[#0B1B5B]/30 hover:bg-[#EDE9FE]/50 svc-focus"
               >
                 <span>{t.common.viewAll}</span>
                 <ArrowRight className="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -501,7 +517,7 @@ export function PublicHomeView({
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-[#E2E8F0]">
+              <ul className="space-y-2">
                 {events.map((ev) => {
                   const dateObj = new Date(ev.event_date);
                   const validDate = !Number.isNaN(dateObj.getTime());
@@ -513,13 +529,13 @@ export function PublicHomeView({
                     <li key={ev.id}>
                       <Link
                         href="/events"
-                        className="group flex items-center justify-between gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#EDE9FE]/35"
+                        className="group flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0]/80 bg-white px-3 py-3 transition-all hover:border-[#8B5CF6]/35 hover:bg-[#F5F3FF]/45 svc-focus"
                       >
                         <div className="flex min-w-0 items-center gap-3">
                           {validDate && (
                             <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9] leading-none">
                               <span className="text-[10px] font-bold uppercase">{month}</span>
-                              <span className="mt-0.5 text-sm font-black">{day}</span>
+                              <span className="svc-num mt-0.5 text-sm font-black">{day}</span>
                             </span>
                           )}
                           <div className="min-w-0">
@@ -543,33 +559,43 @@ export function PublicHomeView({
             )}
           </div>
         </div>
-      </section>
+      </RevealOnScroll>
 
       {/* Portal CTA Band */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-svc-gradient px-6 py-10 text-white sm:px-10 sm:py-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between shadow-[0_18px_40px_-14px_rgba(11,27,91,0.45)]">
-          <div className="svc-dot-pattern absolute inset-0 opacity-30 pointer-events-none" aria-hidden="true" />
-          <div className="relative z-10 max-w-xl space-y-2">
-            <h2 className="text-2xl font-extrabold tracking-tight">{t.pub.sections.ctaTitle}</h2>
-            <p className="text-sm text-[#E0E7FF]/90">{t.pub.sections.ctaSubtitle}</p>
-            <div className="flex flex-wrap gap-4 pt-2 text-xs text-[#FDE68A]">
+      <RevealOnScroll className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl bg-svc-gradient-deep px-6 py-10 text-white sm:px-10 sm:py-12 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between shadow-[0_18px_40px_-14px_rgba(11,27,91,0.45)]">
+          <div className="svc-dot-pattern absolute inset-0 opacity-28 pointer-events-none" aria-hidden="true" />
+          <div className="svc-glow-gold pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full opacity-55" aria-hidden="true" />
+          <span className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F4B400]/80 to-transparent" aria-hidden="true" />
+          <div className="relative z-10 max-w-xl space-y-2.5">
+            <h2 className="svc-h2 text-white">{t.pub.sections.ctaTitle}</h2>
+            <p className="text-sm text-[#E0E7FF]/90 leading-relaxed">{t.pub.sections.ctaSubtitle}</p>
+            <div className="flex flex-wrap gap-4 pt-1.5 text-xs text-[#FDE68A]">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" /> {t.auth.featurePoints.one}
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> {t.auth.featurePoints.one}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5" /> {t.auth.featurePoints.two}
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> {t.auth.featurePoints.two}
               </span>
             </div>
           </div>
-          <Link
-            href={authHref}
-            className="relative z-10 inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FDE047] via-[#F4B400] to-[#E5A400] px-7 py-3 text-sm font-bold text-[#0B1B5B] ring-1 ring-inset ring-white/40 shadow-[0_10px_24px_-8px_rgba(4,10,36,0.75),0_2px_6px_-1px_rgba(4,10,36,0.45)] transition-all hover:brightness-105 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-8px_rgba(4,10,36,0.85),0_4px_10px_-2px_rgba(4,10,36,0.5)] active:translate-y-0 svc-focus"
-          >
-            <LogIn className="h-4 w-4" aria-hidden="true" />
-            <span>{authLabel}</span>
-          </Link>
+          <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center shrink-0">
+            <Link
+              href="/admission"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#F4B400]/50 bg-[#F4B400]/16 px-6 py-3 text-sm font-bold text-[#FDE68A] transition-colors hover:bg-[#F4B400]/26 hover:text-white svc-focus"
+            >
+              <span>{t.admission.title}</span>
+            </Link>
+            <Link
+              href={authHref}
+              className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FDE047] via-[#F4B400] to-[#E5A400] px-7 py-3 text-sm font-bold text-[#0B1B5B] ring-1 ring-inset ring-white/40 shadow-[0_10px_24px_-8px_rgba(4,10,36,0.75),0_2px_6px_-1px_rgba(4,10,36,0.45)] transition-all hover:brightness-105 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_-8px_rgba(4,10,36,0.85),0_4px_10px_-2px_rgba(4,10,36,0.5)] active:translate-y-0 svc-focus"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span>{authLabel}</span>
+            </Link>
+          </div>
         </div>
-      </section>
+      </RevealOnScroll>
     </div>
   );
 }

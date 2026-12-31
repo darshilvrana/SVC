@@ -21,10 +21,10 @@ const pkg = JSON.parse(read("package.json"));
 
 check("capacitor.config.ts configures approved appId, HTTPS origin, and disables debug/cleartext", () => {
   assert.ok(capCfg.includes('appId: "in.shreevidhya.svc"'));
-  assert.ok(capCfg.includes('appName: "Shree Vidhya Coaching Classes"'));
+  assert.ok(capCfg.includes('appName: "SVC"'));
   assert.ok(capCfg.includes('webDir: "capacitor-web"'));
   assert.ok(capCfg.includes('url: PRODUCTION_ORIGIN'));
-  assert.ok(capCfg.includes("https://svc-three.vercel.app"));
+  assert.ok(capCfg.includes("https://svc-in.vercel.app"));
   assert.ok(capCfg.includes("cleartext: false"));
   assert.ok(capCfg.includes("allowMixedContent: false"));
   assert.ok(capCfg.includes("webContentsDebuggingEnabled: false"));
@@ -48,7 +48,7 @@ check("network_security_config blocks cleartext and trusts system CAs only", () 
   assert.ok(netSec.includes('cleartextTrafficPermitted="false"'));
   assert.ok(netSec.includes('<certificates src="system" />'));
   assert.ok(!netSec.includes('src="user"'));
-  assert.ok(netSec.includes("svc-three.vercel.app"));
+  assert.ok(netSec.includes("svc-in.vercel.app"));
 });
 
 check("NativeAppBridge guards web browsers, handles back button, connectivity, resume, and external links", () => {
@@ -68,7 +68,7 @@ check("NativeAppBridge guards web browsers, handles back button, connectivity, r
 check("offline fallback shell uses Royal Indigo & Gold branding and safe health retry", () => {
   assert.ok(offline.includes("#0b1b5b") || offline.includes("#0B1B5B"));
   assert.ok(offline.includes("#f4b400") || offline.includes("#F4B400"));
-  assert.ok(offline.includes("https://svc-three.vercel.app"));
+  assert.ok(offline.includes("https://svc-in.vercel.app"));
   assert.ok(offline.includes("/api/health"));
   assert.ok(fs.existsSync(path.join(root, "capacitor-web/icon.svg")));
 });
@@ -92,7 +92,7 @@ check("android/.gitignore protects keystore files and no secrets exist in androi
   assert.ok(androidGitignore.includes("*.keystore"));
   const strings = read("android/app/src/main/res/values/strings.xml");
   assert.ok(strings.includes("in.shreevidhya.svc"));
-  assert.ok(strings.includes("Shree Vidhya Coaching Classes"));
+  assert.ok(strings.includes("SVC"));
   assert.ok(!/SUPABASE_SERVICE_ROLE_KEY|DATABASE_URL|postgresql:\/\//.test(strings));
 });
 

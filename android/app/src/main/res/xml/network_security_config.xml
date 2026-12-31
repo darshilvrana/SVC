@@ -6,7 +6,7 @@
         </trust-anchors>
     </base-config>
     <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="true">svc-three.vercel.app</domain>
+        <domain includeSubdomains="true">svc-in.vercel.app</domain>
         <domain includeSubdomains="true">supabase.co</domain>
     </domain-config>
 </network-security-config>

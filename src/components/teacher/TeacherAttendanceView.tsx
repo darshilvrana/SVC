@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckCircle2, ClipboardCheck, Save, XCircle } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, CheckCircle2, ClipboardCheck, Save, Search, X, XCircle } from "lucide-react";
 import type { TeacherAssignmentItem } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -44,10 +45,22 @@ export function TeacherAttendanceView({
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [rosterQuery, setRosterQuery] = useState("");
 
   const selected = assignments.find((a) => a.id === selectedId);
   const presentCount = roster.filter((r) => (marks[r.id] ?? "PRESENT") === "PRESENT").length;
   const absentCount = roster.length - presentCount;
+  const presentPct = roster.length > 0 ? Math.round((presentCount / roster.length) * 100) : 0;
+
+  const visibleRoster = useMemo(() => {
+    const q = rosterQuery.trim().toLowerCase();
+    if (!q) return roster;
+    return roster.filter(
+      (r) =>
+        r.full_name.toLowerCase().includes(q) ||
+        r.student_code.toLowerCase().includes(q)
+    );
+  }, [roster, rosterQuery]);
 
   async function loadRoster() {
     if (!selected) return;
@@ -83,6 +96,12 @@ export function TeacherAttendanceView({
   function markAllPresent() {
     const next: Record<string, "PRESENT" | "ABSENT"> = {};
     for (const r of roster) next[r.id] = "PRESENT";
+    setMarks(next);
+  }
+
+  function markAllAbsent() {
+    const next: Record<string, "PRESENT" | "ABSENT"> = {};
+    for (const r of roster) next[r.id] = "ABSENT";
     setMarks(next);
   }
 
@@ -122,6 +141,16 @@ export function TeacherAttendanceView({
       <PageHeader
         title={t.stage2.teacherPortal.attendanceTitle}
         subtitle={t.stage2.teacherPortal.attendanceSubtitle}
+        action={
+          <Link
+            href="/teacher/attendance-calendar"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 text-xs font-bold text-[#0B1B5B] shadow-xs hover:border-[#0B1B5B]/35 hover:bg-[#E0E7FF]/35 svc-focus"
+          >
+            <CalendarDays className="h-4 w-4 text-[#6D28D9]" aria-hidden="true" />
+            <span>{t.common.viewAll}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        }
       />
 
       {assignments.length === 0 ? (
@@ -181,28 +210,69 @@ export function TeacherAttendanceView({
             />
           ) : loaded ? (
             <div className="space-y-4">
-              {/* Live Roster Summary */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1 text-[#065F46] tabular-nums">
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t.p2.attendance.present}: {presentCount}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] px-3 py-1 text-[#991B1B] tabular-nums">
-                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t.p2.attendance.absent}: {absentCount}
-                  </span>
-                  <span className="text-[#64748B] px-1 tabular-nums">
-                    {t.p2.attendance.totalSessions}: {roster.length}
-                  </span>
+              {/* Live Roster Summary + Visual Ratio Bar + Search */}
+              <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-3 py-1 text-[#065F46] svc-num">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.p2.attendance.present}: {presentCount}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] px-3 py-1 text-[#991B1B] svc-num">
+                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.p2.attendance.absent}: {absentCount}
+                    </span>
+                    <span className="text-[#64748B] px-1 svc-num">
+                      {presentPct}% ({roster.length})
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={markAllPresent}>
+                      {t.p2.attendance.present} ({t.common.all})
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={markAllAbsent}>
+                      {t.p2.attendance.absent} ({t.common.all})
+                    </Button>
+                  </div>
                 </div>
-                <Button type="button" size="sm" variant="outline" onClick={markAllPresent}>
-                  Mark all Present
-                </Button>
+
+                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                  <div
+                    className="h-full bg-[#059669] transition-all duration-300"
+                    style={{ width: `${presentPct}%` }}
+                  />
+                  <div
+                    className="h-full bg-[#DC2626] transition-all duration-300"
+                    style={{ width: `${100 - presentPct}%` }}
+                  />
+                </div>
+
+                {roster.length > 5 && (
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
+                    <Input
+                      value={rosterQuery}
+                      onChange={(e) => setRosterQuery(e.target.value)}
+                      placeholder={t.common.search}
+                      className="pl-10 pr-10"
+                      aria-label={t.common.search}
+                    />
+                    {rosterQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setRosterQuery("")}
+                        aria-label={t.common.close}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#0B1B5B] svc-focus"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
-                {roster.map((student) => {
+                {visibleRoster.map((student) => {
                   const status = marks[student.id] ?? "PRESENT";
                   return (
                     <div
@@ -222,12 +292,13 @@ export function TeacherAttendanceView({
                           <p className="truncate text-sm font-bold text-[#0F172A]">
                             {student.full_name}
                           </p>
-                          <p className="font-mono text-xs text-[#64748B]">{student.student_code}</p>
+                          <p className="font-mono text-xs text-[#64748B] svc-num">{student.student_code}</p>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2 sm:flex">
                         <button
                           type="button"
+                          aria-pressed={status === "PRESENT"}
                           onClick={() => setMarks((m) => ({ ...m, [student.id]: "PRESENT" }))}
                           className={cn(
                             "min-h-[44px] rounded-xl px-4 text-xs font-bold transition-all cursor-pointer svc-focus",
@@ -240,6 +311,7 @@ export function TeacherAttendanceView({
                         </button>
                         <button
                           type="button"
+                          aria-pressed={status === "ABSENT"}
                           onClick={() => setMarks((m) => ({ ...m, [student.id]: "ABSENT" }))}
                           className={cn(
                             "min-h-[44px] rounded-xl px-4 text-xs font-bold transition-all cursor-pointer svc-focus",

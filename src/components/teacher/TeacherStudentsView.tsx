@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { Search, Users, X } from "lucide-react";
 import type { TeacherAssignmentItem } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { getInitials } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { Badge, Card, EmptyState, Input, PageHeader, TableShell } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/Select";
 
@@ -22,6 +22,8 @@ interface TeacherStudentRow {
   attendancePercent: number | null;
 }
 
+type AttendanceBand = "ALL" | "GOOD" | "LOW";
+
 export function TeacherStudentsView({
   assignments,
   initialStudents,
@@ -34,6 +36,7 @@ export function TeacherStudentsView({
   const { t } = useI18n();
   const [q, setQ] = useState("");
   const [courseFilter, setCourseFilter] = useState(initialCourseId);
+  const [band, setBand] = useState<AttendanceBand>("ALL");
 
   const courseOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -41,30 +44,45 @@ export function TeacherStudentsView({
     return Array.from(map.entries());
   }, [assignments]);
 
+  const counts = useMemo(() => {
+    const base = initialStudents.filter((s) => !courseFilter || s.courseId === courseFilter);
+    return {
+      all: base.length,
+      good: base.filter((s) => s.attendancePercent !== null && s.attendancePercent >= 75).length,
+      low: base.filter((s) => s.attendancePercent !== null && s.attendancePercent < 75).length,
+    };
+  }, [initialStudents, courseFilter]);
+
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
     return initialStudents.filter((s) => {
       if (courseFilter && s.courseId !== courseFilter) return false;
+      if (band === "GOOD" && !(s.attendancePercent !== null && s.attendancePercent >= 75)) return false;
+      if (band === "LOW" && !(s.attendancePercent !== null && s.attendancePercent < 75)) return false;
       if (!query) return true;
       return (
         s.fullName.toLowerCase().includes(query) ||
         s.studentCode.toLowerCase().includes(query)
       );
     });
-  }, [initialStudents, q, courseFilter]);
+  }, [initialStudents, q, courseFilter, band]);
 
   const badgeVariant = (pct: number | null) =>
     pct !== null && pct >= 75 ? "success" : pct !== null ? "warning" : "neutral";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 animate-svc-enter">
       <PageHeader
         title={t.stage2.teacherPortal.studentsTitle}
         subtitle={t.stage2.teacherPortal.studentsSubtitle}
-        badge={<Badge variant="indigo">{filtered.length} Students</Badge>}
+        badge={
+          <Badge variant="indigo">
+            <span className="svc-num">{filtered.length}</span>
+          </Badge>
+        }
       />
 
-      <Card className="p-4">
+      <Card className="p-4 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
@@ -72,10 +90,20 @@ export function TeacherStudentsView({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.admin.studentSearchPlaceholder}
-              className="pl-10"
+              className="pl-10 pr-10"
             />
+            {q && (
+              <button
+                type="button"
+                onClick={() => setQ("")}
+                aria-label={t.common.close}
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1B5B] svc-focus"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
-          <div className="sm:w-[215px] shrink-0">
+          <div className="sm:w-[220px] shrink-0">
             <Select
               value={courseFilter}
               onChange={(e) => setCourseFilter(e.target.value)}
@@ -91,6 +119,42 @@ export function TeacherStudentsView({
               ))}
             </Select>
           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.stage2.teacherPortal.attendancePercent}>
+          {(
+            [
+              { id: "ALL", label: t.common.all, count: counts.all },
+              { id: "GOOD", label: "75%+", count: counts.good },
+              { id: "LOW", label: "<75%", count: counts.low },
+            ] as { id: AttendanceBand; label: string; count: number }[]
+          ).map((pill) => {
+            const active = band === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setBand(pill.id)}
+                className={cn(
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors cursor-pointer svc-focus",
+                  active
+                    ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
+                    : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0B1B5B]/30 hover:text-[#0B1B5B]"
+                )}
+              >
+                <span>{pill.label}</span>
+                <span
+                  className={cn(
+                    "svc-num rounded-full px-1.5 py-0.5 text-[10px]",
+                    active ? "bg-[#F4B400]/25 text-[#FDE68A]" : "bg-[#E2E8F0] text-[#475569]"
+                  )}
+                >
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </Card>
 
@@ -122,9 +186,11 @@ export function TeacherStudentsView({
                   </div>
                 </div>
                 <Badge variant={badgeVariant(s.attendancePercent)}>
-                  {s.attendancePercent !== null
-                    ? `${s.attendancePercent}%`
-                    : "—"}
+                  <span className="svc-num">
+                    {s.attendancePercent !== null
+                      ? `${s.attendancePercent}% (${s.presentDays}/${s.presentDays + s.absentDays})`
+                      : "—"}
+                  </span>
                 </Badge>
               </Card>
             ))}
@@ -143,9 +209,14 @@ export function TeacherStudentsView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {filtered.map((s) => (
-                  <tr key={s.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
-                    <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0B1B5B]">
+                {filtered.map((s, idx) => (
+                  <tr
+                    key={s.id}
+                    className={`transition-colors hover:bg-[#E0E7FF]/25 ${
+                      idx % 2 === 1 ? "bg-[#F8FAFC]/55" : "bg-white"
+                    }`}
+                  >
+                    <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0B1B5B] svc-num">
                       {s.studentCode}
                     </td>
                     <td className="px-4 py-3.5">
@@ -164,9 +235,11 @@ export function TeacherStudentsView({
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <Badge variant={badgeVariant(s.attendancePercent)}>
-                        {s.attendancePercent !== null
-                          ? `${s.attendancePercent}% (${s.presentDays}/${s.presentDays + s.absentDays})`
-                          : "—"}
+                        <span className="svc-num">
+                          {s.attendancePercent !== null
+                            ? `${s.attendancePercent}% (${s.presentDays}/${s.presentDays + s.absentDays})`
+                            : "—"}
+                        </span>
                       </Badge>
                     </td>
                   </tr>

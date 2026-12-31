@@ -1,6 +1,6 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-const PRODUCTION_ORIGIN = "https://svc-three.vercel.app";
+const PRODUCTION_ORIGIN = "https://svc-in.vercel.app";
 
 const config: CapacitorConfig = {
   appId: "in.shreevidhya.svc",
@@ -15,7 +15,7 @@ const config: CapacitorConfig = {
     cleartext: false,
     androidScheme: "https",
     allowNavigation: [
-      "svc-three.vercel.app",
+      "svc-in.vercel.app",
     ],
     errorPath: "index.html",
   },
@@ -37,6 +37,10 @@ const config: CapacitorConfig = {
       style: "DARK",
       backgroundColor: "#0B1B5B",
       overlaysWebView: false,
+    },
+    SystemBars: {
+      insetsHandling: "disable",
+      style: "DARK",
     },
   },
 };

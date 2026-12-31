@@ -1,11 +1,16 @@
 package in.shreevidhya.svc;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -26,8 +31,99 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        createNotificationChannels();
         applySafeAreaInsets();
         attachPrintBridge();
+        attachSettingsBridge();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
+    /**
+     * Creates all 4 SVC Android 8+ notification channels natively at startup
+     * so background/terminated FCM pushes always route to the right channel.
+     */
+    private void createNotificationChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager manager =
+                (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+
+        NotificationChannel normal = new NotificationChannel(
+                "svc_normal",
+                "General Updates",
+                NotificationManager.IMPORTANCE_DEFAULT
+        );
+        normal.setDescription("Announcements, study materials, schedules, and general notices.");
+
+        NotificationChannel important = new NotificationChannel(
+                "svc_important",
+                "Important Notices",
+                NotificationManager.IMPORTANCE_DEFAULT
+        );
+        important.setDescription("Exams, results, assignments, and important academic updates.");
+        important.enableVibration(true);
+        important.enableLights(true);
+        important.setLightColor(SVC_ROYAL_INDIGO);
+
+        NotificationChannel high = new NotificationChannel(
+                "svc_high",
+                "High Priority Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        high.setDescription("Absence alerts, urgent timetable changes, and high-priority notices.");
+        high.enableVibration(true);
+        high.enableLights(true);
+        high.setLightColor(Color.parseColor("#F4B400"));
+
+        NotificationChannel urgent = new NotificationChannel(
+                "svc_urgent",
+                "Urgent Institute Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        urgent.setDescription("Critical emergency and urgent notices from Admin/Owner.");
+        urgent.enableVibration(true);
+        urgent.enableLights(true);
+        urgent.setLightColor(Color.parseColor("#DC2626"));
+
+        manager.createNotificationChannel(normal);
+        manager.createNotificationChannel(important);
+        manager.createNotificationChannel(high);
+        manager.createNotificationChannel(urgent);
+    }
+
+    private void attachSettingsBridge() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        final WebView webView = getBridge().getWebView();
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void openNotificationSettings() {
+                runOnUiThread(() -> {
+                    try {
+                        Intent intent = new Intent();
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                            intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        } else {
+                            intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                            intent.setData(android.net.Uri.fromParts("package", getPackageName(), null));
+                        }
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                    } catch (Exception ex) {
+                        Toast.makeText(
+                                MainActivity.this,
+                                "Open Android Settings > Apps > SVC > Notifications.",
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                });
+            }
+        }, "SvcAndroidSettings");
     }
 
     /**
@@ -56,10 +152,22 @@ public class MainActivity extends BridgeActivity {
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
             );
             Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
-            int bottomInset = Math.max(sysBars.bottom, ime.bottom);
+            boolean imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+            int bottomInset = imeVisible ? Math.max(sysBars.bottom, ime.bottom) : sysBars.bottom;
 
             view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomInset);
-            return WindowInsetsCompat.CONSUMED;
+
+            // Zero out handled insets instead of returning WindowInsetsCompat.CONSUMED so
+            // recalculation works reliably on keyboard open/close AND the WebView never
+            // applies a second IME/safe-area resize on top of rootView padding.
+            return new WindowInsetsCompat.Builder(windowInsets)
+                    .setInsets(
+                            WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout(),
+                            Insets.NONE
+                    )
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                    .setVisible(WindowInsetsCompat.Type.ime(), false)
+                    .build();
         });
 
         ViewCompat.requestApplyInsets(rootView);

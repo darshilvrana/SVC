@@ -300,7 +300,7 @@ export function AdminWebsiteManager() {
         action={
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <a
-              href="https://svc-three.vercel.app/"
+              href="https://svc-in.vercel.app/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-bold text-[#0B1B5B] shadow-xs transition-all hover:border-[#0B1B5B]/35 hover:bg-[#F8FAFC] svc-focus"

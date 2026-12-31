@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getSql, runInTransaction, type DbClient } from "@/lib/db";
+import { dispatchPushForNotifications, type PushDispatchItem } from "@/lib/db/push";
 import type { SessionUser } from "@/lib/types";
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
@@ -79,12 +80,13 @@ export interface BulkNotificationRow {
 export async function createBulkNotifications(
   txOrSql: SqlLike,
   rows: BulkNotificationRow[]
-): Promise<{ inserted: number; skipped: number }> {
-  if (rows.length === 0) return { inserted: 0, skipped: 0 };
+): Promise<{ inserted: number; skipped: number; insertedItems: PushDispatchItem[] }> {
+  if (rows.length === 0) return { inserted: 0, skipped: 0, insertedItems: [] };
 
   const advancedReady = await isAdvancedNotificationsReady(txOrSql);
   const CHUNK_SIZE = 400;
   let inserted = 0;
+  const insertedItems: PushDispatchItem[] = [];
 
   for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
     const chunk = rows.slice(i, i + CHUNK_SIZE);
@@ -133,6 +135,19 @@ export async function createBulkNotifications(
         RETURNING id
       `;
       inserted += res.length;
+      const insertedSet = new Set(res.map((r) => r.id));
+      for (let j = 0; j < chunk.length; j += 1) {
+        if (insertedSet.has(ids[j])) {
+          insertedItems.push({
+            notificationId: ids[j],
+            recipientUserId: recipients[j],
+            category: chunk[j].category,
+            priority: chunk[j].priority ?? "NORMAL",
+            title: titles[j],
+            linkPath: links[j],
+          });
+        }
+      }
     } else {
       const res = await txOrSql<{ id: string }[]>`
         INSERT INTO notifications (
@@ -151,10 +166,23 @@ export async function createBulkNotifications(
         RETURNING id
       `;
       inserted += res.length;
+      const insertedSet = new Set(res.map((r) => r.id));
+      for (let j = 0; j < chunk.length; j += 1) {
+        if (insertedSet.has(ids[j])) {
+          insertedItems.push({
+            notificationId: ids[j],
+            recipientUserId: recipients[j],
+            category: chunk[j].category,
+            priority: chunk[j].priority ?? "NORMAL",
+            title: titles[j],
+            linkPath: links[j],
+          });
+        }
+      }
     }
   }
 
-  return { inserted, skipped: rows.length - inserted };
+  return { inserted, skipped: rows.length - inserted, insertedItems };
 }
 
 function mapToLegacyCategory(cat: NotificationCategory): string {
@@ -563,10 +591,18 @@ export async function emitModuleEventNotification(
     }
 
     let inserted = 0;
+    let pushedItems: PushDispatchItem[] = [];
     await runInTransaction(async (tx) => {
       const res = await createBulkNotifications(tx, rows);
       inserted = res.inserted;
+      pushedItems = res.insertedItems;
     });
+
+    // Dispatch FCM pushes after DB commit (STUDENT/TEACHER/ADMIN/OWNER only; PARENT filtered inside)
+    if (pushedItems.length > 0) {
+      await dispatchPushForNotifications(pushedItems).catch(() => {});
+    }
+
     return inserted;
   } catch {
     return 0;

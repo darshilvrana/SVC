@@ -19,6 +19,9 @@
 .env
 .env.*
 !.env.example
+android/app/google-services.json
+*firebase-adminsdk*.json
+*service-account*.json
 
 # caches & logs
 /.agent-cache/

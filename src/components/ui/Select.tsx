@@ -20,6 +20,7 @@ export interface SelectProps {
   children?: React.ReactNode;
   placeholder?: string;
   disabled?: boolean;
+  error?: boolean;
   required?: boolean;
   name?: string;
   id?: string;
@@ -75,6 +76,7 @@ export function Select({
   children,
   placeholder = "Select...",
   disabled = false,
+  error = false,
   required = false,
   name,
   id,
@@ -246,6 +248,7 @@ export function Select({
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-invalid={error || undefined}
         aria-controls={open ? listboxId : undefined}
         aria-label={ariaLabel}
         onClick={() => {
@@ -254,9 +257,12 @@ export function Select({
           setOpen((prev) => !prev);
         }}
         className={cn(
-          "group inline-flex w-full items-center justify-between gap-2 rounded-xl border border-[#CBD5E1] bg-white text-left font-semibold text-[#0F172A] shadow-[0_1px_2px_rgba(11,27,91,0.04)] transition-all duration-150 cursor-pointer svc-focus hover:border-[#0B1B5B]/40 hover:shadow-[0_3px_10px_-3px_rgba(11,27,91,0.12)] disabled:cursor-not-allowed disabled:opacity-55",
+          "group inline-flex w-full items-center justify-between gap-2 rounded-xl border bg-white text-left font-semibold text-[#0F172A] shadow-[var(--svc-shadow-xs)] transition-[border-color,box-shadow] duration-[var(--svc-dur-fast)] cursor-pointer svc-focus disabled:cursor-not-allowed disabled:opacity-55",
+          error
+            ? "border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/20"
+            : "border-[#CBD5E1] hover:border-[#0B1B5B]/40 hover:shadow-[var(--svc-shadow-sm)]",
           size === "sm" ? "min-h-[38px] px-3 text-xs" : "min-h-[44px] px-3.5 text-sm",
-          open && "border-[#0B1B5B]/45 ring-2 ring-[#E0E7FF] shadow-[0_4px_14px_-4px_rgba(11,27,91,0.18)]",
+          open && !error && "border-[#0B1B5B]/45 ring-2 ring-[#E0E7FF] shadow-[var(--svc-shadow-md)]",
           cleanedClass
         )}
       >
@@ -318,7 +324,7 @@ export function Select({
                       onMouseEnter={() => !opt.disabled && setActiveIndex(idx)}
                       onClick={() => !opt.disabled && commitValue(opt.value)}
                       className={cn(
-                        "flex w-full min-h-[40px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] transition-all duration-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45",
+                        "flex w-full min-h-[44px] sm:min-h-[40px] items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] leading-snug transition-colors duration-100 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45",
                         isSelected
                           ? "bg-[#E0E7FF]/80 font-bold text-[#0B1B5B]"
                           : isFocused
@@ -326,7 +332,7 @@ export function Select({
                           : "font-medium text-[#334155] hover:bg-[#F1F5F9] hover:text-[#0B1B5B]"
                       )}
                     >
-                      <span className="min-w-0 truncate">{opt.label}</span>
+                      <span className="min-w-0 break-words line-clamp-2">{opt.label}</span>
                       {isSelected && (
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F4B400] text-[#0B1B5B] shadow-xs">
                           <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />

@@ -9,6 +9,7 @@ import {
   resolveRecipientsForActor,
   type BulkNotificationRow,
 } from "@/lib/db/notifications";
+import { dispatchPushForNotifications, type PushDispatchItem } from "@/lib/db/push";
 import {
   canRoleUsePriority,
   normalizeLinkPath,
@@ -345,9 +346,11 @@ export async function PATCH(
   }
 
   let deliveredCount = 0;
+  let pushedItems: PushDispatchItem[] = [];
   await runInTransaction(async (tx) => {
     const bulkRes = await createBulkNotifications(tx, notifRows);
     deliveredCount = bulkRes.inserted;
+    pushedItems = bulkRes.insertedItems;
     await tx`
       UPDATE notification_campaigns
       SET title = ${nextTitle}, body = ${nextBody}, category = ${nextCategory},
@@ -371,5 +374,10 @@ export async function PATCH(
     });
   });
 
-  return NextResponse.json({ ok: true, deliveredCount });
+  let pushStats: { sent: number; failed: number; skipped: number; invalidTokensRemoved: number } | null = null;
+  if (pushedItems.length > 0) {
+    pushStats = await dispatchPushForNotifications(pushedItems).catch(() => null);
+  }
+
+  return NextResponse.json({ ok: true, deliveredCount, pushStats });
 }

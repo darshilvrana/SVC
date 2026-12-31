@@ -4,4 +4,6 @@
     <color name="colorPrimaryDark">#081443</color>
     <color name="colorAccent">#F4B400</color>
     <color name="svc_splash_bg">#0B1B5B</color>
+    <color name="svc_royal_indigo">#0B1B5B</color>
+    <color name="svc_gold">#F4B400</color>
 </resources>

@@ -9,6 +9,7 @@ import {
   resolveRecipientsForActor,
   type BulkNotificationRow,
 } from "@/lib/db/notifications";
+import { dispatchPushForNotifications, type PushDispatchItem } from "@/lib/db/push";
 import {
   canRoleUsePriority,
   createCampaignSchema,
@@ -234,6 +235,7 @@ export async function POST(request: Request) {
 
   let deliveredCount = 0;
   let failedCount = 0;
+  let pushedItems: PushDispatchItem[] = [];
 
   await runInTransaction(async (tx) => {
     await tx`
@@ -257,6 +259,7 @@ export async function POST(request: Request) {
     if (d.action === "SEND" && notifRows.length > 0) {
       const bulkRes = await createBulkNotifications(tx, notifRows);
       deliveredCount = bulkRes.inserted;
+      pushedItems = bulkRes.insertedItems;
       failedCount = Math.max(0, notifRows.length - bulkRes.inserted - bulkRes.skipped);
       await tx`
         UPDATE notification_campaigns
@@ -284,6 +287,12 @@ export async function POST(request: Request) {
     });
   });
 
+  // Dispatch real Android FCM pushes after transaction commits (STUDENT/TEACHER/ADMIN/OWNER only)
+  let pushStats: { sent: number; failed: number; skipped: number; invalidTokensRemoved: number } | null = null;
+  if (d.action === "SEND" && pushedItems.length > 0) {
+    pushStats = await dispatchPushForNotifications(pushedItems).catch(() => null);
+  }
+
   return NextResponse.json(
     {
       ok: true,
@@ -293,6 +302,7 @@ export async function POST(request: Request) {
       studentCount: target.students.length,
       parentCount: target.parents.length,
       totalRecipients: notifRows.length,
+      pushStats,
     },
     { status: 201 }
   );

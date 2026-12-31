@@ -38,6 +38,7 @@ import { useI18n } from "@/components/providers/I18nProvider";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { LanguageSelector } from "@/components/brand/LanguageSelector";
 import { NotificationBell } from "@/components/layout/NotificationBell";
+import { AndroidPushBridge } from "@/components/providers/AndroidPushBridge";
 import { useToast } from "@/components/ui/ToastProvider";
 
 interface NavItem {
@@ -420,7 +421,27 @@ export function PortalShell({
     if (loggingOut) return;
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const pushState = (
+        window as Window & {
+          __svcPushState?: { fcmToken: string | null; deviceId: string | null };
+        }
+      ).__svcPushState;
+      const hasPushInfo = Boolean(pushState?.fcmToken || pushState?.deviceId);
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        ...(hasPushInfo
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fcmToken: pushState?.fcmToken ?? null,
+                deviceId: pushState?.deviceId ?? null,
+              }),
+            }
+          : {}),
+      });
+      if (window.__svcPushState) {
+        window.__svcPushState.fcmToken = null;
+      }
       router.replace("/login");
       router.refresh();
     } catch {
@@ -714,6 +735,7 @@ export function PortalShell({
 
         {/* Page Content */}
         <main className="flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 lg:pb-8 max-w-[1440px] w-full mx-auto">
+          {portal !== "parent" && <AndroidPushBridge userRole={user.role} />}
           {children}
         </main>
 

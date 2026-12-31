@@ -2,6 +2,11 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/auth/guards";
 import { getSql, runInTransaction } from "@/lib/db";
+import {
+  dispatchPushForNotifications,
+  retryFailedPushDeliveries,
+  type PushDispatchItem,
+} from "@/lib/db/push";
 
 /**
  * Provider-neutral idempotent reminder runner.
@@ -30,6 +35,7 @@ export async function POST(request: Request) {
   }
 
   let createdCount = 0;
+  const pushedItems: PushDispatchItem[] = [];
   await runInTransaction(async (tx) => {
     const upcomingExams = await tx<{ id: string; name: string; course_id: string; exam_date: string }[]>`
       SELECT id, name, course_id, exam_date::text
@@ -46,19 +52,31 @@ export async function POST(request: Request) {
         WHERE u.status = 'ACTIVE' AND sp.course_id = ${exam.course_id}
       `;
       for (const st of students) {
+        const notifId = crypto.randomUUID();
         const dedupeKey = `EXAM_REMINDER:${exam.id}:${st.user_id}:${today}`;
+        const title = `Upcoming Exam: ${exam.name}`;
         const res = await tx`
           INSERT INTO notifications (id, recipient_user_id, category, title, body, link_path, dedupe_key)
           VALUES (
-            ${crypto.randomUUID()}, ${st.user_id}, 'EXAM',
-            ${`Upcoming Exam: ${exam.name}`},
+            ${notifId}, ${st.user_id}, 'EXAM',
+            ${title},
             ${`Scheduled for ${exam.exam_date}. Please check your portal for details.`},
             '/student/exams', ${dedupeKey}
           )
           ON CONFLICT (dedupe_key) DO NOTHING
           RETURNING id
         `;
-        createdCount += res.length;
+        if (res.length > 0) {
+          createdCount += 1;
+          pushedItems.push({
+            notificationId: notifId,
+            recipientUserId: st.user_id,
+            category: "EXAM",
+            priority: "IMPORTANT",
+            title,
+            linkPath: "/student/exams",
+          });
+        }
       }
     }
 
@@ -68,5 +86,11 @@ export async function POST(request: Request) {
     `;
   });
 
-  return NextResponse.json({ ok: true, createdCount, periodKey: today });
+  const pushStats =
+    pushedItems.length > 0
+      ? await dispatchPushForNotifications(pushedItems).catch(() => null)
+      : null;
+  const retriedPush = await retryFailedPushDeliveries(25).catch(() => null);
+
+  return NextResponse.json({ ok: true, createdCount, periodKey: today, pushStats, retriedPush });
 }

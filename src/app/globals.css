@@ -1,21 +1,33 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Official SVC Design System — Royal Indigo & Gold */
+  /* =====================================================================
+     SVC DESIGN SYSTEM — PHASE 1 FOUNDATION (Royal Indigo & Gold)
+     ===================================================================== */
+
+  /* Brand Identity Colors */
   --color-svc-primary: #0B1B5B;
   --color-svc-primary-dark: #07123E;
   --color-svc-primary-light: #162E88;
-  --color-svc-surface: #F8FAFC;
   --color-svc-gold: #F4B400;
   --color-svc-gold-dark: #D99B00;
   --color-svc-gold-light: #FDE68A;
   --color-svc-secondary: #8B5CF6;
   --color-svc-secondary-dark: #7C3AED;
   --color-svc-secondary-light: #EDE9FE;
+
+  /* Surfaces & Elevation */
+  --color-svc-surface: #F8FAFC;
+  --color-svc-surface-sunken: #F1F5F9;
+  --color-svc-surface-elevated: #FFFFFF;
+  --color-svc-highlight: #E0E7FF;
+
+  /* Typography & Neutral Borders */
   --color-svc-text: #0F172A;
+  --color-svc-text-secondary: #334155;
   --color-svc-muted: #64748B;
   --color-svc-border: #E2E8F0;
-  --color-svc-highlight: #E0E7FF;
+  --color-svc-border-strong: #CBD5E1;
 
   /* Semantic Status Colors */
   --color-svc-success: #059669;
@@ -27,7 +39,7 @@
   --color-svc-info: #2563EB;
   --color-svc-info-bg: #EFF6FF;
 
-  /* Font Stacks */
+  /* Font Stacks (EN / GU / HI) */
   --font-sans: var(--font-jakarta), var(--font-gujarati), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   --font-gujarati: var(--font-gujarati), ui-sans-serif, system-ui, sans-serif;
   --font-devanagari: var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
@@ -35,32 +47,144 @@
 
 :root {
   color-scheme: light;
-  --svc-shadow-sm: 0 1px 2px rgba(11, 27, 91, 0.05);
-  --svc-shadow-md: 0 4px 14px -2px rgba(11, 27, 91, 0.08), 0 2px 6px -1px rgba(11, 27, 91, 0.04);
-  --svc-shadow-lg: 0 12px 32px -6px rgba(11, 27, 91, 0.14), 0 4px 12px -2px rgba(11, 27, 91, 0.06);
-  --svc-shadow-gold: 0 6px 20px -4px rgba(244, 180, 0, 0.35);
+
+  /* Elevation Scale */
+  --svc-shadow-xs: 0 1px 2px rgba(11, 27, 91, 0.04);
+  --svc-shadow-sm: 0 2px 6px -1px rgba(11, 27, 91, 0.06), 0 1px 2px rgba(11, 27, 91, 0.03);
+  --svc-shadow-md: 0 6px 18px -4px rgba(11, 27, 91, 0.09), 0 2px 6px -2px rgba(11, 27, 91, 0.04);
+  --svc-shadow-lg: 0 16px 36px -10px rgba(11, 27, 91, 0.16), 0 4px 12px -4px rgba(11, 27, 91, 0.06);
+  --svc-shadow-indigo: 0 14px 32px -12px rgba(11, 27, 91, 0.42);
+  --svc-shadow-gold: 0 8px 22px -6px rgba(244, 180, 0, 0.42);
+
+  /* Border Radii Scale */
+  --svc-radius-sm: 0.625rem;
+  --svc-radius-md: 0.875rem;
+  --svc-radius-lg: 1.125rem;
+  --svc-radius-xl: 1.5rem;
+
+  /* Motion & Timing Tokens */
+  --svc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --svc-dur-fast: 150ms;
+  --svc-dur-base: 220ms;
+  --svc-dur-slow: 320ms;
+
+  /* Sizing & Layout Tokens */
+  --svc-touch-target: 44px;
+  --svc-container-max: 1440px;
 }
 
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
 }
 
 body {
-  background-color: #F8FAFC;
-  color: #0F172A;
+  background-color: var(--color-svc-surface);
+  color: var(--color-svc-text);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
-/* Safe area insets for mobile notch / gesture bar */
+/* =====================================================================
+   TYPOGRAPHY SCALE & READABILITY (clamp + balance + EN/GU/HI safe)
+   ===================================================================== */
+.svc-h1 {
+  font-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.svc-h2 {
+  font-size: clamp(1.25rem, 1.05rem + 0.75vw, 1.625rem);
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.svc-h3 {
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.svc-lead {
+  font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+  line-height: 1.6;
+  color: var(--color-svc-text-secondary);
+  text-wrap: pretty;
+}
+
+.svc-micro {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.svc-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gujarati and Devanagari vertical line-height breathing room */
+html[lang="gu"] body,
+html[lang="hi"] body {
+  line-height: 1.62;
+}
+
+html[lang="gu"] .svc-h1,
+html[lang="gu"] .svc-h2,
+html[lang="hi"] .svc-h1,
+html[lang="hi"] .svc-h2 {
+  letter-spacing: 0;
+  line-height: 1.32;
+}
+
+/* Safe area insets for mobile notch / Android gesture bar */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 .pt-safe {
   padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* =====================================================================
+   GLOBAL LAYOUT & SURFACE PATTERNS
+   ===================================================================== */
+.svc-page-container {
+  width: 100%;
+  max-width: var(--svc-container-max);
+  margin-inline: auto;
+}
+
+.svc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.svc-surface-muted {
+  background-color: var(--color-svc-surface-sunken);
+  border: 1px solid var(--color-svc-border);
+  border-radius: var(--svc-radius-md);
+}
+
+.svc-surface-elevated {
+  background-color: var(--color-svc-surface-elevated);
+  border: 1px solid var(--color-svc-border);
+  border-radius: var(--svc-radius-lg);
+  box-shadow: var(--svc-shadow-md);
+}
+
+.svc-hairline-gold {
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(244, 180, 0, 0.72) 50%, transparent 100%);
 }
 
 /* Premium Indigo & Gold Utility Gradients */
@@ -80,53 +204,78 @@ body {
   border-color: rgba(244, 180, 0, 0.32);
 }
 
+/* =====================================================================
+   GPU-FREE RADIAL GLOW UTILITIES (replace heavy blur-3xl orbs)
+   ===================================================================== */
+.svc-glow-gold {
+  background: radial-gradient(circle, rgba(244, 180, 0, 0.24) 0%, rgba(244, 180, 0, 0.06) 45%, transparent 72%);
+}
+
+.svc-glow-indigo {
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.24) 0%, rgba(99, 102, 241, 0.06) 45%, transparent 72%);
+}
+
+.svc-glow-cyan {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.2) 0%, rgba(56, 189, 248, 0.05) 45%, transparent 72%);
+}
+
+/* =====================================================================
+   CARD & INTERACTIVE SURFACES
+   ===================================================================== */
 .svc-card {
   background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 1rem;
+  border: 1px solid var(--color-svc-border);
+  border-radius: var(--svc-radius-lg);
   box-shadow: var(--svc-shadow-sm);
-  transition: box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.25s ease,
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: box-shadow var(--svc-dur-base) var(--svc-ease),
+    border-color var(--svc-dur-fast) ease,
+    transform var(--svc-dur-base) var(--svc-ease);
 }
 
 .svc-card-hover:hover {
   border-color: rgba(11, 27, 91, 0.22);
-  box-shadow: 0 14px 30px -10px rgba(11, 27, 91, 0.14),
-    0 4px 10px -4px rgba(244, 180, 0, 0.12);
-  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -12px rgba(11, 27, 91, 0.14),
+    0 4px 10px -4px rgba(244, 180, 0, 0.1);
+  transform: translateY(-2px);
 }
 
 .svc-card-artistic {
   position: relative;
   overflow: hidden;
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--color-svc-border);
   border-radius: 1.25rem;
-  box-shadow: 0 2px 8px -2px rgba(11, 27, 91, 0.06);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.28s ease;
+  box-shadow: var(--svc-shadow-xs);
+  transition: transform var(--svc-dur-base) var(--svc-ease),
+    box-shadow var(--svc-dur-base) var(--svc-ease),
+    border-color var(--svc-dur-base) ease;
 }
 
 .svc-card-artistic:hover {
-  transform: translateY(-4px);
-  border-color: rgba(11, 27, 91, 0.25);
-  box-shadow: 0 18px 36px -12px rgba(11, 27, 91, 0.18),
-    0 6px 14px -4px rgba(244, 180, 0, 0.16);
+  transform: translateY(-3px);
+  border-color: rgba(11, 27, 91, 0.24);
+  box-shadow: 0 18px 36px -14px rgba(11, 27, 91, 0.18),
+    0 6px 14px -4px rgba(244, 180, 0, 0.14);
 }
 
+/* Translucent indigo surface — skips blur on narrow/low-end mobile screens */
 .svc-glass-indigo {
-  background: rgba(11, 27, 91, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(11, 27, 91, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+@media (min-width: 768px) {
+  .svc-glass-indigo {
+    background: rgba(11, 27, 91, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
 }
 
 /* Subtle gold sheen hover accent for premium action cards */
 .svc-gold-ring:hover {
   box-shadow: 0 0 0 1px rgba(244, 180, 0, 0.45),
-    0 16px 32px -12px rgba(11, 27, 91, 0.22);
+    0 14px 30px -12px rgba(11, 27, 91, 0.2);
 }
 
 /* Subtle dot grid backdrop for auth & hero areas */
@@ -135,11 +284,13 @@ body {
   background-size: 24px 24px;
 }
 
-/* Animista-inspired lightweight CSS animations */
+/* =====================================================================
+   LIGHTWEIGHT CSS ANIMATIONS (transform + opacity only)
+   ===================================================================== */
 @keyframes svcFadeSlideUp {
   0% {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(12px);
   }
   100% {
     opacity: 1;
@@ -155,7 +306,7 @@ body {
 @keyframes svcScaleIn {
   0% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
   100% {
     opacity: 1;
@@ -165,7 +316,7 @@ body {
 
 @keyframes svcFloatSlow {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  50% { transform: translateY(-6px); }
 }
 
 @keyframes svcShimmer {
@@ -174,20 +325,51 @@ body {
 }
 
 @keyframes svcPulseSoft {
-  0%, 100% { opacity: 0.7; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@keyframes svcOrbitCw {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes svcOrbitCcw {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes svcRipple {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes svcLoaderBeam {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
+}
+
+@keyframes svcGoldShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
 .animate-svc-enter {
-  animation: svcFadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: svcFadeSlideUp var(--svc-dur-slow) var(--svc-ease) both;
 }
 
 .animate-svc-fade {
-  animation: svcFadeIn 0.16s ease-out both;
+  animation: svcFadeIn var(--svc-dur-fast) ease-out both;
 }
 
 .animate-svc-scale {
-  animation: svcScaleIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: svcScaleIn var(--svc-dur-base) var(--svc-ease) both;
 }
 
 .animate-svc-float {
@@ -198,15 +380,70 @@ body {
   animation: svcPulseSoft 4s ease-in-out infinite;
 }
 
+.animate-svc-orbit-cw {
+  animation: svcOrbitCw 9s linear infinite;
+}
+
+.animate-svc-orbit-ccw {
+  animation: svcOrbitCcw 6.5s linear infinite;
+}
+
+.animate-svc-ripple {
+  animation: svcRipple 2.4s var(--svc-ease) infinite;
+}
+
+.animate-svc-loader-beam {
+  animation: svcLoaderBeam 1.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
 .svc-skeleton {
   background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%);
   background-size: 200% 100%;
   animation: svcShimmer 1.5s infinite linear;
 }
 
-/* Touch-friendly focus ring */
+.svc-gold-shimmer-text {
+  background: linear-gradient(90deg, #FFFFFF 0%, #FDE68A 40%, #F4B400 50%, #FDE68A 60%, #FFFFFF 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: svcGoldShimmer 4s linear infinite;
+}
+
+/* Viewport-aware scroll reveal states (transform + opacity only) */
+.svc-reveal-hidden {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity var(--svc-dur-slow) var(--svc-ease),
+    transform var(--svc-dur-slow) var(--svc-ease);
+}
+
+.svc-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity var(--svc-dur-slow) var(--svc-ease),
+    transform var(--svc-dur-slow) var(--svc-ease);
+}
+
+@keyframes svcSlideInRight {
+  0% {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-svc-slide-in-right {
+  animation: svcSlideInRight var(--svc-dur-base) var(--svc-ease) both;
+}
+
+/* Accessible keyboard focus ring */
 .svc-focus:focus-visible {
-  outline: 2px solid #F4B400;
+  outline: 2px solid var(--color-svc-gold);
   outline-offset: 2px;
 }
 
@@ -228,13 +465,12 @@ body {
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(11, 27, 91, 0.38);
+  background: rgba(11, 27, 91, 0.36);
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-/* Dark Royal Indigo sidebar & dark surface scrollbar */
 .svc-scrollbar-dark::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -256,7 +492,6 @@ body {
   background: rgba(244, 180, 0, 0.65);
 }
 
-/* Light table / card / modal scrollbar */
 .svc-scrollbar-light::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -275,10 +510,9 @@ body {
   border-radius: 999px;
 }
 .svc-scrollbar-light::-webkit-scrollbar-thumb:hover {
-  background: rgba(11, 27, 91, 0.45);
+  background: rgba(11, 27, 91, 0.42);
 }
 
-/* Firefox only (Chromium ignores when -webkit-scrollbar is present only if scrollbar-width is unset) */
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
@@ -290,63 +524,7 @@ body {
   }
 }
 
-@keyframes svcOrbitCw {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-@keyframes svcOrbitCcw {
-  0% { transform: rotate(360deg); }
-  100% { transform: rotate(0deg); }
-}
-
-@keyframes svcRipple {
-  0% {
-    opacity: 0.7;
-    transform: scale(0.85);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.65);
-  }
-}
-
-@keyframes svcLoaderBeam {
-  0% { transform: translateX(-120%); }
-  100% { transform: translateX(260%); }
-}
-
-@keyframes svcGoldShimmer {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-.animate-svc-orbit-cw {
-  animation: svcOrbitCw 8s linear infinite;
-}
-
-.animate-svc-orbit-ccw {
-  animation: svcOrbitCcw 5.5s linear infinite;
-}
-
-.animate-svc-ripple {
-  animation: svcRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.animate-svc-loader-beam {
-  animation: svcLoaderBeam 1.45s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-.svc-gold-shimmer-text {
-  background: linear-gradient(90deg, #FFFFFF 0%, #FDE68A 40%, #F4B400 50%, #FDE68A 60%, #FFFFFF 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: svcGoldShimmer 4s linear infinite;
-}
-
-/* Respect user motion preferences strictly */
+/* Strictly honor user reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -354,10 +532,4 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* Devanagari and Gujarati vertical line-height breathing room */
-html[lang="gu"] body,
-html[lang="hi"] body {
-  line-height: 1.6;
 }

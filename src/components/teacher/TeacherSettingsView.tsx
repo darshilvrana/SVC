@@ -98,8 +98,13 @@ export function TeacherSettingsView({
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Card accent="indigo" className="flex flex-col items-center justify-between gap-4 text-center">
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#C7D2FE] bg-gradient-to-br from-[#E0E7FF] to-white text-[#0B1B5B] shadow-xs">
-              <Globe className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <span className="svc-num flex h-6 w-6 items-center justify-center rounded-lg bg-[#0B1B5B] text-[10.5px] font-black text-[#F4B400]">
+                01
+              </span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#C7D2FE] bg-gradient-to-br from-[#E0E7FF] to-white text-[#0B1B5B] shadow-xs">
+                <Globe className="h-5 w-5" aria-hidden="true" />
+              </div>
             </div>
             <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
               {t.languages.label}
@@ -116,8 +121,13 @@ export function TeacherSettingsView({
 
         <Card accent="purple" className="flex flex-col items-center justify-between gap-4 text-center">
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#EDE9FE] to-white text-[#6D28D9] shadow-xs">
-              <Laptop className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              <span className="svc-num flex h-6 w-6 items-center justify-center rounded-lg bg-[#6D28D9] text-[10.5px] font-black text-white">
+                02
+              </span>
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#DDD6FE] bg-gradient-to-br from-[#EDE9FE] to-white text-[#6D28D9] shadow-xs">
+                <Laptop className="h-5 w-5" aria-hidden="true" />
+              </div>
             </div>
             <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">
               Active Sessions
@@ -148,6 +158,9 @@ export function TeacherSettingsView({
       {/* Password Security */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
+          <span className="svc-num flex h-5 w-5 items-center justify-center rounded-md bg-[#0B1B5B] text-[10px] font-black text-[#F4B400]">
+            03
+          </span>
           <ShieldCheck className="h-3.5 w-3.5 text-[#0B1B5B]" aria-hidden="true" />
           <span>Privacy & Security</span>
         </div>

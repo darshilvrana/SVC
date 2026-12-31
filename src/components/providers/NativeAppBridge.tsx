@@ -5,7 +5,7 @@ import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 
 type ConnectivityState = "online" | "offline" | "backend_unreachable";
 
-const TRUSTED_ORIGIN = "https://svc-three.vercel.app";
+const TRUSTED_ORIGIN = "https://svc-in.vercel.app";
 const ROOT_PATHS = new Set(["/", "/login", "/admin", "/teacher", "/student", "/parent"]);
 
 /**

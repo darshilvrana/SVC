@@ -101,9 +101,12 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
             <span>{t.brand.tagline}</span>
           </div>
 
-          <h1 className="text-lg sm:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-tight leading-tight text-balance">
             {t.brand.name}
           </h1>
+          <blockquote className="mt-3 hidden lg:block border-l-2 border-[#F4B400] pl-3.5 text-sm italic font-medium text-[#FDE68A]/95">
+            &ldquo;{t.brand.slogan}&rdquo;
+          </blockquote>
           <p className="mt-1 lg:mt-3 text-[11.5px] sm:text-sm lg:text-base text-[#E0E7FF]/90 leading-snug lg:leading-relaxed line-clamp-2 lg:line-clamp-none">
             {t.auth.featureBody}
           </p>
@@ -116,7 +119,7 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
             ].map((point) => (
               <li
                 key={point}
-                className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-[#F8FAFC]"
+                className="flex items-center gap-3 rounded-xl border border-white/12 bg-white/6 px-4 py-3 text-sm text-[#F8FAFC] transition-colors hover:border-[#F4B400]/35 hover:bg-white/10"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#F4B400]" aria-hidden="true" />
                 <span>{point}</span>
@@ -152,9 +155,13 @@ export function LoginForm({ adminProvisioned }: { adminProvisioned: boolean }) {
             </div>
           )}
 
-          <div className="svc-card p-5 sm:p-6 lg:p-8 shadow-[0_12px_32px_-8px_rgba(11,27,91,0.12)] border-[#E2E8F0]">
+          <div className="relative overflow-hidden svc-card p-5 sm:p-6 lg:p-8 shadow-[0_16px_38px_-14px_rgba(11,27,91,0.16)] border-[#E2E8F0]">
+            <span
+              className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#0B1B5B] via-[#F4B400] to-[#0B1B5B]"
+              aria-hidden="true"
+            />
             <div className="mb-4 lg:mb-6">
-              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-[#0B1B5B]">
+              <h2 className="svc-h2 text-[#0B1B5B]">
                 {t.auth.title}
               </h2>
               <p className="mt-0.5 text-xs sm:text-sm text-[#64748B]">{t.auth.subtitle}</p>
