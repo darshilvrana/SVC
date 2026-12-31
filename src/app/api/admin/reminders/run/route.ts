@@ -35,8 +35,22 @@ export async function POST(request: Request) {
   }
 
   let createdCount = 0;
+  let alreadyRan = false;
   const pushedItems: PushDispatchItem[] = [];
   await runInTransaction(async (tx) => {
+    // Atomically claim the (job_key, period_key) slot so concurrent cron calls never double-run
+    const claimId = crypto.randomUUID();
+    const claimed = await tx<{ id: string }[]>`
+      INSERT INTO reminder_runs (id, job_key, period_key, created_count, status)
+      VALUES (${claimId}, ${jobKey}, ${today}, 0, 'COMPLETED')
+      ON CONFLICT (job_key, period_key) DO NOTHING
+      RETURNING id
+    `;
+    if (claimed.length === 0) {
+      alreadyRan = true;
+      return;
+    }
+
     const upcomingExams = await tx<{ id: string; name: string; course_id: string; exam_date: string }[]>`
       SELECT id, name, course_id, exam_date::text
       FROM examinations
@@ -81,10 +95,15 @@ export async function POST(request: Request) {
     }
 
     await tx`
-      INSERT INTO reminder_runs (id, job_key, period_key, created_count, status)
-      VALUES (${crypto.randomUUID()}, ${jobKey}, ${today}, ${createdCount}, 'COMPLETED')
+      UPDATE reminder_runs
+      SET created_count = ${createdCount}, status = 'COMPLETED'
+      WHERE id = ${claimId}
     `;
   });
+
+  if (alreadyRan) {
+    return NextResponse.json({ ok: true, skipped: true, reason: "alreadyRanForPeriod" });
+  }
 
   const pushStats =
     pushedItems.length > 0

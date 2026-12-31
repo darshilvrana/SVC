@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, Megaphone } from "lucide-react";
+import { Plus, Trash2, Megaphone, Calendar } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatDate } from "@/lib/utils";
@@ -89,25 +89,43 @@ export function AdminAnnouncementsView() {
       />
 
       <div className="space-y-3">
-        {items.map((a) => (
-          <Card key={a.id} className="flex items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                {a.is_important === 1 && <Badge variant="gold">{t.p2.important}</Badge>}
-                <span className="text-[11px] text-[#64748B]">{formatDate(a.published_at, locale)}</span>
+        {items.map((a) => {
+          const important = a.is_important === 1;
+          return (
+            <Card
+              key={a.id}
+              className={`flex items-start justify-between gap-4 border-l-4 ${
+                important
+                  ? "border-l-[#F4B400] bg-gradient-to-r from-[#FFFBEB]/55 via-white to-white"
+                  : "border-l-[#0B1B5B]/75"
+              }`}
+            >
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  {important && <Badge variant="gold">{t.p2.important}</Badge>}
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B]">
+                    <Calendar className="h-3 w-3" aria-hidden="true" />
+                    {formatDate(a.published_at, locale)}
+                  </span>
+                </div>
+                <h3 className="text-sm font-extrabold text-[#0B1B5B]">
+                  {locale === "gu" ? a.title_gu || a.title_en : locale === "hi" ? a.title_hi || a.title_en : a.title_en}
+                </h3>
+                <p className="text-xs leading-relaxed text-[#334155] whitespace-pre-line">
+                  {locale === "gu" ? a.body_gu || a.body_en : locale === "hi" ? a.body_hi || a.body_en : a.body_en}
+                </p>
               </div>
-              <h3 className="text-sm font-bold text-[#0B1B5B]">
-                {locale === "gu" ? a.title_gu || a.title_en : locale === "hi" ? a.title_hi || a.title_en : a.title_en}
-              </h3>
-              <p className="text-xs text-[#334155]">
-                {locale === "gu" ? a.body_gu || a.body_en : locale === "hi" ? a.body_hi || a.body_en : a.body_en}
-              </p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => void handleDelete(a.id)}>
-              <Trash2 className="h-4 w-4 text-[#DC2626]" />
-            </Button>
-          </Card>
-        ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t.p2.confirmDeleteBody}
+                onClick={() => void handleDelete(a.id)}
+              >
+                <Trash2 className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+              </Button>
+            </Card>
+          );
+        })}
         {items.length === 0 && (
           <EmptyState
             icon={<Megaphone className="h-6 w-6" />}

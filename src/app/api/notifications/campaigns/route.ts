@@ -6,10 +6,16 @@ import { writeAuditLog } from "@/lib/db/audit";
 import {
   createBulkNotifications,
   isAdvancedNotificationsReady,
+  isReliabilitySchemaReady,
+  recordChannelDeliveryAttempts,
   resolveRecipientsForActor,
   type BulkNotificationRow,
 } from "@/lib/db/notifications";
 import { dispatchPushForNotifications, type PushDispatchItem } from "@/lib/db/push";
+import {
+  evaluateSmsChannelPlaceholder,
+  summarizeChannelResults,
+} from "@/lib/notification-channels";
 import {
   canRoleUsePriority,
   createCampaignSchema,
@@ -162,9 +168,37 @@ export async function POST(request: Request) {
   }
 
   const sql = getSql();
-  const ready = await isAdvancedNotificationsReady(sql);
+  const [ready, reliabilityReady] = await Promise.all([
+    isAdvancedNotificationsReady(sql),
+    isReliabilitySchemaReady(sql),
+  ]);
   if (!ready) {
     return NextResponse.json({ error: "migrationPending" }, { status: 503 });
+  }
+
+  const idempotencyKey = d.idempotencyKey?.trim() || null;
+
+  // Idempotent duplicate-request protection (safe retry without double-creating campaigns)
+  if (idempotencyKey && reliabilityReady) {
+    const existing = await sql<{ id: string; status: string; delivered_count: number; total_recipients: number }[]>`
+      SELECT id, status, delivered_count, total_recipients
+      FROM notification_campaigns
+      WHERE idempotency_key = ${idempotencyKey}
+      LIMIT 1
+    `;
+    if (existing[0]) {
+      return NextResponse.json(
+        {
+          ok: true,
+          duplicate: true,
+          id: existing[0].id,
+          status: existing[0].status,
+          deliveredCount: existing[0].delivered_count,
+          totalRecipients: existing[0].total_recipients,
+        },
+        { status: 200 }
+      );
+    }
   }
 
   // Server-authoritative recipient resolution & RBAC check
@@ -177,7 +211,12 @@ export async function POST(request: Request) {
   }
 
   const target = resolved.result;
-  if (d.action === "SEND" && target.students.length === 0 && target.parents.length === 0) {
+  if (
+    d.action === "SEND" &&
+    target.students.length === 0 &&
+    target.parents.length === 0 &&
+    target.roleUsers.length === 0
+  ) {
     return NextResponse.json({ error: "noEligibleRecipients" }, { status: 400 });
   }
 
@@ -190,15 +229,20 @@ export async function POST(request: Request) {
     courseIds: d.recipients.courseIds ?? [],
     batchIds: d.recipients.batchIds ?? [],
     studentUserIds: d.recipients.studentUserIds ?? [],
+    roles: target.selectedRoles,
     courseNames: target.selectedCourses.map((c) => c.name),
     batchNames: target.selectedBatches.map((b) => b.name),
     studentCount: target.students.length,
+    roleUserCount: target.roleUsers.length,
     parentCount: target.parents.length,
   };
 
   const notifRows: BulkNotificationRow[] = [];
+  const seenRecipients = new Set<string>();
   if (d.action === "SEND") {
     for (const s of target.students) {
+      if (seenRecipients.has(s.userId)) continue;
+      seenRecipients.add(s.userId);
       notifRows.push({
         recipientUserId: s.userId,
         category: d.category,
@@ -213,7 +257,25 @@ export async function POST(request: Request) {
         dedupeKey: `CAMP:${campaignId}:S:${s.userId}`,
       });
     }
+    for (const r of target.roleUsers) {
+      if (seenRecipients.has(r.userId)) continue;
+      seenRecipients.add(r.userId);
+      notifRows.push({
+        recipientUserId: r.userId,
+        category: d.category,
+        priority: d.priority,
+        title: cleanTitle,
+        body: cleanBody,
+        linkPath: cleanLink || "/notifications",
+        campaignId,
+        senderUserId: auth.user.id,
+        sourceType: "MANUAL",
+        sourceId: campaignId,
+        dedupeKey: `CAMP:${campaignId}:R:${r.userId}`,
+      });
+    }
     for (const p of target.parents) {
+      // A parent may have multiple linked children; dedupeKey includes relatedStudentUserId
       notifRows.push({
         recipientUserId: p.parentUserId,
         category: d.category,
@@ -237,60 +299,171 @@ export async function POST(request: Request) {
   let failedCount = 0;
   let pushedItems: PushDispatchItem[] = [];
 
-  await runInTransaction(async (tx) => {
-    await tx`
-      INSERT INTO notification_campaigns (
-        id, title, body, category, custom_category, priority, link_path,
-        target_mode, target_summary, include_parents,
-        total_recipients, delivered_count, failed_count,
-        status, sent_at, created_by
-      ) VALUES (
-        ${campaignId}, ${cleanTitle}, ${cleanBody}, ${d.category},
-        ${d.customCategory?.trim() || null}, ${d.priority}, ${cleanLink},
-        ${target.targetMode}, ${JSON.stringify(targetSummary)}::jsonb,
-        ${Boolean(d.recipients.includeParents)},
-        ${notifRows.length}, 0, 0,
-        ${d.action === "SEND" ? "SENT" : "DRAFT"},
-        ${d.action === "SEND" ? new Date().toISOString() : null},
-        ${auth.user.id}
-      )
-    `;
+  try {
+    await runInTransaction(async (tx) => {
+      if (reliabilityReady) {
+        await tx`
+          INSERT INTO notification_campaigns (
+            id, title, body, category, custom_category, priority, link_path,
+            target_mode, target_summary, include_parents,
+            total_recipients, delivered_count, failed_count,
+            status, sent_at, created_by, idempotency_key, target_roles
+          ) VALUES (
+            ${campaignId}, ${cleanTitle}, ${cleanBody}, ${d.category},
+            ${d.customCategory?.trim() || null}, ${d.priority}, ${cleanLink},
+            ${target.targetMode}, ${JSON.stringify(targetSummary)}::jsonb,
+            ${Boolean(d.recipients.includeParents)},
+            ${notifRows.length}, 0, 0,
+            ${d.action === "SEND" ? "SENT" : "DRAFT"},
+            ${d.action === "SEND" ? new Date().toISOString() : null},
+            ${auth.user.id},
+            ${idempotencyKey},
+            ${JSON.stringify(target.selectedRoles)}::jsonb
+          )
+        `;
+      } else {
+        await tx`
+          INSERT INTO notification_campaigns (
+            id, title, body, category, custom_category, priority, link_path,
+            target_mode, target_summary, include_parents,
+            total_recipients, delivered_count, failed_count,
+            status, sent_at, created_by
+          ) VALUES (
+            ${campaignId}, ${cleanTitle}, ${cleanBody}, ${d.category},
+            ${d.customCategory?.trim() || null}, ${d.priority}, ${cleanLink},
+            ${target.targetMode}, ${JSON.stringify(targetSummary)}::jsonb,
+            ${Boolean(d.recipients.includeParents)},
+            ${notifRows.length}, 0, 0,
+            ${d.action === "SEND" ? "SENT" : "DRAFT"},
+            ${d.action === "SEND" ? new Date().toISOString() : null},
+            ${auth.user.id}
+          )
+        `;
+      }
 
-    if (d.action === "SEND" && notifRows.length > 0) {
-      const bulkRes = await createBulkNotifications(tx, notifRows);
-      deliveredCount = bulkRes.inserted;
-      pushedItems = bulkRes.insertedItems;
-      failedCount = Math.max(0, notifRows.length - bulkRes.inserted - bulkRes.skipped);
-      await tx`
-        UPDATE notification_campaigns
-        SET delivered_count = ${deliveredCount}, failed_count = ${failedCount}, updated_at = NOW()
-        WHERE id = ${campaignId}
-      `;
-    }
+      if (d.action === "SEND" && notifRows.length > 0) {
+        const bulkRes = await createBulkNotifications(tx, notifRows);
+        deliveredCount = bulkRes.inserted;
+        pushedItems = bulkRes.insertedItems;
+        failedCount = Math.max(0, notifRows.length - bulkRes.inserted - bulkRes.skipped);
+        await tx`
+          UPDATE notification_campaigns
+          SET delivered_count = ${deliveredCount}, failed_count = ${failedCount}, updated_at = NOW()
+          WHERE id = ${campaignId}
+        `;
+        if (reliabilityReady && pushedItems.length > 0) {
+          await recordChannelDeliveryAttempts(
+            tx,
+            pushedItems.map((it) => ({
+              notificationId: it.notificationId,
+              channel: "IN_APP" as const,
+              status: "DELIVERED" as const,
+            }))
+          );
+        }
+      }
 
-    await writeAuditLog(tx, {
-      actorUserId: auth.user.id,
-      action: d.action === "SEND" ? "NOTIFICATION_CAMPAIGN_SENT" : "NOTIFICATION_DRAFT_CREATED",
-      entityType: "NOTIFICATION_CAMPAIGN",
-      entityId: campaignId,
-      newValue: {
-        title: cleanTitle,
-        category: d.category,
-        priority: d.priority,
-        senderRole: auth.user.role,
-        timestamp: new Date().toISOString(),
-        targetMode: target.targetMode,
-        studentCount: target.students.length,
-        parentCount: target.parents.length,
-        deliveredCount,
-      },
+      await writeAuditLog(tx, {
+        actorUserId: auth.user.id,
+        action: d.action === "SEND" ? "NOTIFICATION_CAMPAIGN_SENT" : "NOTIFICATION_DRAFT_CREATED",
+        entityType: "NOTIFICATION_CAMPAIGN",
+        entityId: campaignId,
+        newValue: {
+          title: cleanTitle,
+          category: d.category,
+          priority: d.priority,
+          senderRole: auth.user.role,
+          timestamp: new Date().toISOString(),
+          targetMode: target.targetMode,
+          targetRoles: target.selectedRoles,
+          studentCount: target.students.length,
+          roleUserCount: target.roleUsers.length,
+          parentCount: target.parents.length,
+          deliveredCount,
+          failedCount,
+        },
+      });
     });
-  });
+  } catch (err) {
+    const pgCode =
+      (err as { code?: string; cause?: { code?: string } })?.code ||
+      (err as { cause?: { code?: string } })?.cause?.code;
+    if (pgCode === "23505" && idempotencyKey && reliabilityReady) {
+      const existing = await sql<{ id: string; status: string; delivered_count: number; total_recipients: number }[]>`
+        SELECT id, status, delivered_count, total_recipients
+        FROM notification_campaigns
+        WHERE idempotency_key = ${idempotencyKey}
+        LIMIT 1
+      `;
+      if (existing[0]) {
+        return NextResponse.json(
+          {
+            ok: true,
+            duplicate: true,
+            id: existing[0].id,
+            status: existing[0].status,
+            deliveredCount: existing[0].delivered_count,
+            totalRecipients: existing[0].total_recipients,
+          },
+          { status: 200 }
+        );
+      }
+    }
+    return NextResponse.json({ error: "campaignSaveFailed" }, { status: 500 });
+  }
 
-  // Dispatch real Android FCM pushes after transaction commits (STUDENT/TEACHER/ADMIN/OWNER only)
+  // Dispatch independent delivery channels AFTER authoritative DB commit
   let pushStats: { sent: number; failed: number; skipped: number; invalidTokensRemoved: number } | null = null;
   if (d.action === "SEND" && pushedItems.length > 0) {
     pushStats = await dispatchPushForNotifications(pushedItems).catch(() => null);
+  }
+  const smsOutcome =
+    d.action === "SEND" && pushedItems.length > 0
+      ? evaluateSmsChannelPlaceholder(
+          pushedItems.map((it) => ({
+            notificationId: it.notificationId,
+            recipientUserId: it.recipientUserId,
+            category: it.category,
+            priority: it.priority,
+            templateHint: cleanTitle,
+          }))
+        )
+      : null;
+
+  const channelSummary =
+    d.action === "SEND"
+      ? summarizeChannelResults({
+          inAppPersisted: deliveredCount,
+          inAppFailed: failedCount,
+          push: pushStats,
+          sms: smsOutcome,
+        })
+      : null;
+
+  // Record independent PUSH/SMS channel status safely (never alters IN_APP persistence)
+  if (d.action === "SEND" && reliabilityReady && pushedItems.length > 0) {
+    const pushStatus = pushStats
+      ? pushStats.sent > 0
+        ? "DELIVERED"
+        : pushStats.failed > 0
+        ? "FAILED"
+        : "SKIPPED"
+      : "SKIPPED";
+    await recordChannelDeliveryAttempts(sql, [
+      ...pushedItems.map((it) => ({
+        notificationId: it.notificationId,
+        channel: "PUSH" as const,
+        status: pushStatus as "DELIVERED" | "FAILED" | "SKIPPED",
+        errorCode: pushStats ? null : "FCM_NOT_DISPATCHED",
+      })),
+      ...pushedItems.map((it) => ({
+        notificationId: it.notificationId,
+        channel: "SMS" as const,
+        status: "SKIPPED" as const,
+        errorCode: "SMS_NOT_CONFIGURED",
+        errorMessage: "SMS gateway is not configured in this phase.",
+      })),
+    ]).catch(() => {});
   }
 
   return NextResponse.json(
@@ -299,10 +472,13 @@ export async function POST(request: Request) {
       id: campaignId,
       status: d.action === "SEND" ? "SENT" : "DRAFT",
       deliveredCount,
+      failedCount,
       studentCount: target.students.length,
+      roleUserCount: target.roleUsers.length,
       parentCount: target.parents.length,
       totalRecipients: notifRows.length,
       pushStats,
+      channelSummary,
     },
     { status: 201 }
   );

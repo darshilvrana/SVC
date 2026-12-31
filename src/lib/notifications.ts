@@ -76,11 +76,15 @@ export const CAMPAIGN_STATUSES = [
 ] as const;
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 
+export const TARGETABLE_ROLES = ["STUDENT", "TEACHER", "ADMIN", "OWNER"] as const;
+export type TargetableRole = (typeof TARGETABLE_ROLES)[number];
+
 export interface RecipientSelectionInput {
   allStudents?: boolean;
   courseIds?: string[];
   batchIds?: string[];
   studentUserIds?: string[];
+  roles?: TargetableRole[];
   includeParents?: boolean;
 }
 
@@ -89,6 +93,7 @@ export const recipientSelectionSchema = z.object({
   courseIds: z.array(z.string().trim().min(1).max(120)).max(200).optional().default([]),
   batchIds: z.array(z.string().trim().min(1).max(120)).max(200).optional().default([]),
   studentUserIds: z.array(z.string().trim().min(1).max(120)).max(500).optional().default([]),
+  roles: z.array(z.enum(TARGETABLE_ROLES)).max(4).optional().default([]),
   includeParents: z.boolean().optional().default(false),
 });
 
@@ -100,6 +105,7 @@ export const createCampaignSchema = z.object({
   priority: z.enum(NOTIFICATION_PRIORITIES).default("NORMAL"),
   linkPath: z.string().trim().max(260).optional().or(z.literal("")),
   scheduledFor: z.string().datetime().optional().or(z.literal("")),
+  idempotencyKey: z.string().trim().min(8).max(120).optional().or(z.literal("")),
   action: z.enum(["DRAFT", "SEND"]).default("SEND"),
   recipients: recipientSelectionSchema,
 });

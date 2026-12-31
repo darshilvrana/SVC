@@ -18,10 +18,6 @@ const CAT_ACCENT: Record<string, { bar: string; radial: string }> = {
     bar: "from-[#0B1B5B] via-[#F4B400] to-[#D97706]",
     radial: "radial-gradient(circle, rgba(244,180,0,0.18) 0%, transparent 72%)",
   },
-  diploma: {
-    bar: "from-[#4C1D95] via-[#8B5CF6] to-[#0B1B5B]",
-    radial: "radial-gradient(circle, rgba(139,92,246,0.18) 0%, transparent 72%)",
-  },
 };
 
 export function PublicCoursesView({

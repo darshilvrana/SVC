@@ -24,19 +24,38 @@ export async function POST(request: Request) {
   const d = parsed.data;
   const id = crypto.randomUUID();
 
-  await runInTransaction(async (tx) => {
-    await tx`
-      INSERT INTO batches (id, course_id, name, academic_year)
-      VALUES (${id}, ${d.courseId}, ${d.name}, ${d.academicYear})
-    `;
-    await writeAuditLog(tx, {
-      actorUserId: auth.user.id,
-      action: "BATCH_CREATED",
-      entityType: "BATCH",
-      entityId: id,
-      newValue: d,
+  try {
+    await runInTransaction(async (tx) => {
+      const courseRows = await tx<{ id: string; category_id: string; category_slug: string }[]>`
+        SELECT c.id, c.category_id, ec.slug AS category_slug
+        FROM courses c
+        JOIN education_categories ec ON ec.id = c.category_id
+        WHERE c.id = ${d.courseId}
+        LIMIT 1
+      `;
+      const course = courseRows[0];
+      if (!course || course.category_id === "cat-diploma" || course.category_slug.toLowerCase() === "diploma") {
+        throw new Error("DIPLOMA_DISCONTINUED");
+      }
+
+      await tx`
+        INSERT INTO batches (id, course_id, name, academic_year)
+        VALUES (${id}, ${d.courseId}, ${d.name}, ${d.academicYear})
+      `;
+      await writeAuditLog(tx, {
+        actorUserId: auth.user.id,
+        action: "BATCH_CREATED",
+        entityType: "BATCH",
+        entityId: id,
+        newValue: d,
+      });
     });
-  });
+  } catch (err) {
+    if (err instanceof Error && err.message === "DIPLOMA_DISCONTINUED") {
+      return NextResponse.json({ error: "diplomaDiscontinued" }, { status: 400 });
+    }
+    return NextResponse.json({ error: "createFailed" }, { status: 500 });
+  }
 
   return NextResponse.json({ ok: true, id }, { status: 201 });
 }

@@ -1,6 +1,25 @@
 import { getSql, isDatabaseConfigured, toIsoStringSafe, toNumber } from "@/lib/db";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary, SessionUser } from "@/lib/types";
 
+const DISCONTINUED_CATEGORY_ID = "cat-diploma";
+const DISCONTINUED_CATEGORY_SLUG = "diploma";
+const DISCONTINUED_COURSE_CODE_RE = /^DIP-/i;
+const DISCONTINUED_TEXT_RE = /\bdiploma\b|ડિપ્લોમા|डिप्लोमा/i;
+
+export function isDiscontinuedCourseInput(input: {
+  categoryId?: string | null;
+  code?: string | null;
+  nameEn?: string | null;
+  nameGu?: string | null;
+  nameHi?: string | null;
+}): boolean {
+  if (input.categoryId?.trim().toLowerCase() === DISCONTINUED_CATEGORY_ID) return true;
+  if (input.code && DISCONTINUED_COURSE_CODE_RE.test(input.code.trim())) return true;
+  return [input.nameEn, input.nameGu, input.nameHi].some(
+    (value) => typeof value === "string" && DISCONTINUED_TEXT_RE.test(value)
+  );
+}
+
 export function computeFeeSummary(totalFees: number, confirmedPaid: number): FeeSummary {
   const safeTotal = Math.max(0, Math.round(totalFees * 100) / 100);
   const safePaid = Math.max(0, Math.round(confirmedPaid * 100) / 100);
@@ -53,12 +72,14 @@ export async function getEducationCatalog(
             description_en: string;
             description_gu: string;
             description_hi: string;
-            icon: "school" | "commerce" | "diploma" | "layers";
+            icon: string;
             is_active: boolean;
           }[]
         >`
           SELECT id, slug, name_en, name_gu, name_hi, description_en, description_gu, description_hi, icon, is_active
           FROM education_categories
+          WHERE id <> ${DISCONTINUED_CATEGORY_ID}
+            AND LOWER(slug) <> ${DISCONTINUED_CATEGORY_SLUG}
           ORDER BY sort_order ASC, name_en ASC
         `
       : await sql<
@@ -71,13 +92,15 @@ export async function getEducationCatalog(
             description_en: string;
             description_gu: string;
             description_hi: string;
-            icon: "school" | "commerce" | "diploma" | "layers";
+            icon: string;
             is_active: boolean;
           }[]
         >`
           SELECT id, slug, name_en, name_gu, name_hi, description_en, description_gu, description_hi, icon, is_active
           FROM education_categories
           WHERE is_active = TRUE
+            AND id <> ${DISCONTINUED_CATEGORY_ID}
+            AND LOWER(slug) <> ${DISCONTINUED_CATEGORY_SLUG}
           ORDER BY sort_order ASC, name_en ASC
         `;
 
@@ -102,6 +125,9 @@ export async function getEducationCatalog(
                  c.description_en, c.description_gu, c.description_hi, c.level_label, c.is_active,
                  (SELECT COUNT(*)::text FROM subjects s WHERE s.course_id = c.id AND s.is_active = TRUE) AS subjects_count
           FROM courses c
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE ec.id <> ${DISCONTINUED_CATEGORY_ID}
+            AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
           ORDER BY c.sort_order ASC, c.name_en ASC
         `
       : await sql<
@@ -124,38 +150,45 @@ export async function getEducationCatalog(
                  c.description_en, c.description_gu, c.description_hi, c.level_label, c.is_active,
                  (SELECT COUNT(*)::text FROM subjects s WHERE s.course_id = c.id AND s.is_active = TRUE) AS subjects_count
           FROM courses c
+          JOIN education_categories ec ON ec.id = c.category_id
           WHERE c.is_active = TRUE
+            AND ec.id <> ${DISCONTINUED_CATEGORY_ID}
+            AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
           ORDER BY c.sort_order ASC, c.name_en ASC
         `;
 
-    return categories.map((cat) => ({
-      id: cat.id,
-      slug: cat.slug,
-      name: { en: cat.name_en, gu: cat.name_gu, hi: cat.name_hi },
-      description: {
-        en: cat.description_en,
-        gu: cat.description_gu,
-        hi: cat.description_hi,
-      },
-      icon: cat.icon,
-      isSystem: true,
-      isActive: Boolean(cat.is_active),
-      courses: courses
-        .filter((c) => c.category_id === cat.id)
-        .map((c) => ({
-          id: c.id,
-          code: c.code,
-          name: { en: c.name_en, gu: c.name_gu, hi: c.name_hi },
-          description: {
-            en: c.description_en,
-            gu: c.description_gu,
-            hi: c.description_hi,
-          },
-          subjectsCount: Number.parseInt(c.subjects_count ?? "0", 10) || 0,
-          levelLabel: c.level_label,
-          isActive: Boolean(c.is_active),
-        })),
-    }));
+    return categories.map((cat) => {
+      const icon: EducationCategoryItem["icon"] =
+        cat.icon === "school" || cat.icon === "commerce" ? cat.icon : "layers";
+      return {
+        id: cat.id,
+        slug: cat.slug,
+        name: { en: cat.name_en, gu: cat.name_gu, hi: cat.name_hi },
+        description: {
+          en: cat.description_en,
+          gu: cat.description_gu,
+          hi: cat.description_hi,
+        },
+        icon,
+        isSystem: true,
+        isActive: Boolean(cat.is_active),
+        courses: courses
+          .filter((c) => c.category_id === cat.id)
+          .map((c) => ({
+            id: c.id,
+            code: c.code,
+            name: { en: c.name_en, gu: c.name_gu, hi: c.name_hi },
+            description: {
+              en: c.description_en,
+              gu: c.description_gu,
+              hi: c.description_hi,
+            },
+            subjectsCount: Number.parseInt(c.subjects_count ?? "0", 10) || 0,
+            levelLabel: c.level_label,
+            isActive: Boolean(c.is_active),
+          })),
+      };
+    });
   } catch {
     return [];
   }

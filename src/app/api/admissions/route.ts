@@ -55,9 +55,14 @@ export async function POST(request: Request) {
 
   const sql = getSql();
   const courseRows = await sql<{ id: string; code: string; name_en: string }[]>`
-    SELECT id, code, name_en
-    FROM courses
-    WHERE id = ${d.courseId} AND is_active = TRUE
+    SELECT c.id, c.code, c.name_en
+    FROM courses c
+    JOIN education_categories ec ON ec.id = c.category_id
+    WHERE c.id = ${d.courseId}
+      AND c.is_active = TRUE
+      AND ec.is_active = TRUE
+      AND ec.id <> 'cat-diploma'
+      AND LOWER(ec.slug) <> 'diploma'
     LIMIT 1
   `;
   const course = courseRows[0];

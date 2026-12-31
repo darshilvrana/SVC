@@ -222,6 +222,35 @@ export async function PATCH(
       const existing = rows[0];
       if (!existing) throw new Error("NOT_FOUND");
 
+      // Reject reassigning a student into discontinued Diploma category/course
+      if (d.categoryId?.trim().toLowerCase() === "cat-diploma") {
+        throw new Error("DIPLOMA_DISCONTINUED");
+      }
+      if (d.categoryId && d.categoryId.trim()) {
+        const catCheck = await tx<{ id: string; slug: string }[]>`
+          SELECT id, slug FROM education_categories WHERE id = ${d.categoryId.trim()} LIMIT 1
+        `;
+        if (catCheck[0] && (catCheck[0].id === "cat-diploma" || catCheck[0].slug.toLowerCase() === "diploma")) {
+          throw new Error("DIPLOMA_DISCONTINUED");
+        }
+      }
+      if (d.courseId && d.courseId.trim()) {
+        const courseCheck = await tx<{ category_id: string; category_slug: string }[]>`
+          SELECT c.category_id, ec.slug AS category_slug
+          FROM courses c
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE c.id = ${d.courseId.trim()}
+          LIMIT 1
+        `;
+        if (
+          courseCheck[0] &&
+          (courseCheck[0].category_id === "cat-diploma" ||
+            courseCheck[0].category_slug.toLowerCase() === "diploma")
+        ) {
+          throw new Error("DIPLOMA_DISCONTINUED");
+        }
+      }
+
       await tx`
         UPDATE users
         SET full_name = ${d.fullName ?? existing.full_name},
@@ -312,6 +341,9 @@ export async function PATCH(
   } catch (err) {
     if (err instanceof Error && err.message === "NOT_FOUND") {
       return NextResponse.json({ error: "notFound" }, { status: 404 });
+    }
+    if (err instanceof Error && err.message === "DIPLOMA_DISCONTINUED") {
+      return NextResponse.json({ error: "diplomaDiscontinued" }, { status: 400 });
     }
     return NextResponse.json({ error: "updateFailed" }, { status: 500 });
   }

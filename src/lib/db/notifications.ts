@@ -10,11 +10,14 @@ import {
   type NotificationPriority,
   type NotificationSettings,
   type RecipientSelectionInput,
+  type TargetableRole,
 } from "@/lib/notifications";
+import type { ChannelDeliveryStatus, NotificationChannel } from "@/lib/notification-channels";
 
 type SqlLike = DbClient;
 
 let schemaCheckCache: { ready: boolean; checkedAt: number } | null = null;
+let reliabilityCheckCache: { ready: boolean; checkedAt: number } | null = null;
 const SCHEMA_CACHE_TTL_MS = 60_000;
 
 /**
@@ -54,6 +57,141 @@ export async function isAdvancedNotificationsReady(sqlOverride?: SqlLike): Promi
 
 export function invalidateNotificationsSchemaCache() {
   schemaCheckCache = null;
+  reliabilityCheckCache = null;
+}
+
+/**
+ * Checks whether Migration 0016 (idempotency_key, target_roles,
+ * notification_delivery_attempts) has been applied in PostgreSQL.
+ */
+export async function isReliabilitySchemaReady(sqlOverride?: SqlLike): Promise<boolean> {
+  const now = Date.now();
+  if (reliabilityCheckCache && now - reliabilityCheckCache.checkedAt < SCHEMA_CACHE_TTL_MS) {
+    return reliabilityCheckCache.ready;
+  }
+  const sql = sqlOverride ?? getSql();
+  try {
+    const [tables, cols] = await Promise.all([
+      sql<{ count: number }[]>`
+        SELECT COUNT(*)::int AS count
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_name = 'notification_delivery_attempts'
+      `,
+      sql<{ count: number }[]>`
+        SELECT COUNT(*)::int AS count
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'notification_campaigns'
+          AND column_name IN ('idempotency_key', 'target_roles')
+      `,
+    ]);
+    const ready = (tables[0]?.count ?? 0) === 1 && (cols[0]?.count ?? 0) === 2;
+    reliabilityCheckCache = { ready, checkedAt: now };
+    return ready;
+  } catch {
+    return false;
+  }
+}
+
+export interface ChannelAttemptRecord {
+  notificationId: string;
+  channel: NotificationChannel;
+  status: ChannelDeliveryStatus;
+  providerRef?: string | null;
+  errorCode?: string | null;
+  errorMessage?: string | null;
+}
+
+/**
+ * Records or updates channel-independent delivery state in `notification_delivery_attempts`.
+ * Safely no-ops before Migration 0016 is applied so runtime workflows never fail.
+ */
+export async function recordChannelDeliveryAttempts(
+  txOrSql: SqlLike,
+  records: ChannelAttemptRecord[]
+): Promise<number> {
+  if (records.length === 0) return 0;
+  const ready = await isReliabilitySchemaReady(txOrSql);
+  if (!ready) return 0;
+
+  const CHUNK_SIZE = 400;
+  let written = 0;
+  for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+    const chunk = records.slice(i, i + CHUNK_SIZE);
+    const ids = chunk.map(() => crypto.randomUUID());
+    const notifIds = chunk.map((r) => r.notificationId);
+    const channels = chunk.map((r) => r.channel);
+    const statuses = chunk.map((r) => r.status);
+    const refs = chunk.map((r) => r.providerRef ?? null);
+    const errCodes = chunk.map((r) => r.errorCode ?? null);
+    const errMsgs = chunk.map((r) => (r.errorMessage ? r.errorMessage.slice(0, 220) : null));
+
+    const res = await txOrSql<{ id: string }[]>`
+      INSERT INTO notification_delivery_attempts (
+        id, notification_id, channel, status, provider_ref, error_code, error_message, last_attempt_at, updated_at
+      )
+      SELECT id, notification_id, channel, status, provider_ref, error_code, error_message, NOW(), NOW()
+      FROM unnest(
+        ${ids}::text[],
+        ${notifIds}::text[],
+        ${channels}::text[],
+        ${statuses}::text[],
+        ${refs}::text[],
+        ${errCodes}::text[],
+        ${errMsgs}::text[]
+      ) AS t(id, notification_id, channel, status, provider_ref, error_code, error_message)
+      ON CONFLICT (notification_id, channel) DO UPDATE SET
+        status = EXCLUDED.status,
+        attempt_count = notification_delivery_attempts.attempt_count + 1,
+        provider_ref = COALESCE(EXCLUDED.provider_ref, notification_delivery_attempts.provider_ref),
+        error_code = EXCLUDED.error_code,
+        error_message = EXCLUDED.error_message,
+        last_attempt_at = NOW(),
+        updated_at = NOW()
+      RETURNING id
+    `;
+    written += res.length;
+  }
+  return written;
+}
+
+/**
+ * Updates IN_APP delivery ledger entry to READ without affecting PUSH/SMS rows.
+ */
+export async function markInAppDeliveryRead(
+  sqlOverride: SqlLike,
+  recipientUserId: string,
+  notificationId?: string
+): Promise<void> {
+  const ready = await isReliabilitySchemaReady(sqlOverride);
+  if (!ready) return;
+  try {
+    if (notificationId) {
+      await sqlOverride`
+        UPDATE notification_delivery_attempts da
+        SET status = 'READ', updated_at = NOW()
+        FROM notifications n
+        WHERE da.notification_id = n.id
+          AND da.channel = 'IN_APP'
+          AND n.recipient_user_id = ${recipientUserId}
+          AND n.id = ${notificationId}
+      `;
+    } else {
+      await sqlOverride`
+        UPDATE notification_delivery_attempts da
+        SET status = 'READ', updated_at = NOW()
+        FROM notifications n
+        WHERE da.notification_id = n.id
+          AND da.channel = 'IN_APP'
+          AND n.recipient_user_id = ${recipientUserId}
+          AND n.is_read = TRUE
+          AND da.status <> 'READ'
+      `;
+    }
+  } catch {
+    // Non-fatal ledger sync
+  }
 }
 
 export interface BulkNotificationRow {
@@ -223,22 +361,33 @@ export interface ResolvedParentRecipient {
   relatedStudentName: string;
 }
 
+export interface ResolvedRoleRecipient {
+  userId: string;
+  fullName: string;
+  role: TargetableRole;
+}
+
 export interface ResolveRecipientsResult {
   students: ResolvedRecipientStudent[];
   parents: ResolvedParentRecipient[];
+  roleUsers: ResolvedRoleRecipient[];
   totalUniqueUsers: number;
   excludedCount: number;
+  invalidStudentCount: number;
   selectedCourses: { id: string; name: string }[];
   selectedBatches: { id: string; name: string }[];
+  selectedRoles: TargetableRole[];
   targetMode: "ALL_STUDENTS" | "SELECTED" | "COMBINED";
 }
 
 /**
  * Server-authoritative recipient resolver.
- * - ADMIN / OWNER can target all active students, any course, batch, individual, or combination.
- * - TEACHER cannot use `allStudents`, and every selected course/batch/student is strictly
- *   filtered against active `teacher_assignments`.
+ * - ADMIN / OWNER can target all active students, any active non-Diploma course,
+ *   batch, individual students, or eligible roles (STUDENT, TEACHER, ADMIN, OWNER).
+ * - TEACHER cannot use `allStudents` or `roles`, and every selected course/batch/student
+ *   is strictly filtered against active `teacher_assignments`.
  * - Never trusts client-computed counts or arbitrary unauthorized student IDs.
+ * - Eliminates duplicate recipient users across overlapping groups.
  */
 export async function resolveRecipientsForActor(
   actor: SessionUser,
@@ -254,19 +403,63 @@ export async function resolveRecipientsForActor(
   const courseIds = Array.from(new Set(selection.courseIds ?? []));
   const batchIds = Array.from(new Set(selection.batchIds ?? []));
   const studentUserIds = Array.from(new Set(selection.studentUserIds ?? []));
+  const roles = Array.from(new Set(selection.roles ?? [])) as TargetableRole[];
   const includeParents = Boolean(selection.includeParents);
 
   if (isTeacher && allStudents) {
     return { error: "teacherCannotBroadcastAll", status: 403 };
   }
+  if (isTeacher && roles.length > 0) {
+    return { error: "teacherCannotTargetRoles", status: 403 };
+  }
 
-  if (!allStudents && courseIds.length === 0 && batchIds.length === 0 && studentUserIds.length === 0) {
+  if (
+    !allStudents &&
+    courseIds.length === 0 &&
+    batchIds.length === 0 &&
+    studentUserIds.length === 0 &&
+    roles.length === 0
+  ) {
     return { error: "noRecipientsSelected", status: 400 };
   }
 
   const sql = getSql();
   let allowedCourseIds: Set<string> | null = null;
   let teacherAssignments: { course_id: string; batch_id: string | null }[] = [];
+
+  // Validate courses & batches against active non-Diploma catalog for ALL callers
+  if (courseIds.length > 0) {
+    const validCourses = await sql<{ id: string; category_id: string; category_slug: string }[]>`
+      SELECT c.id, c.category_id, ec.slug AS category_slug
+      FROM courses c
+      JOIN education_categories ec ON ec.id = c.category_id
+      WHERE c.id = ANY(${courseIds}::text[])
+        AND c.is_active = TRUE
+        AND ec.is_active = TRUE
+        AND ec.id <> 'cat-diploma'
+        AND LOWER(ec.slug) <> 'diploma'
+    `;
+    if (validCourses.length !== courseIds.length) {
+      return { error: "invalidCourseTarget", status: 400 };
+    }
+  }
+
+  if (batchIds.length > 0) {
+    const bRows = await sql<{ id: string; course_id: string; category_id: string; category_slug: string }[]>`
+      SELECT b.id, b.course_id, ec.id AS category_id, ec.slug AS category_slug
+      FROM batches b
+      JOIN courses c ON c.id = b.course_id
+      JOIN education_categories ec ON ec.id = c.category_id
+      WHERE b.id = ANY(${batchIds}::text[])
+        AND b.is_active = TRUE
+        AND c.is_active = TRUE
+        AND ec.id <> 'cat-diploma'
+        AND LOWER(ec.slug) <> 'diploma'
+    `;
+    if (bRows.length !== batchIds.length) {
+      return { error: "invalidBatchTarget", status: 400 };
+    }
+  }
 
   if (isTeacher) {
     teacherAssignments = await sql<{ course_id: string; batch_id: string | null }[]>`
@@ -295,49 +488,55 @@ export async function resolveRecipientsForActor(
         );
         if (!ok) return { error: "unauthorizedBatchTarget", status: 403 };
       }
-      if (bRows.length !== batchIds.length) {
-        return { error: "invalidBatchTarget", status: 400 };
-      }
     }
   }
 
+  const wantsStudents =
+    (allStudents && isAdmin) ||
+    courseIds.length > 0 ||
+    batchIds.length > 0 ||
+    studentUserIds.length > 0;
+
   // Query eligible active students matching ANY selected criterion (union, automatically deduped by user.id)
-  const studentRows = await sql<
-    {
-      user_id: string;
-      full_name: string;
-      student_code: string;
-      course_id: string | null;
-      course_name: string | null;
-      batch_id: string | null;
-      batch_name: string | null;
-    }[]
-  >`
-    SELECT DISTINCT
-      u.id AS user_id,
-      u.full_name,
-      sp.student_code,
-      sp.course_id,
-      c.name_en AS course_name,
-      sp.batch_id,
-      b.name AS batch_name
-    FROM users u
-    JOIN student_profiles sp ON sp.user_id = u.id
-    LEFT JOIN courses c ON c.id = sp.course_id
-    LEFT JOIN batches b ON b.id = sp.batch_id
-    WHERE u.role = 'STUDENT'
-      AND u.status = 'ACTIVE'
-      AND (
-        ${allStudents && isAdmin}
-        OR (${courseIds.length > 0} AND sp.course_id = ANY(${courseIds}::text[]))
-        OR (${batchIds.length > 0} AND sp.batch_id = ANY(${batchIds}::text[]))
-        OR (${studentUserIds.length > 0} AND u.id = ANY(${studentUserIds}::text[]))
-      )
-    ORDER BY u.full_name ASC
-  `;
+  const studentRows = wantsStudents
+    ? await sql<
+        {
+          user_id: string;
+          full_name: string;
+          student_code: string;
+          course_id: string | null;
+          course_name: string | null;
+          batch_id: string | null;
+          batch_name: string | null;
+        }[]
+      >`
+        SELECT DISTINCT
+          u.id AS user_id,
+          u.full_name,
+          sp.student_code,
+          sp.course_id,
+          c.name_en AS course_name,
+          sp.batch_id,
+          b.name AS batch_name
+        FROM users u
+        JOIN student_profiles sp ON sp.user_id = u.id
+        LEFT JOIN courses c ON c.id = sp.course_id
+        LEFT JOIN batches b ON b.id = sp.batch_id
+        WHERE u.role = 'STUDENT'
+          AND u.status = 'ACTIVE'
+          AND (
+            ${allStudents && isAdmin}
+            OR (${courseIds.length > 0} AND sp.course_id = ANY(${courseIds}::text[]))
+            OR (${batchIds.length > 0} AND sp.batch_id = ANY(${batchIds}::text[]))
+            OR (${studentUserIds.length > 0} AND u.id = ANY(${studentUserIds}::text[]))
+          )
+        ORDER BY u.full_name ASC
+      `
+    : [];
 
   let eligibleStudents: (typeof studentRows)[number][] = studentRows;
   let excludedCount = 0;
+  let invalidStudentCount = 0;
 
   if (isTeacher) {
     const filtered = studentRows.filter((st) =>
@@ -354,9 +553,9 @@ export async function resolveRecipientsForActor(
     const matchedIds = new Set(eligibleStudents.map((s) => s.user_id));
     const missingExplicit = studentUserIds.filter((id) => !matchedIds.has(id)).length;
     if (isTeacher && missingExplicit > 0) {
-      // Check if teacher tried to explicitly target an unauthorized student
       return { error: "unauthorizedStudentTarget", status: 403 };
     }
+    invalidStudentCount = missingExplicit;
     excludedCount += missingExplicit;
   }
 
@@ -369,6 +568,22 @@ export async function resolveRecipientsForActor(
     batchId: s.batch_id,
     batchName: s.batch_name,
   }));
+
+  // Optionally resolve active users matching targeted roles (ADMIN/OWNER only)
+  let roleUsers: ResolvedRoleRecipient[] = [];
+  if (isAdmin && roles.length > 0) {
+    const roleRows = await sql<{ id: string; full_name: string; role: TargetableRole }[]>`
+      SELECT id, full_name, role
+      FROM users
+      WHERE status = 'ACTIVE'
+        AND role = ANY(${roles}::text[])
+      ORDER BY role ASC, full_name ASC
+    `;
+    const studentIdSet = new Set(students.map((s) => s.userId));
+    roleUsers = roleRows
+      .filter((r) => !studentIdSet.has(r.id))
+      .map((r) => ({ userId: r.id, fullName: r.full_name, role: r.role }));
+  }
 
   // Optionally resolve VERIFIED linked parents for the matched students
   let parents: ResolvedParentRecipient[] = [];
@@ -401,6 +616,7 @@ export async function resolveRecipientsForActor(
 
   const uniqueUserIds = new Set<string>();
   for (const s of students) uniqueUserIds.add(s.userId);
+  for (const r of roleUsers) uniqueUserIds.add(r.userId);
   for (const p of parents) uniqueUserIds.add(p.parentUserId);
 
   const [selectedCourses, selectedBatches] = await Promise.all([
@@ -419,21 +635,26 @@ export async function resolveRecipientsForActor(
   const groupsUsed =
     (courseIds.length > 0 ? 1 : 0) +
     (batchIds.length > 0 ? 1 : 0) +
-    (studentUserIds.length > 0 ? 1 : 0);
-  const targetMode: "ALL_STUDENTS" | "SELECTED" | "COMBINED" = allStudents
-    ? "ALL_STUDENTS"
-    : groupsUsed > 1
-    ? "COMBINED"
-    : "SELECTED";
+    (studentUserIds.length > 0 ? 1 : 0) +
+    (roles.length > 0 ? 1 : 0);
+  const targetMode: "ALL_STUDENTS" | "SELECTED" | "COMBINED" =
+    allStudents && roles.length === 0 && courseIds.length === 0 && batchIds.length === 0 && studentUserIds.length === 0
+      ? "ALL_STUDENTS"
+      : groupsUsed > 1 || (allStudents && roles.length > 0)
+      ? "COMBINED"
+      : "SELECTED";
 
   return {
     result: {
       students,
       parents,
+      roleUsers,
       totalUniqueUsers: uniqueUserIds.size,
       excludedCount,
+      invalidStudentCount,
       selectedCourses,
       selectedBatches,
+      selectedRoles: roles,
       targetMode,
     },
   };
@@ -596,6 +817,16 @@ export async function emitModuleEventNotification(
       const res = await createBulkNotifications(tx, rows);
       inserted = res.inserted;
       pushedItems = res.insertedItems;
+      if (pushedItems.length > 0) {
+        await recordChannelDeliveryAttempts(
+          tx,
+          pushedItems.map((it) => ({
+            notificationId: it.notificationId,
+            channel: "IN_APP" as const,
+            status: "DELIVERED" as const,
+          }))
+        );
+      }
     });
 
     // Dispatch FCM pushes after DB commit (STUDENT/TEACHER/ADMIN/OWNER only; PARENT filtered inside)

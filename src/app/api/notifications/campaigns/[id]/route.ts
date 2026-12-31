@@ -6,6 +6,7 @@ import { writeAuditLog } from "@/lib/db/audit";
 import {
   createBulkNotifications,
   isAdvancedNotificationsReady,
+  recordChannelDeliveryAttempts,
   resolveRecipientsForActor,
   type BulkNotificationRow,
 } from "@/lib/db/notifications";
@@ -18,6 +19,7 @@ import {
   type NotificationCategory,
   type NotificationPriority,
   type RecipientSelectionInput,
+  type TargetableRole,
 } from "@/lib/notifications";
 
 export async function GET(
@@ -213,6 +215,10 @@ export async function PATCH(
         action: "NOTIFICATION_CAMPAIGN_ARCHIVED",
         entityType: "NOTIFICATION_CAMPAIGN",
         entityId: id,
+        newValue: {
+          senderRole: auth.user.role,
+          timestamp: new Date().toISOString(),
+        },
       });
     });
     return NextResponse.json({ ok: true });
@@ -232,32 +238,107 @@ export async function PATCH(
         action: "NOTIFICATION_CAMPAIGN_CANCELLED",
         entityType: "NOTIFICATION_CAMPAIGN",
         entityId: id,
+        newValue: {
+          senderRole: auth.user.role,
+          timestamp: new Date().toISOString(),
+        },
       });
     });
     return NextResponse.json({ ok: true });
   }
 
   if (d.action === "RESEND_FAILED") {
-    const updated = await sql<{ id: string }[]>`
-      UPDATE notifications
-      SET delivery_status = 'DELIVERED'
-      WHERE campaign_id = ${id} AND delivery_status = 'FAILED'
-      RETURNING id
-    `;
-    const newCounts = await sql<{ delivered: number; failed: number }[]>`
-      SELECT
-        COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED')::int AS delivered,
-        COUNT(*) FILTER (WHERE delivery_status = 'FAILED')::int AS failed
-      FROM notifications WHERE campaign_id = ${id}
-    `;
-    await sql`
-      UPDATE notification_campaigns
-      SET delivered_count = ${newCounts[0]?.delivered ?? 0},
-          failed_count = ${newCounts[0]?.failed ?? 0},
-          updated_at = NOW()
-      WHERE id = ${id}
-    `;
-    return NextResponse.json({ ok: true, retriedCount: updated.length });
+    let recoveredCount = 0;
+    let stillFailedCount = 0;
+    const retryPushItems: PushDispatchItem[] = [];
+
+    await runInTransaction(async (tx) => {
+      // Lock campaign row to prevent concurrent retry races
+      await tx`SELECT id FROM notification_campaigns WHERE id = ${id} FOR UPDATE`;
+
+      // Only mark in-app notifications DELIVERED if the recipient account is still ACTIVE
+      const updated = await tx<
+        {
+          id: string;
+          recipient_user_id: string;
+          category: string;
+          priority: NotificationPriority;
+          title: string;
+          link_path: string | null;
+        }[]
+      >`
+        UPDATE notifications n
+        SET delivery_status = 'DELIVERED'
+        FROM users u
+        WHERE n.campaign_id = ${id}
+          AND n.delivery_status = 'FAILED'
+          AND u.id = n.recipient_user_id
+          AND u.status = 'ACTIVE'
+        RETURNING n.id, n.recipient_user_id, n.category, n.priority, n.title, n.link_path
+      `;
+      recoveredCount = updated.length;
+      for (const row of updated) {
+        retryPushItems.push({
+          notificationId: row.id,
+          recipientUserId: row.recipient_user_id,
+          category: row.category,
+          priority: row.priority,
+          title: row.title,
+          linkPath: row.link_path,
+        });
+      }
+
+      if (recoveredCount > 0) {
+        await recordChannelDeliveryAttempts(
+          tx,
+          updated.map((row) => ({
+            notificationId: row.id,
+            channel: "IN_APP" as const,
+            status: "DELIVERED" as const,
+          }))
+        );
+      }
+
+      const newCounts = await tx<{ delivered: number; failed: number }[]>`
+        SELECT
+          COUNT(*) FILTER (WHERE delivery_status = 'DELIVERED')::int AS delivered,
+          COUNT(*) FILTER (WHERE delivery_status = 'FAILED')::int AS failed
+        FROM notifications WHERE campaign_id = ${id}
+      `;
+      stillFailedCount = newCounts[0]?.failed ?? 0;
+      await tx`
+        UPDATE notification_campaigns
+        SET delivered_count = ${newCounts[0]?.delivered ?? 0},
+            failed_count = ${stillFailedCount},
+            updated_at = NOW()
+        WHERE id = ${id}
+      `;
+
+      await writeAuditLog(tx, {
+        actorUserId: auth.user.id,
+        action: "NOTIFICATION_CAMPAIGN_RETRY",
+        entityType: "NOTIFICATION_CAMPAIGN",
+        entityId: id,
+        newValue: {
+          senderRole: auth.user.role,
+          timestamp: new Date().toISOString(),
+          recoveredCount,
+          stillFailedCount,
+        },
+      });
+    });
+
+    const pushStats =
+      retryPushItems.length > 0
+        ? await dispatchPushForNotifications(retryPushItems).catch(() => null)
+        : null;
+
+    return NextResponse.json({
+      ok: true,
+      retriedCount: recoveredCount,
+      stillFailedCount,
+      pushStats,
+    });
   }
 
   // Only DRAFT campaigns can be edited or sent (prevents rewriting historical delivered notifications)
@@ -287,6 +368,9 @@ export async function PATCH(
     studentUserIds: Array.isArray(camp.target_summary?.studentUserIds)
       ? (camp.target_summary.studentUserIds as string[])
       : [],
+    roles: Array.isArray(camp.target_summary?.roles)
+      ? (camp.target_summary.roles as TargetableRole[])
+      : [],
     includeParents: camp.include_parents,
   };
 
@@ -296,7 +380,7 @@ export async function PATCH(
       SET title = ${nextTitle}, body = ${nextBody}, category = ${nextCategory},
           priority = ${nextPriority}, link_path = ${nextLink},
           updated_at = NOW()
-      WHERE id = ${id}
+      WHERE id = ${id} AND status = 'DRAFT'
     `;
     return NextResponse.json({ ok: true });
   }
@@ -310,8 +394,19 @@ export async function PATCH(
     );
   }
   const target = resolved.result;
+  if (
+    target.students.length === 0 &&
+    target.parents.length === 0 &&
+    target.roleUsers.length === 0
+  ) {
+    return NextResponse.json({ error: "noEligibleRecipients" }, { status: 400 });
+  }
+
   const notifRows: BulkNotificationRow[] = [];
+  const seenRecipients = new Set<string>();
   for (const s of target.students) {
+    if (seenRecipients.has(s.userId)) continue;
+    seenRecipients.add(s.userId);
     notifRows.push({
       recipientUserId: s.userId,
       category: nextCategory,
@@ -324,6 +419,23 @@ export async function PATCH(
       sourceType: "MANUAL",
       sourceId: id,
       dedupeKey: `CAMP:${id}:S:${s.userId}`,
+    });
+  }
+  for (const r of target.roleUsers) {
+    if (seenRecipients.has(r.userId)) continue;
+    seenRecipients.add(r.userId);
+    notifRows.push({
+      recipientUserId: r.userId,
+      category: nextCategory,
+      priority: nextPriority,
+      title: nextTitle,
+      body: nextBody,
+      linkPath: nextLink || "/notifications",
+      campaignId: id,
+      senderUserId: auth.user.id,
+      sourceType: "MANUAL",
+      sourceId: id,
+      dedupeKey: `CAMP:${id}:R:${r.userId}`,
     });
   }
   for (const p of target.parents) {
@@ -346,38 +458,68 @@ export async function PATCH(
   }
 
   let deliveredCount = 0;
+  let failedCount = 0;
   let pushedItems: PushDispatchItem[] = [];
-  await runInTransaction(async (tx) => {
-    const bulkRes = await createBulkNotifications(tx, notifRows);
-    deliveredCount = bulkRes.inserted;
-    pushedItems = bulkRes.insertedItems;
-    await tx`
-      UPDATE notification_campaigns
-      SET title = ${nextTitle}, body = ${nextBody}, category = ${nextCategory},
-          priority = ${nextPriority}, link_path = ${nextLink},
-          total_recipients = ${notifRows.length}, delivered_count = ${deliveredCount},
-          status = 'SENT', sent_at = NOW(), updated_at = NOW()
-      WHERE id = ${id}
-    `;
-    await writeAuditLog(tx, {
-      actorUserId: auth.user.id,
-      action: "NOTIFICATION_DRAFT_SENT",
-      entityType: "NOTIFICATION_CAMPAIGN",
-      entityId: id,
-      newValue: {
-        senderRole: auth.user.role,
-        priority: nextPriority,
-        timestamp: new Date().toISOString(),
-        deliveredCount,
-        totalRecipients: notifRows.length,
-      },
+  try {
+    await runInTransaction(async (tx) => {
+      // Lock campaign row FOR UPDATE so concurrent SEND_DRAFT calls cannot double-process
+      const locked = await tx<{ status: string }[]>`
+        SELECT status FROM notification_campaigns WHERE id = ${id} FOR UPDATE
+      `;
+      if (!locked[0] || locked[0].status !== "DRAFT") {
+        throw new Error("CAMPAIGN_ALREADY_SENT");
+      }
+
+      const bulkRes = await createBulkNotifications(tx, notifRows);
+      deliveredCount = bulkRes.inserted;
+      pushedItems = bulkRes.insertedItems;
+      failedCount = Math.max(0, notifRows.length - bulkRes.inserted - bulkRes.skipped);
+      if (pushedItems.length > 0) {
+        await recordChannelDeliveryAttempts(
+          tx,
+          pushedItems.map((it) => ({
+            notificationId: it.notificationId,
+            channel: "IN_APP" as const,
+            status: "DELIVERED" as const,
+          }))
+        );
+      }
+
+      await tx`
+        UPDATE notification_campaigns
+        SET title = ${nextTitle}, body = ${nextBody}, category = ${nextCategory},
+            priority = ${nextPriority}, link_path = ${nextLink},
+            total_recipients = ${notifRows.length}, delivered_count = ${deliveredCount},
+            failed_count = ${failedCount},
+            status = 'SENT', sent_at = NOW(), updated_at = NOW()
+        WHERE id = ${id} AND status = 'DRAFT'
+      `;
+      await writeAuditLog(tx, {
+        actorUserId: auth.user.id,
+        action: "NOTIFICATION_DRAFT_SENT",
+        entityType: "NOTIFICATION_CAMPAIGN",
+        entityId: id,
+        newValue: {
+          senderRole: auth.user.role,
+          priority: nextPriority,
+          timestamp: new Date().toISOString(),
+          deliveredCount,
+          failedCount,
+          totalRecipients: notifRows.length,
+        },
+      });
     });
-  });
+  } catch (err) {
+    if (err instanceof Error && err.message === "CAMPAIGN_ALREADY_SENT") {
+      return NextResponse.json({ error: "campaignAlreadySent" }, { status: 409 });
+    }
+    return NextResponse.json({ error: "sendFailed" }, { status: 500 });
+  }
 
   let pushStats: { sent: number; failed: number; skipped: number; invalidTokensRemoved: number } | null = null;
   if (pushedItems.length > 0) {
     pushStats = await dispatchPushForNotifications(pushedItems).catch(() => null);
   }
 
-  return NextResponse.json({ ok: true, deliveredCount, pushStats });
+  return NextResponse.json({ ok: true, deliveredCount, failedCount, pushStats });
 }

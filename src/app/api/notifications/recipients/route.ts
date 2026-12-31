@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getSql } from "@/lib/db";
+import { TARGETABLE_ROLES } from "@/lib/notifications";
 
 /**
  * Authorized recipient selector data for Notification Composer.
@@ -31,13 +32,20 @@ export async function GET(request: Request) {
         FROM courses c
         JOIN education_categories ec ON ec.id = c.category_id
         WHERE c.is_active = TRUE
+          AND ec.is_active = TRUE
+          AND ec.id <> 'cat-diploma'
+          AND LOWER(ec.slug) <> 'diploma'
         ORDER BY ec.sort_order ASC, c.sort_order ASC, c.name_en ASC
       `,
       sql<{ id: string; name: string; course_id: string; course_name: string; academic_year: string }[]>`
         SELECT b.id, b.name, b.course_id, c.name_en AS course_name, b.academic_year
         FROM batches b
         JOIN courses c ON c.id = b.course_id
+        JOIN education_categories ec ON ec.id = c.category_id
         WHERE b.is_active = TRUE
+          AND c.is_active = TRUE
+          AND ec.id <> 'cat-diploma'
+          AND LOWER(ec.slug) <> 'diploma'
         ORDER BY c.sort_order ASC, b.name ASC
       `,
       sql<
@@ -75,6 +83,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       canBroadcastAll: true,
+      canTargetRoles: true,
+      availableRoles: [...TARGETABLE_ROLES],
       courses: courses.map((c) => ({
         id: c.id,
         code: c.code,
@@ -108,16 +118,19 @@ export async function GET(request: Request) {
       JOIN courses c ON c.id = ta.course_id AND c.is_active = TRUE
       JOIN education_categories ec ON ec.id = c.category_id
       WHERE ta.teacher_user_id = ${auth.user.id} AND ta.is_active = TRUE
+        AND ec.id <> 'cat-diploma' AND LOWER(ec.slug) <> 'diploma'
       ORDER BY c.name_en ASC
     `,
     sql<{ id: string; name: string; course_id: string; course_name: string; academic_year: string }[]>`
       SELECT DISTINCT b.id, b.name, b.course_id, c.name_en AS course_name, b.academic_year
       FROM teacher_assignments ta
       JOIN courses c ON c.id = ta.course_id
+      JOIN education_categories ec ON ec.id = c.category_id
       JOIN batches b ON b.course_id = ta.course_id
         AND b.is_active = TRUE
         AND (ta.batch_id IS NULL OR ta.batch_id = b.id)
       WHERE ta.teacher_user_id = ${auth.user.id} AND ta.is_active = TRUE
+        AND ec.id <> 'cat-diploma' AND LOWER(ec.slug) <> 'diploma'
       ORDER BY b.name ASC
     `,
     sql<
@@ -162,6 +175,8 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     canBroadcastAll: false,
+    canTargetRoles: false,
+    availableRoles: [],
     courses: courses.map((c) => ({
       id: c.id,
       code: c.code,

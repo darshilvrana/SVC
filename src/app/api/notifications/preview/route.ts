@@ -34,11 +34,14 @@ export async function POST(request: Request) {
   return NextResponse.json({
     studentCount: r.students.length,
     parentCount: r.parents.length,
+    roleUserCount: r.roleUsers.length,
     totalUniqueUsers: r.totalUniqueUsers,
     excludedCount: r.excludedCount,
+    invalidStudentCount: r.invalidStudentCount,
     targetMode: r.targetMode,
     selectedCourses: r.selectedCourses,
     selectedBatches: r.selectedBatches,
+    selectedRoles: r.selectedRoles,
     sampleStudents: r.students.slice(0, 8).map((s) => ({
       id: s.userId,
       fullName: s.fullName,

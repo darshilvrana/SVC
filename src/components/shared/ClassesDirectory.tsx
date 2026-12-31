@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { GraduationCap, BookOpen, Briefcase, Cpu, Layers } from "lucide-react";
+import { GraduationCap, BookOpen, Briefcase, Layers } from "lucide-react";
 import type { EducationCategoryItem } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { pickLocalized } from "@/lib/i18n";
@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 const ICON_MAP = {
   school: BookOpen,
   commerce: Briefcase,
-  diploma: Cpu,
   layers: Layers,
 };
 

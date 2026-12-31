@@ -140,6 +140,8 @@ export async function getPublicCourseBySlug(slug: string) {
     JOIN education_categories ec ON ec.id = c.category_id
     WHERE c.is_active = TRUE
       AND ec.is_active = TRUE
+      AND ec.id <> 'cat-diploma'
+      AND LOWER(ec.slug) <> 'diploma'
       AND (LOWER(c.code) = ${normalized} OR LOWER(c.id) = ${normalized})
     LIMIT 1
   `;

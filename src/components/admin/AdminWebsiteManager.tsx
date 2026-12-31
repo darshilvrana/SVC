@@ -80,7 +80,7 @@ const FIELD_META: Record<
     tone: "bg-[#E0E7FF] text-[#0B1B5B] border-[#C7D2FE]",
     helper: "Supporting description displayed right below the homepage headline.",
     placeholder:
-      "Structured, concept-focused coaching for School Education (Std 1–12), College Commerce, and Diploma courses.",
+      "Structured, concept-focused coaching for School Education (Std 1–12) and College Commerce.",
   },
   aboutIntro: {
     section: "about",
@@ -89,7 +89,7 @@ const FIELD_META: Record<
     tone: "bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]",
     helper: "Introduction paragraph displayed at the top of the About SVC page.",
     placeholder:
-      "Shree Vidhya Coaching Classes (SVC) provides organized, supportive coaching across school, commerce, and diploma education.",
+      "Shree Vidhya Coaching Classes (SVC) provides organized, supportive coaching across school and commerce education.",
   },
   contactPhone: {
     section: "contact",
@@ -553,7 +553,7 @@ export function AdminWebsiteManager() {
 
       {/* Sticky Unsaved Changes Bar */}
       {isDirty && (
-        <div className="fixed bottom-20 left-4 right-4 z-40 mx-auto flex max-w-2xl flex-col items-center justify-between gap-2.5 rounded-2xl border border-[#F4B400]/50 bg-[#0B1B5B]/95 px-4 py-3 text-white shadow-[0_18px_40px_-10px_rgba(11,27,91,0.55)] backdrop-blur-md sm:bottom-6 sm:flex-row">
+        <div className="fixed bottom-20 left-4 right-4 z-40 mx-auto flex max-w-2xl flex-col items-center justify-between gap-2.5 rounded-2xl border border-[#F4B400]/50 bg-[#0B1B5B]/98 px-4 py-3 text-white shadow-[0_18px_40px_-10px_rgba(11,27,91,0.55)] sm:bottom-6 sm:flex-row">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#FDE68A]">
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>You Have Unsaved Website Changes</span>

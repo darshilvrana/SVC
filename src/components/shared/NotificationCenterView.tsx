@@ -33,12 +33,14 @@ import type { UserRole } from "@/lib/types";
 import {
   COMPOSER_CATEGORIES,
   NOTIFICATION_PRIORITIES,
+  TARGETABLE_ROLES,
   formatRelativeTime,
   getAllowedPrioritiesForRole,
   getPriorityBadgeVariant,
   type NotificationCategory,
   type NotificationPriority,
   type NotificationSettings,
+  type TargetableRole,
   DEFAULT_NOTIFICATION_SETTINGS,
 } from "@/lib/notifications";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -98,11 +100,14 @@ interface RecipientStudent {
 interface PreviewData {
   studentCount: number;
   parentCount: number;
+  roleUserCount?: number;
   totalUniqueUsers: number;
   excludedCount: number;
+  invalidStudentCount?: number;
   targetMode: string;
   selectedCourses: { id: string; name: string }[];
   selectedBatches: { id: string; name: string }[];
+  selectedRoles?: TargetableRole[];
 }
 
 interface CampaignItem {
@@ -175,12 +180,14 @@ export function NotificationCenterView({
   userRole,
   initialItems,
   initialUnreadCount,
+  initialTotalPages = 1,
   initialChildren,
   initialSchemaReady,
 }: {
   userRole: UserRole;
   initialItems: NotifItem[];
   initialUnreadCount: number;
+  initialTotalPages?: number;
   initialChildren: ChildItem[];
   initialSchemaReady: boolean;
 }) {
@@ -205,6 +212,7 @@ export function NotificationCenterView({
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [children, setChildren] = useState<ChildItem[]>(initialChildren);
   const [inboxLoading, setInboxLoading] = useState(false);
+  const [inboxError, setInboxError] = useState(false);
   const [inboxSearch, setInboxSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [catFilter, setCatFilter] = useState("");
@@ -212,11 +220,15 @@ export function NotificationCenterView({
   const [childFilter, setChildFilter] = useState("");
   const [includeArchived, setIncludeArchived] = useState(false);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(initialTotalPages);
   const [selectedNotif, setSelectedNotif] = useState<NotifItem | null>(null);
 
   // Composer state
   const [canBroadcastAll, setCanBroadcastAll] = useState(isAdmin);
+  const [canTargetRoles, setCanTargetRoles] = useState(isAdmin);
+  const [availableRoles, setAvailableRoles] = useState<TargetableRole[]>(
+    isAdmin ? [...TARGETABLE_ROLES] : []
+  );
   const [courses, setCourses] = useState<RecipientCourse[]>([]);
   const [batches, setBatches] = useState<RecipientBatch[]>([]);
   const [studentResults, setStudentResults] = useState<RecipientStudent[]>([]);
@@ -230,10 +242,16 @@ export function NotificationCenterView({
   const [priority, setPriority] = useState<NotificationPriority>("NORMAL");
   const [linkPath, setLinkPath] = useState("");
   const [allStudents, setAllStudents] = useState(false);
+  const [selectedRoles, setSelectedRoles] = useState<TargetableRole[]>([]);
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([]);
   const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
   const [selectedStudents, setSelectedStudents] = useState<RecipientStudent[]>([]);
   const [includeParents, setIncludeParents] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? `svc-camp-${crypto.randomUUID()}`
+      : ""
+  );
 
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -285,6 +303,7 @@ export function NotificationCenterView({
   // Load inbox
   const loadInbox = useCallback(async () => {
     setInboxLoading(true);
+    setInboxError(false);
     try {
       const qs = new URLSearchParams();
       qs.set("page", String(page));
@@ -297,13 +316,18 @@ export function NotificationCenterView({
       if (includeArchived) qs.set("includeArchived", "1");
 
       const res = await fetch(`/api/notifications?${qs.toString()}`, { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setInboxError(true);
+        return;
+      }
       const data = await res.json();
       setItems(data.items ?? []);
       setUnreadCount(data.unreadCount ?? 0);
       setTotalPages(data.totalPages ?? 1);
       if (Array.isArray(data.children)) setChildren(data.children);
       if (typeof data.schemaReady === "boolean") setSchemaReady(data.schemaReady);
+    } catch {
+      setInboxError(true);
     } finally {
       setInboxLoading(false);
     }
@@ -330,6 +354,8 @@ export function NotificationCenterView({
       if (!res.ok) return;
       const data = await res.json();
       setCanBroadcastAll(Boolean(data.canBroadcastAll));
+      setCanTargetRoles(Boolean(data.canTargetRoles));
+      if (Array.isArray(data.availableRoles)) setAvailableRoles(data.availableRoles);
       setCourses(data.courses ?? []);
       setBatches(data.batches ?? []);
       setStudentResults(data.students ?? []);
@@ -388,7 +414,14 @@ export function NotificationCenterView({
   // Invalidate preview whenever targeting changes
   useEffect(() => {
     setPreview(null);
-  }, [allStudents, selectedCourseIds, selectedBatchIds, selectedStudents, includeParents]);
+  }, [allStudents, selectedRoles, selectedCourseIds, selectedBatchIds, selectedStudents, includeParents]);
+
+  // Regenerate idempotency key when compose content or targeting changes
+  useEffect(() => {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      setIdempotencyKey(`svc-camp-${crypto.randomUUID()}`);
+    }
+  }, [title, body, category, priority, allStudents, selectedRoles, selectedCourseIds, selectedBatchIds, selectedStudents, includeParents]);
 
   const filteredBatches = useMemo(() => {
     if (selectedCourseIds.length === 0) return batches;
@@ -396,48 +429,72 @@ export function NotificationCenterView({
   }, [batches, selectedCourseIds]);
 
   async function markNotification(id: string, isRead: boolean) {
-    const res = await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, isRead }),
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isRead }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify(t.p2.actionFailed, "error");
+        return;
+      }
       setItems((prev) =>
         prev.map((n) => (n.id === id ? { ...n, is_read: isRead } : n))
       );
-      setUnreadCount((c) => Math.max(0, c + (isRead ? -1 : 1)));
+      if (typeof data.unreadCount === "number") {
+        setUnreadCount(data.unreadCount);
+      }
       if (selectedNotif?.id === id) {
         setSelectedNotif({ ...selectedNotif, is_read: isRead });
       }
       notifyBell();
+    } catch {
+      notify(t.p2.actionFailed, "error");
     }
   }
 
   async function archiveNotification(id: string) {
-    const res = await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, archive: true }),
-    });
-    if (res.ok) {
-      const target = items.find((n) => n.id === id);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, archive: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify(t.p2.actionFailed, "error");
+        return;
+      }
       setItems((prev) => prev.filter((n) => n.id !== id));
-      if (target && !target.is_read) setUnreadCount((c) => Math.max(0, c - 1));
+      if (typeof data.unreadCount === "number") {
+        setUnreadCount(data.unreadCount);
+      }
       setSelectedNotif(null);
       notifyBell();
+    } catch {
+      notify(t.p2.actionFailed, "error");
     }
   }
 
   async function markAllRead() {
-    const res = await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ markAll: true }),
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markAll: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify(t.p2.actionFailed, "error");
+        return;
+      }
       setItems((prev) => prev.map((n) => ({ ...n, is_read: true })));
-      setUnreadCount(0);
+      setUnreadCount(typeof data.unreadCount === "number" ? data.unreadCount : 0);
       notifyBell();
+    } catch {
+      notify(t.p2.actionFailed, "error");
     }
   }
 
@@ -451,6 +508,7 @@ export function NotificationCenterView({
   function buildSelectionPayload() {
     return {
       allStudents: canBroadcastAll && allStudents,
+      roles: canTargetRoles ? selectedRoles : [],
       courseIds: selectedCourseIds,
       batchIds: selectedBatchIds,
       studentUserIds: selectedStudents.map((s) => s.id),
@@ -462,6 +520,7 @@ export function NotificationCenterView({
     const payload = buildSelectionPayload();
     if (
       !payload.allStudents &&
+      payload.roles.length === 0 &&
       payload.courseIds.length === 0 &&
       payload.batchIds.length === 0 &&
       payload.studentUserIds.length === 0
@@ -511,6 +570,7 @@ export function NotificationCenterView({
           customCategory: category === "OTHER" ? customCategory.trim() : "",
           priority,
           linkPath: linkPath.trim(),
+          idempotencyKey,
           action,
           recipients: buildSelectionPayload(),
         }),
@@ -535,6 +595,7 @@ export function NotificationCenterView({
       setCustomCategory("");
       setLinkPath("");
       setAllStudents(false);
+      setSelectedRoles([]);
       setSelectedCourseIds([]);
       setSelectedBatchIds([]);
       setSelectedStudents([]);
@@ -862,7 +923,18 @@ export function NotificationCenterView({
           </Card>
 
           {/* Notification Cards */}
-          {inboxLoading && items.length === 0 ? (
+          {inboxError ? (
+            <Card className="border-[#FECACA] bg-[#FEF2F2]/60 p-6 text-center space-y-3">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#FEE2E2] text-[#DC2626]">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-bold text-[#991B1B]">{t.p2.actionFailed}</p>
+              <Button variant="outline" size="sm" onClick={() => void loadInbox()}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Retry</span>
+              </Button>
+            </Card>
+          ) : inboxLoading && items.length === 0 ? (
             <div className="space-y-3">
               {[1, 2, 3].map((n) => (
                 <div key={n} className="h-24 rounded-2xl border border-[#E2E8F0] bg-white animate-pulse" />
@@ -1131,6 +1203,47 @@ export function NotificationCenterView({
                 </label>
               )}
 
+              {canTargetRoles && availableRoles.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#334155]">
+                    Target by Role (Optional)
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableRoles.map((r) => {
+                      const checked = selectedRoles.includes(r);
+                      const label =
+                        r === "STUDENT"
+                          ? "Students"
+                          : r === "TEACHER"
+                          ? "Teachers"
+                          : r === "ADMIN"
+                          ? "Admins"
+                          : "Owners";
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() =>
+                            setSelectedRoles((prev) =>
+                              prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]
+                            )
+                          }
+                          className={cn(
+                            "inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-all cursor-pointer",
+                            checked
+                              ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
+                              : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#0B1B5B]/40"
+                          )}
+                        >
+                          {checked && <Check className="h-3 w-3 text-[#F4B400]" />}
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {!allStudents && (
                 <>
                   {/* Standards / Courses multi-select chips */}
@@ -1364,6 +1477,12 @@ export function NotificationCenterView({
                     <span>{nc.composer.uniqueTotal}</span>
                     <strong className="tabular-nums">{preview.totalUniqueUsers}</strong>
                   </p>
+                  {typeof preview.roleUserCount === "number" && preview.roleUserCount > 0 && (
+                    <p className="flex justify-between text-[11px] text-[#0B1B5B]">
+                      <span>Role Recipients</span>
+                      <strong className="tabular-nums">{preview.roleUserCount}</strong>
+                    </p>
+                  )}
                   {preview.excludedCount > 0 && (
                     <p className="flex justify-between text-[11px] text-[#B45309]">
                       <span>{nc.composer.excludedCount}</span>

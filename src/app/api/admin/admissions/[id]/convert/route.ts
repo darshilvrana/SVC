@@ -90,10 +90,18 @@ export async function POST(
 
       let categoryId: string | null = null;
       if (app.course_id) {
-        const cRows = await tx<{ category_id: string }[]>`
-          SELECT category_id FROM courses WHERE id = ${app.course_id} LIMIT 1
+        const cRows = await tx<{ category_id: string; category_slug: string }[]>`
+          SELECT c.category_id, ec.slug AS category_slug
+          FROM courses c
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE c.id = ${app.course_id}
+          LIMIT 1
         `;
-        categoryId = cRows[0]?.category_id ?? null;
+        const courseCat = cRows[0];
+        if (courseCat && (courseCat.category_id === "cat-diploma" || courseCat.category_slug.toLowerCase() === "diploma")) {
+          throw new Error("DIPLOMA_DISCONTINUED");
+        }
+        categoryId = courseCat?.category_id ?? null;
       }
 
       // Automatic official GOPIPURA fee assignment (reusing existing catalog lookup)
@@ -211,6 +219,9 @@ export async function POST(
       }
       if (err.message === "MUST_APPROVE_FIRST") {
         return NextResponse.json({ error: "mustApproveFirst" }, { status: 400 });
+      }
+      if (err.message === "DIPLOMA_DISCONTINUED") {
+        return NextResponse.json({ error: "diplomaDiscontinued" }, { status: 400 });
       }
     }
     return NextResponse.json({ error: "convertFailed" }, { status: 500 });

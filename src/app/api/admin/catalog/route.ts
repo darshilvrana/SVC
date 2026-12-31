@@ -18,6 +18,8 @@ export async function GET() {
                  c.name_en AS course_name
           FROM subjects s
           JOIN courses c ON c.id = s.course_id
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE ec.id <> 'cat-diploma' AND LOWER(ec.slug) <> 'diploma'
           ORDER BY c.sort_order ASC, s.name_en ASC
         `
       : sql`
@@ -25,7 +27,9 @@ export async function GET() {
                  c.name_en AS course_name
           FROM subjects s
           JOIN courses c ON c.id = s.course_id
-          WHERE s.is_active = TRUE
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE s.is_active = TRUE AND c.is_active = TRUE
+            AND ec.id <> 'cat-diploma' AND LOWER(ec.slug) <> 'diploma'
           ORDER BY c.sort_order ASC, s.name_en ASC
         `,
     isAdmin
@@ -34,6 +38,8 @@ export async function GET() {
                  c.name_en AS course_name, c.category_id
           FROM batches b
           JOIN courses c ON c.id = b.course_id
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE ec.id <> 'cat-diploma' AND LOWER(ec.slug) <> 'diploma'
           ORDER BY b.academic_year DESC, b.name ASC
         `
       : sql`
@@ -41,7 +47,9 @@ export async function GET() {
                  c.name_en AS course_name, c.category_id
           FROM batches b
           JOIN courses c ON c.id = b.course_id
-          WHERE b.is_active = TRUE
+          JOIN education_categories ec ON ec.id = c.category_id
+          WHERE b.is_active = TRUE AND c.is_active = TRUE
+            AND ec.id <> 'cat-diploma' AND LOWER(ec.slug) <> 'diploma'
           ORDER BY b.academic_year DESC, b.name ASC
         `,
   ]);

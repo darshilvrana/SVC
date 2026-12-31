@@ -96,23 +96,24 @@ export function AdminProfileView({
       />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Identity Showcase Card */}
-        <Card
-          accent="gold"
-          className="relative overflow-hidden p-6 lg:col-span-4 flex flex-col items-center justify-center text-center gap-4"
-        >
-          <div
-            className="pointer-events-none absolute -top-12 h-32 w-32 rounded-full bg-[#F4B400]/16 blur-2xl"
+        {/* Digital Admin/Owner Identity Card (GPU-free radial glow) */}
+        <div className="relative overflow-hidden rounded-3xl bg-svc-gradient-deep p-7 lg:col-span-4 flex flex-col items-center justify-center text-center gap-4 text-white shadow-[0_18px_40px_-16px_rgba(11,27,91,0.48)]">
+          <span
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#F4B400]/80 to-transparent"
             aria-hidden="true"
           />
-          <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl bg-svc-gradient text-3xl font-extrabold text-[#F4B400] shadow-lg ring-4 ring-[#F4B400]/22">
+          <div
+            className="svc-glow-gold pointer-events-none absolute -top-14 -right-14 h-44 w-44 rounded-full opacity-55"
+            aria-hidden="true"
+          />
+          <div className="relative flex h-24 w-24 items-center justify-center rounded-3xl border-2 border-[#F4B400]/75 bg-white/12 text-3xl font-extrabold text-[#FDE68A] shadow-lg ring-4 ring-[#F4B400]/15">
             {getInitials(user.fullName)}
           </div>
-          <div className="relative space-y-1">
-            <h2 className="text-xl font-extrabold tracking-tight capitalize text-[#0B1B5B]">
+          <div className="relative space-y-1.5">
+            <h2 className="text-xl font-extrabold tracking-tight capitalize text-white">
               {user.fullName}
             </h2>
-            <p className="inline-flex items-center justify-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 font-mono text-xs font-semibold text-[#475569]">
+            <p className="inline-flex items-center justify-center gap-1 rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-xs font-semibold text-[#FDE68A]">
               @{user.username}
             </p>
           </div>
@@ -124,7 +125,7 @@ export function AdminProfileView({
               {user.status === "ACTIVE" ? t.common.active : user.status}
             </Badge>
           </div>
-        </Card>
+        </div>
 
         {/* Personal & Account Information Card */}
         <Card accent="indigo" className="p-6 lg:col-span-8 space-y-5">

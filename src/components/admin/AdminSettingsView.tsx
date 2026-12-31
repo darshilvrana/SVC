@@ -214,7 +214,7 @@ export function AdminSettingsView({
         }
         actions={
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 w-full max-w-xs sm:max-w-sm">
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center backdrop-blur-xs">
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center">
               <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 Role
               </span>
@@ -222,11 +222,11 @@ export function AdminSettingsView({
                 {user.role}
               </span>
             </div>
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center backdrop-blur-xs">
+            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center">
               <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#FDE68A]">
                 Active Sessions
               </span>
-              <span className="mt-0.5 block text-xs sm:text-sm font-bold text-white tabular-nums">
+              <span className="mt-0.5 block text-xs sm:text-sm font-bold text-white svc-num">
                 {sessionCount}
               </span>
             </div>
@@ -237,8 +237,13 @@ export function AdminSettingsView({
       {/* Profile & Username Management */}
       <Card accent="gold">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#FDE68A] bg-gradient-to-br from-[#FEF3C7] to-white text-[#B45309] shadow-xs">
-            <UserCog className="h-5 w-5" aria-hidden="true" />
+          <div className="flex items-center gap-2">
+            <span className="svc-num flex h-6 w-6 items-center justify-center rounded-lg bg-[#0B1B5B] text-[10.5px] font-black text-[#F4B400]">
+              01
+            </span>
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#FDE68A] bg-gradient-to-br from-[#FEF3C7] to-white text-[#B45309] shadow-xs">
+              <UserCog className="h-5 w-5" aria-hidden="true" />
+            </div>
           </div>
           <div>
             <h2 className="text-lg font-extrabold tracking-tight text-[#0B1B5B]">

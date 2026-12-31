@@ -27,6 +27,18 @@ export async function POST(request: Request) {
 
   try {
     await runInTransaction(async (tx) => {
+      const courseRows = await tx<{ id: string; category_id: string; category_slug: string }[]>`
+        SELECT c.id, c.category_id, ec.slug AS category_slug
+        FROM courses c
+        JOIN education_categories ec ON ec.id = c.category_id
+        WHERE c.id = ${d.courseId}
+        LIMIT 1
+      `;
+      const course = courseRows[0];
+      if (!course || course.category_id === "cat-diploma" || course.category_slug.toLowerCase() === "diploma") {
+        throw new Error("DIPLOMA_DISCONTINUED");
+      }
+
       await tx`
         INSERT INTO subjects (id, course_id, code, name_en, name_gu, name_hi)
         VALUES (${id}, ${d.courseId}, ${code}, ${d.nameEn}, ${d.nameGu || d.nameEn}, ${d.nameHi || d.nameEn})
@@ -39,7 +51,10 @@ export async function POST(request: Request) {
         newValue: { courseId: d.courseId, code, nameEn: d.nameEn },
       });
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.message === "DIPLOMA_DISCONTINUED") {
+      return NextResponse.json({ error: "diplomaDiscontinued" }, { status: 400 });
+    }
     return NextResponse.json({ error: "duplicateOrInvalidSubject" }, { status: 409 });
   }
 

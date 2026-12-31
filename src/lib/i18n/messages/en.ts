@@ -82,7 +82,7 @@ export const en = {
     forgotTitle: "Need Login Help?",
     forgotBody: "Please contact the Shree Vidhya Coaching Classes office or your administrator to recover or reset your password.",
     featureTitle: "Empowering Every Learner",
-    featureBody: "Unified academic tracking for School Education (Std 1–12), College Commerce, and Diploma courses.",
+    featureBody: "Unified academic tracking for School Education (Std 1–12) and College Commerce.",
     featurePoints: {
       one: "Clear fee tracking & payment history in INR",
       two: "Structured timetables, exams & announcements",
@@ -254,7 +254,7 @@ export const en = {
     filterPartial: "Partially Paid",
     filterUnpaid: "Unpaid",
     classesTitle: "Class & Course Management",
-    classesSubtitle: "Manage School Education (Std 1–12), College Commerce, Diploma, and future categories.",
+    classesSubtitle: "Manage School Education (Std 1–12), College Commerce, and future categories.",
     timetableTitle: "Timetable Management",
     timetableSubtitle: "Configure weekly timetables, subjects, teachers, and batch schedules.",
     schedulesTitle: "Schedule & Event Management",
@@ -450,7 +450,7 @@ export const en = {
       badge: "Learn • Grow • Excel",
       defaultTitle: "Building Strong Foundations for Academic Excellence",
       defaultSubtitle:
-        "Shree Vidhya Coaching Classes offers structured, concept-focused coaching for School Education (Standards 1–12), College Commerce, and Diploma courses.",
+        "Shree Vidhya Coaching Classes offers structured, concept-focused coaching for School Education (Standards 1–12) and College Commerce.",
       exploreCourses: "Explore Courses",
       studentLogin: "Login",
     },
@@ -472,7 +472,7 @@ export const en = {
       oneTitle: "Concept-First Teaching",
       oneBody: "Clear, step-by-step explanations designed to build genuine understanding across subjects.",
       twoTitle: "Structured Curriculum",
-      twoBody: "Organized coverage for School Standards 1–12, College Commerce, and Diploma programs.",
+      twoBody: "Organized coverage for School Standards 1–12 and College Commerce.",
       threeTitle: "Transparent Communication",
       threeBody: "Dedicated student portal for timetables, notices, attendance, and INR fee tracking.",
       fourTitle: "Trilingual Accessibility",
@@ -482,7 +482,7 @@ export const en = {
       title: "About Shree Vidhya Coaching Classes",
       subtitle: "Learn • Grow • Excel",
       defaultIntro:
-        "Shree Vidhya Coaching Classes (SVC) is dedicated to providing organized, supportive academic coaching across school, commerce, and diploma education.",
+        "Shree Vidhya Coaching Classes (SVC) is dedicated to providing organized, supportive academic coaching across school and commerce education.",
       philosophyTitle: "Educational Philosophy",
       philosophyBody:
         "We believe every learner thrives when fundamentals are clear, progress is tracked transparently, and guidance is consistent.",
@@ -772,7 +772,7 @@ export const en = {
     auditNav: "Audit Log",
     publicFees: {
       title: "Fee Structure",
-      subtitle: "Transparent INR fee plans across School Standards, Commerce, and Diploma courses.",
+      subtitle: "Transparent INR fee plans across School Standards and College Commerce.",
       courseCol: "Course / Standard",
       m3: "3 Months",
       m6: "6 Months",

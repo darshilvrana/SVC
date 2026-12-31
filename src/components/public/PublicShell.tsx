@@ -341,11 +341,6 @@ export function PublicShell({
                     College Commerce
                   </Link>
                 </li>
-                <li>
-                  <Link href="/courses" className="transition-colors hover:text-[#F4B400] svc-focus rounded-md">
-                    Diploma Courses
-                  </Link>
-                </li>
                 <li className="flex flex-wrap justify-center gap-2 pt-2 sm:justify-start">
                   <Link
                     href={authHref}

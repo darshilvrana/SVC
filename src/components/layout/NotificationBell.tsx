@@ -40,12 +40,17 @@ export function NotificationBell({ className }: { className?: string }) {
     }, 60_000);
 
     const onCustomRefresh = () => void fetchCount();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void fetchCount();
+    };
     window.addEventListener("svc:notifications-updated", onCustomRefresh);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("svc:notifications-updated", onCustomRefresh);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [pathname]);
 

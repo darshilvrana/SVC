@@ -1,10 +1,10 @@
 "use client";
 
-import React from "react";
-import { ShieldCheck } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Search, ShieldCheck, X } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { formatDate } from "@/lib/utils";
-import { Badge, Card, EmptyState, PageHeader, TableShell } from "@/components/ui/primitives";
+import { cn, formatDate } from "@/lib/utils";
+import { Badge, Card, EmptyState, Input, PageHeader, TableShell } from "@/components/ui/primitives";
 
 interface AuditRow {
   id: string;
@@ -17,16 +17,114 @@ interface AuditRow {
 
 export function AdminAuditView({ items }: { items: AuditRow[] }) {
   const { t, locale } = useI18n();
+  const [query, setQuery] = useState("");
+  const [entityFilter, setEntityFilter] = useState("ALL");
+
+  const entityTypes = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of items) {
+      map.set(a.entity_type, (map.get(a.entity_type) ?? 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [items]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter((a) => {
+      if (entityFilter !== "ALL" && a.entity_type !== entityFilter) return false;
+      if (!q) return true;
+      return (
+        a.action.toLowerCase().includes(q) ||
+        a.entity_type.toLowerCase().includes(q) ||
+        (a.entity_id || "").toLowerCase().includes(q) ||
+        (a.actor_name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [items, query, entityFilter]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 animate-svc-enter">
       <PageHeader
         title={t.phase5c.audit.title}
         subtitle={t.phase5c.audit.subtitle}
-        badge={items.length > 0 ? <Badge variant="indigo">{items.length} Events</Badge> : undefined}
+        badge={
+          items.length > 0 ? (
+            <Badge variant="indigo">
+              <span className="svc-num">{filtered.length}</span>
+            </Badge>
+          ) : undefined
+        }
       />
 
-      {items.length === 0 ? (
+      {items.length > 0 && (
+        <Card className="p-4 space-y-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.common.search}
+              className="pl-10 pr-10"
+              aria-label={t.common.search}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label={t.common.close}
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1B5B] svc-focus"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {entityTypes.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.phase5c.audit.title}>
+              <button
+                type="button"
+                aria-pressed={entityFilter === "ALL"}
+                onClick={() => setEntityFilter("ALL")}
+                className={cn(
+                  "inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors cursor-pointer svc-focus",
+                  entityFilter === "ALL"
+                    ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
+                    : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0B1B5B]/30 hover:text-[#0B1B5B]"
+                )}
+              >
+                <span>{t.common.all}</span>
+                <span className={cn("svc-num rounded-full px-1.5 py-0.5 text-[10px]", entityFilter === "ALL" ? "bg-[#F4B400]/25 text-[#FDE68A]" : "bg-[#E2E8F0] text-[#475569]")}>
+                  {items.length}
+                </span>
+              </button>
+              {entityTypes.slice(0, 8).map(([entity, count]) => {
+                const active = entityFilter === entity;
+                return (
+                  <button
+                    key={entity}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setEntityFilter(entity)}
+                    className={cn(
+                      "inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors cursor-pointer svc-focus",
+                      active
+                        ? "border-[#0B1B5B] bg-[#0B1B5B] text-white"
+                        : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#0B1B5B]/30 hover:text-[#0B1B5B]"
+                    )}
+                  >
+                    <span>{entity}</span>
+                    <span className={cn("svc-num rounded-full px-1.5 py-0.5 text-[10px]", active ? "bg-[#F4B400]/25 text-[#FDE68A]" : "bg-[#E2E8F0] text-[#475569]")}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {filtered.length === 0 ? (
         <EmptyState
           icon={<ShieldCheck className="h-6 w-6" />}
           title={t.phase5c.audit.title}
@@ -36,11 +134,11 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
         <>
           {/* Mobile Audit Cards */}
           <div className="grid grid-cols-1 gap-3 md:hidden">
-            {items.map((a) => (
+            {filtered.map((a) => (
               <Card key={a.id} className="p-4 border-l-4 border-l-[#0B1B5B] space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant="indigo">{a.action}</Badge>
-                  <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+                  <span className="text-[11px] font-medium text-[#64748B] svc-num">
                     {formatDate(a.created_at, locale)}
                   </span>
                 </div>
@@ -48,7 +146,7 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
                   {a.entity_type}
                   {a.entity_id ? ` • ${a.entity_id.slice(0, 8)}` : ""}
                 </p>
-                <p className="text-[11px] text-[#64748B]">By: {a.actor_name || "System"}</p>
+                <p className="text-[11px] text-[#64748B]">{a.actor_name || "System"}</p>
               </Card>
             ))}
           </div>
@@ -65,8 +163,13 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {items.map((a) => (
-                  <tr key={a.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
+                {filtered.map((a, idx) => (
+                  <tr
+                    key={a.id}
+                    className={`transition-colors hover:bg-[#E0E7FF]/25 ${
+                      idx % 2 === 1 ? "bg-[#F8FAFC]/55" : "bg-white"
+                    }`}
+                  >
                     <td className="px-4 py-3.5">
                       <Badge variant="indigo">{a.action}</Badge>
                     </td>
@@ -77,7 +180,7 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
                     <td className="px-4 py-3.5 text-xs font-semibold text-[#475569]">
                       {a.actor_name || "System"}
                     </td>
-                    <td className="px-4 py-3.5 text-right text-xs text-[#64748B] tabular-nums">
+                    <td className="px-4 py-3.5 text-right text-xs text-[#64748B] svc-num">
                       {formatDate(a.created_at, locale)}
                     </td>
                   </tr>

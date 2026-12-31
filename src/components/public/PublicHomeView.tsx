@@ -6,7 +6,6 @@ import {
   ArrowRight,
   BookOpen,
   Briefcase,
-  Cpu,
   GraduationCap,
   Layers,
   ShieldCheck,
@@ -30,7 +29,6 @@ import { RevealOnScroll } from "@/components/animation/MotionPrimitives";
 const CAT_ICON = {
   school: BookOpen,
   commerce: Briefcase,
-  diploma: Cpu,
   layers: Layers,
 };
 
@@ -47,11 +45,6 @@ const CAT_STYLE: Record<
     bar: "from-[#0B1B5B] via-[#F4B400] to-[#D97706]",
     radial: "radial-gradient(circle, rgba(244,180,0,0.22) 0%, rgba(244,180,0,0.04) 48%, transparent 74%)",
     iconBg: "from-[#0B1B5B] to-[#1E3A8A]",
-  },
-  diploma: {
-    bar: "from-[#4C1D95] via-[#8B5CF6] to-[#0B1B5B]",
-    radial: "radial-gradient(circle, rgba(139,92,246,0.22) 0%, rgba(139,92,246,0.04) 48%, transparent 74%)",
-    iconBg: "from-[#312E81] to-[#6D28D9]",
   },
 };
 

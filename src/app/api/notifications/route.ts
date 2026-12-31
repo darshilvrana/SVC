@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getSql, toIsoStringSafe } from "@/lib/db";
-import { isAdvancedNotificationsReady } from "@/lib/db/notifications";
+import { isAdvancedNotificationsReady, markInAppDeliveryRead } from "@/lib/db/notifications";
 import { notificationPatchSchema } from "@/lib/notifications";
 
 export async function GET(request: Request) {
@@ -211,25 +211,53 @@ export async function PATCH(request: Request) {
         WHERE recipient_user_id = ${auth.user.id} AND is_read = FALSE
       `;
     }
-    return NextResponse.json({ ok: true });
+    await markInAppDeliveryRead(sql, auth.user.id);
+    const unreadRows = advancedReady
+      ? await sql<{ count: number }[]>`
+          SELECT COUNT(*)::int AS count FROM notifications
+          WHERE recipient_user_id = ${auth.user.id} AND is_read = FALSE AND archived_at IS NULL
+        `
+      : await sql<{ count: number }[]>`
+          SELECT COUNT(*)::int AS count FROM notifications
+          WHERE recipient_user_id = ${auth.user.id} AND is_read = FALSE
+        `;
+    return NextResponse.json({ ok: true, unreadCount: unreadRows[0]?.count ?? 0 });
   }
 
   if (parsed.data.id) {
+    let updatedRows: { id: string }[] = [];
     if (parsed.data.archive && advancedReady) {
-      await sql`
+      updatedRows = await sql<{ id: string }[]>`
         UPDATE notifications
         SET archived_at = NOW()
         WHERE id = ${parsed.data.id} AND recipient_user_id = ${auth.user.id}
+        RETURNING id
       `;
     } else {
-      await sql`
+      updatedRows = await sql<{ id: string }[]>`
         UPDATE notifications
         SET is_read = ${parsed.data.isRead},
             read_at = ${parsed.data.isRead ? new Date().toISOString() : null}
         WHERE id = ${parsed.data.id} AND recipient_user_id = ${auth.user.id}
+        RETURNING id
       `;
+      if (updatedRows.length > 0 && parsed.data.isRead) {
+        await markInAppDeliveryRead(sql, auth.user.id, parsed.data.id);
+      }
+    }
+    if (updatedRows.length === 0) {
+      return NextResponse.json({ error: "notFound" }, { status: 404 });
     }
   }
 
-  return NextResponse.json({ ok: true });
+  const unreadRows = advancedReady
+    ? await sql<{ count: number }[]>`
+        SELECT COUNT(*)::int AS count FROM notifications
+        WHERE recipient_user_id = ${auth.user.id} AND is_read = FALSE AND archived_at IS NULL
+      `
+    : await sql<{ count: number }[]>`
+        SELECT COUNT(*)::int AS count FROM notifications
+        WHERE recipient_user_id = ${auth.user.id} AND is_read = FALSE
+      `;
+  return NextResponse.json({ ok: true, unreadCount: unreadRows[0]?.count ?? 0 });
 }

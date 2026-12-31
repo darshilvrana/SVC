@@ -28,6 +28,7 @@ export default async function NotificationsPage() {
     created_at: string;
   }[] = [];
   let unreadCount = 0;
+  let totalCount = 0;
   let children: { id: string; fullName: string; studentCode: string }[] = [];
 
   try {
@@ -48,7 +49,7 @@ export default async function NotificationsPage() {
     }
 
     if (schemaReady) {
-      const [rows, unreadRows] = await Promise.all([
+      const [rows, unreadRows, totalRows] = await Promise.all([
         sql<
           {
             id: string;
@@ -84,6 +85,12 @@ export default async function NotificationsPage() {
             AND is_read = FALSE
             AND archived_at IS NULL
         `,
+        sql<{ count: number }[]>`
+          SELECT COUNT(*)::int AS count
+          FROM notifications
+          WHERE recipient_user_id = ${user.id}
+            AND archived_at IS NULL
+        `,
       ]);
       items = rows.map((r) => ({
         ...r,
@@ -92,6 +99,7 @@ export default async function NotificationsPage() {
         created_at: toIsoStringSafe(r.created_at),
       }));
       unreadCount = unreadRows[0]?.count ?? 0;
+      totalCount = totalRows[0]?.count ?? items.length;
     } else {
       const rows = await sql<
         {
@@ -141,6 +149,7 @@ export default async function NotificationsPage() {
         userRole={user.role}
         initialItems={items}
         initialUnreadCount={unreadCount}
+        initialTotalPages={Math.max(1, Math.ceil(totalCount / 25))}
         initialChildren={children}
         initialSchemaReady={schemaReady}
       />

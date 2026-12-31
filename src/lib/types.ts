@@ -99,7 +99,7 @@ export interface EducationCategoryItem {
   slug: string;
   name: LocalizedText;
   description: LocalizedText;
-  icon: "school" | "commerce" | "diploma" | "layers";
+  icon: "school" | "commerce" | "layers";
   isSystem: boolean;
   isActive?: boolean;
   courses: {

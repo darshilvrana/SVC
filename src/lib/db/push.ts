@@ -363,13 +363,32 @@ export async function retryFailedPushDeliveries(limit = 50): Promise<{
     JOIN notifications n ON n.id = l.notification_id
     JOIN users u ON u.id = l.recipient_user_id AND u.status = 'ACTIVE'
       AND u.role IN ('STUDENT', 'TEACHER', 'ADMIN', 'OWNER')
-    WHERE l.status IN ('FAILED', 'PENDING')
+    WHERE (
+        l.status = 'FAILED'
+        OR (l.status = 'PENDING' AND l.updated_at < NOW() - INTERVAL '2 minutes')
+      )
       AND l.attempt_count < 5
     ORDER BY l.created_at ASC
     LIMIT ${Math.min(100, Math.max(1, limit))}
   `;
 
   for (const row of rows) {
+    // Atomically claim retry slot so concurrent workers never double-send the same push
+    const claimed = await sql<{ id: string }[]>`
+      UPDATE push_delivery_logs
+      SET status = 'PENDING',
+          attempt_count = attempt_count + 1,
+          updated_at = NOW()
+      WHERE id = ${row.log_id}
+        AND (
+          status = 'FAILED'
+          OR (status = 'PENDING' AND updated_at < NOW() - INTERVAL '2 minutes')
+        )
+        AND attempt_count < 5
+      RETURNING id
+    `;
+    if (claimed.length === 0) continue;
+
     result.retried += 1;
     const safePayload = buildSafePushContent({
       category: row.category,
@@ -390,7 +409,7 @@ export async function retryFailedPushDeliveries(limit = 50): Promise<{
       await sql`
         UPDATE push_delivery_logs
         SET status = 'SENT', fcm_message_id = ${sendRes.messageId ?? null},
-            attempt_count = attempt_count + 1, error_code = NULL, error_message = NULL,
+            error_code = NULL, error_message = NULL,
             updated_at = NOW()
         WHERE id = ${row.log_id}
       `;
@@ -405,7 +424,7 @@ export async function retryFailedPushDeliveries(limit = 50): Promise<{
         UPDATE push_delivery_logs
         SET status = 'INVALID_TOKEN', error_code = ${sendRes.errorCode ?? null},
             error_message = ${sendRes.errorMessage ?? null},
-            attempt_count = attempt_count + 1, updated_at = NOW()
+            updated_at = NOW()
         WHERE id = ${row.log_id}
       `;
       result.invalidTokensRemoved += 1;
@@ -414,7 +433,7 @@ export async function retryFailedPushDeliveries(limit = 50): Promise<{
         UPDATE push_delivery_logs
         SET status = 'FAILED', error_code = ${sendRes.errorCode ?? null},
             error_message = ${sendRes.errorMessage ?? null},
-            attempt_count = attempt_count + 1, updated_at = NOW()
+            updated_at = NOW()
         WHERE id = ${row.log_id}
       `;
       result.failed += 1;
