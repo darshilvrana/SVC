@@ -3,7 +3,7 @@ import { PDFDocument, rgb } from "pdf-lib";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getSql, toIsoStringSafe, toNumber } from "@/lib/db";
 import { isParentLinkedToStudent } from "@/lib/db/stage3";
-import { createSvcPdfFonts, drawMultilingualText, truncatePdfText } from "@/lib/pdf-fonts";
+import { drawShapedText, truncatePdfText, wrapShapedText } from "@/lib/pdf-fonts";
 
 function formatInrPlain(amount: number): string {
   const formatted = new Intl.NumberFormat("en-IN", {
@@ -91,13 +91,11 @@ export async function GET(
       ? "2nd Installment"
       : null;
 
-  // Build crisp A4 PDF using pdf-lib with embedded SIL-OFL Noto Sans Unicode fonts
-  // (full English, Gujarati, and Devanagari/Hindi coverage — zero WinAnsi 500 crashes)
+  // Build crisp A4 PDF using pdf-lib + HarfBuzz WASM OpenType shaping
+  // (accurate Gujarati & Devanagari/Hindi conjuncts, matras, reph, and ₹ symbol)
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([595.28, 841.89]); // A4 points
   const { width, height } = page.getSize();
-
-  const fonts = createSvcPdfFonts(pdfDoc);
 
   const indigo = rgb(0.043, 0.106, 0.357); // #0B1B5B
   const gold = rgb(0.957, 0.706, 0); // #F4B400
@@ -113,7 +111,7 @@ export async function GET(
     size: number,
     color: ReturnType<typeof rgb>,
     bold = false
-  ) => drawMultilingualText(page, text, { x, y: yPos, size, color, fonts, bold });
+  ) => drawShapedText(page, text, { x, y: yPos, size, color, bold });
 
   // Outer frame
   page.drawRectangle({
@@ -165,30 +163,46 @@ export async function GET(
     color: border,
   });
 
-  // Key-value helper (Unicode-safe truncation + multilingual script rendering)
-  const drawField = async (label: string, value: string, xPos: number, yPos: number) => {
+  // Key-value helper (HarfBuzz shaping + width-aware wrapping to prevent clipping)
+  const drawField = async (
+    label: string,
+    value: string,
+    xPos: number,
+    yPos: number,
+    maxWidth = 225
+  ): Promise<number> => {
     await drawText(label.toUpperCase(), xPos, yPos, 8, slate, true);
-    await drawText(truncatePdfText(value, 48), xPos, yPos - 16, 11.5, ink, true);
+    const lines = (await wrapShapedText(truncatePdfText(value, 120), maxWidth, 11, true)).slice(0, 2);
+    if (lines.length === 0) lines.push("-");
+    for (let i = 0; i < lines.length; i++) {
+      await drawText(lines[i]!, xPos, yPos - 16 - i * 14, 11, ink, true);
+    }
+    return lines.length;
   };
 
   y -= 34;
-  await drawField("Student Name", row.student_name, 64, y);
-  await drawField("Student ID", row.student_code, 315, y);
+  const r1Left = await drawField("Student Name", row.student_name, 64, y);
+  await drawField("Student ID", row.student_code, 315, y, 215);
 
-  y -= 48;
-  await drawField("Standard", standardText + (row.batch_name ? ` (${row.batch_name})` : ""), 64, y);
-  await drawField("Date", paymentDate, 315, y);
+  y -= r1Left > 1 ? 62 : 48;
+  const r2Left = await drawField(
+    "Standard",
+    standardText + (row.batch_name ? ` (${row.batch_name})` : ""),
+    64,
+    y
+  );
+  await drawField("Date", paymentDate, 315, y, 215);
 
-  y -= 48;
+  y -= r2Left > 1 ? 62 : 48;
   await drawField("Payment Mode", row.payment_method, 64, y);
-  await drawField("Reference No.", row.reference_no || "-", 315, y);
+  await drawField("Reference No.", row.reference_no || "-", 315, y, 215);
 
   y -= 48;
   await drawField("Academic Year", row.academic_year, 64, y);
   if (planText) {
-    await drawField("Payment Plan", planText, 315, y);
+    await drawField("Payment Plan", planText, 315, y, 215);
   } else {
-    await drawField("Status", row.status, 315, y);
+    await drawField("Status", row.status, 315, y, 215);
   }
 
   // Highlighted Received Amount box
@@ -213,16 +227,19 @@ export async function GET(
     true
   );
 
-  // Description
+  // Description (multi-line wrapped using HarfBuzz shaped widths)
   y -= 36;
-  await drawText(
-    truncatePdfText(`Description: ${row.description || "Tuition Fee Payment"}`, 95),
-    64,
-    y,
-    10,
-    ink,
-    false
-  );
+  const descLines = (
+    await wrapShapedText(
+      `Description: ${row.description || "Tuition Fee Payment"}`,
+      width - 128,
+      10,
+      false
+    )
+  ).slice(0, 3);
+  for (let i = 0; i < descLines.length; i++) {
+    await drawText(descLines[i]!, 64, y - i * 16, 10, ink, false);
+  }
 
   // Dedicated Signature Box
   const sigY = 120;

@@ -30,9 +30,13 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
-  serverExternalPackages: ["fontkit"],
+  serverExternalPackages: ["harfbuzzjs"],
   outputFileTracingIncludes: {
-    "/api/fees/receipts/[paymentId]/pdf": ["./src/assets/fonts/**/*"],
+    "/api/fees/receipts/[paymentId]/pdf": [
+      "./src/assets/fonts/**/*",
+      "./node_modules/harfbuzzjs/dist/harfbuzz.wasm",
+      "./node_modules/harfbuzzjs/dist/harfbuzz.js",
+    ],
   },
   experimental: {
     staleTimes: {

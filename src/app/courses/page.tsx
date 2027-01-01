@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/auth/session";
-import { getEducationCatalog } from "@/lib/db/queries";
-import { getPublicSiteContent } from "@/lib/db/public";
+import { getCachedPublicCatalog } from "@/lib/db/queries";
+import { getCachedPublicSiteContent } from "@/lib/db/public";
 import { PublicShell } from "@/components/public/PublicShell";
 import { PublicCoursesView } from "@/components/public/PublicCoursesView";
 
@@ -10,9 +10,11 @@ export default async function CoursesPage({
   searchParams?: Promise<{ category?: string }>;
 }) {
   const sp = searchParams ? await searchParams : {};
-  const user = await getCurrentUser();
-  const categories = await getEducationCatalog(false);
-  const siteContent = await getPublicSiteContent();
+  const [user, categories, siteContent] = await Promise.all([
+    getCurrentUser(),
+    getCachedPublicCatalog(),
+    getCachedPublicSiteContent(),
+  ]);
 
   return (
     <PublicShell sessionRole={user?.role ?? null} siteContent={siteContent}>

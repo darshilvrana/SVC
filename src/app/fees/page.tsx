@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/lib/auth/session";
 import { getSql, toNumber } from "@/lib/db";
 import { listBranchFeeStructures } from "@/lib/db/installment-fees";
-import { getPublicSiteContent } from "@/lib/db/public";
+import { getCachedPublicSiteContent } from "@/lib/db/public";
 import {
   DEFAULT_BRANCH,
   DEFAULT_FEE_ACADEMIC_YEAR,
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function PublicFeesPage() {
   const [user, siteContent] = await Promise.all([
     getCurrentUser(),
-    getPublicSiteContent(),
+    getCachedPublicSiteContent(),
   ]);
 
   const sql = getSql();

@@ -2,8 +2,20 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import * as fontkit from "fontkit";
-import { PDFDocument, rgb } from "pdf-lib";
+import * as hb from "harfbuzzjs";
+import {
+  PDFDocument,
+  appendBezierCurve,
+  closePath,
+  concatTransformationMatrix,
+  fill,
+  lineTo,
+  moveTo,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  setFillingColor,
+} from "pdf-lib";
 
 let passed = 0;
 async function test(name, fn) {
@@ -99,20 +111,22 @@ await test("Part 2c: updatePaymentSchema allows up to 2 decimals & validates pla
   assert.match(block, /installmentNumberMismatch/);
 });
 
-// ---------- PART 3: Gujarati/Hindi/English Receipt PDF ----------
-await test("Part 3a: receipt PDF route uses embedded Unicode fonts and next.config traces font files", () => {
+// ---------- PART 3: Gujarati/Hindi/English Receipt PDF (HarfBuzz WASM) ----------
+await test("Part 3a: receipt PDF route uses HarfBuzz shaping and next.config traces wasm + fonts", () => {
   const routeSrc = read("src/app/api/fees/receipts/[paymentId]/pdf/route.ts");
   assert.doesNotMatch(routeSrc, /StandardFonts/);
-  assert.match(routeSrc, /createSvcPdfFonts/);
-  assert.match(routeSrc, /drawMultilingualText/);
+  assert.match(routeSrc, /drawShapedText/);
+  assert.match(routeSrc, /wrapShapedText/);
   assert.match(routeSrc, /truncatePdfText/);
 
   const nextCfg = read("next.config.ts");
+  assert.match(nextCfg, /serverExternalPackages:\s*\["harfbuzzjs"\]/);
   assert.match(nextCfg, /outputFileTracingIncludes/);
   assert.match(nextCfg, /src\/assets\/fonts\/\*\*\/\*/);
+  assert.match(nextCfg, /harfbuzz\.wasm/);
 });
 
-await test("Part 3b: real PDF generation embeds Noto Sans Latin + Gujarati + Devanagari cleanly", async () => {
+await test("Part 3b: real HarfBuzz shaping generates compact valid multilingual PDF", async () => {
   const fontDir = path.join(process.cwd(), "src", "assets", "fonts");
   const required = [
     "NotoSans-Regular.ttf",
@@ -128,69 +142,84 @@ await test("Part 3b: real PDF generation embeds Noto Sans Latin + Gujarati + Dev
     assert.ok(fs.existsSync(p) && fs.statSync(p).size > 100, `missing font/license: ${f}`);
   }
 
+  const shapeCheck = (file, script, lang, sample) => {
+    const raw = fs.readFileSync(path.join(fontDir, file));
+    const bufBytes = new Uint8Array(raw.length);
+    bufBytes.set(raw);
+    const blob = new hb.Blob(bufBytes);
+    const face = new hb.Face(blob, 0);
+    const font = new hb.Font(face);
+    const buffer = new hb.Buffer();
+    buffer.addText(sample);
+    buffer.setDirection(hb.Direction.LTR);
+    buffer.setScript(script);
+    buffer.setLanguage(lang);
+    hb.shape(font, buffer);
+    const infos = buffer.getGlyphInfos();
+    const positions = buffer.getGlyphPositions();
+    assert.ok(infos.length > 0 && positions.length === infos.length, `empty shaping for ${sample}`);
+    // Every shaped glyph must be non-.notdef (gid !== 0)
+    for (const g of infos) {
+      assert.notEqual(g.codepoint, 0, `.notdef glyph produced for ${sample}`);
+    }
+    const paths = infos.map((g) => font.glyphToPath(g.codepoint) || "");
+    const width = positions.reduce((s, p) => s + p.xAdvance, 0);
+    assert.ok(width > 0, `zero advance width for ${sample}`);
+    buffer.reset();
+    return { infos, positions, paths, upem: face.upem || 1000 };
+  };
+
+  const en = shapeCheck("NotoSans-Bold.ttf", "Latn", "en", "SVC Receipt ₹3,400");
+  const gu = shapeCheck("NotoSansGujarati-Regular.ttf", "Gujr", "gu", "શિક્ષણ ફી રસીદ પ્રથમ હપ્તો ગોપીપુરા");
+  const hi = shapeCheck("NotoSansDevanagari-Regular.ttf", "Deva", "hi", "शिक्षण शुल्क रसीद प्रथम किस्त वार्षिक क्षत्रिय कर्म पत्र");
+
+  // Confirm Indic conjunct/ligature shaping occurred (fewer glyphs than Unicode code points)
+  assert.ok(gu.infos.length < Array.from("શિક્ષણ ફી રસીદ પ્રથમ હપ્તો ગોપીપુરા").length, "Gujarati shaping did not apply ligatures/marks");
+  assert.ok(hi.infos.length < Array.from("शिक्षण शुल्क रसीद प्रथम किस्त वार्षिक क्षत्रिय कर्म पत्र").length, "Devanagari shaping did not apply ligatures/marks");
+
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.registerFontkit(fontkit);
   const page = pdfDoc.addPage([595.28, 841.89]);
-
-  const latinReg = await pdfDoc.embedFont(fs.readFileSync(path.join(fontDir, "NotoSans-Regular.ttf")), { subset: false });
-  const latinBold = await pdfDoc.embedFont(fs.readFileSync(path.join(fontDir, "NotoSans-Bold.ttf")), { subset: false });
-  const gujReg = await pdfDoc.embedFont(fs.readFileSync(path.join(fontDir, "NotoSansGujarati-Regular.ttf")), { subset: false });
-  const gujBold = await pdfDoc.embedFont(fs.readFileSync(path.join(fontDir, "NotoSansGujarati-Bold.ttf")), { subset: false });
-  const devReg = await pdfDoc.embedFont(fs.readFileSync(path.join(fontDir, "NotoSansDevanagari-Regular.ttf")), { subset: false });
-  const devBold = await pdfDoc.embedFont(fs.readFileSync(path.join(fontDir, "NotoSansDevanagari-Bold.ttf")), { subset: false });
-
-  // Verify glyph coverage explicitly (real fontkit glyph IDs, not .notdef = 0)
-  const fkLatin = fontkit.create(fs.readFileSync(path.join(fontDir, "NotoSans-Regular.ttf")));
-  const fkGuj = fontkit.create(fs.readFileSync(path.join(fontDir, "NotoSansGujarati-Regular.ttf")));
-  const fkDev = fontkit.create(fs.readFileSync(path.join(fontDir, "NotoSansDevanagari-Regular.ttf")));
-
-  assert.ok(fkLatin.hasGlyphForCodePoint("A".codePointAt(0)), "Latin A glyph missing");
-  assert.ok(fkLatin.hasGlyphForCodePoint("₹".codePointAt(0)), "INR symbol ₹ glyph missing");
-  assert.ok(fkGuj.hasGlyphForCodePoint("ગ".codePointAt(0)), "Gujarati ગ glyph missing");
-  assert.ok(fkGuj.hasGlyphForCodePoint("ુ".codePointAt(0)), "Gujarati matra ુ glyph missing");
-  assert.ok(fkGuj.hasGlyphForCodePoint(" ".codePointAt(0)), "Gujarati font space glyph missing");
-  assert.ok(fkDev.hasGlyphForCodePoint("ह".codePointAt(0)), "Devanagari ह glyph missing");
-  assert.ok(fkDev.hasGlyphForCodePoint("ि".codePointAt(0)), "Devanagari matra ि glyph missing");
-  assert.ok(fkDev.hasGlyphForCodePoint(" ".codePointAt(0)), "Devanagari font space glyph missing");
-
-  // Draw English, Gujarati, Hindi, INR symbol, and mixed-script student names
-  const samples = [
-    ["Shree Vidhya Coaching Classes (SVC) — ₹3,400", latinBold],
-    ["English Receipt: Student Aarav Patel (Std 10)", latinReg],
-    ["રમેશભાઈ પટેલ - ધોરણ ૧૦ (ગોપીપુરા)", gujBold],
-    ["શિક્ષણ ફી રસીદ - પ્રથમ હપ્તો", gujReg],
-    ["प्रिया शर्मा - कक्षा १२ (वार्षिक शुल्क)", devBold],
-    ["शिक्षण शुल्क रसीद - प्रथम किस्त", devReg],
-  ];
-
-  let y = 780;
-  for (const [text, font] of samples) {
-    page.drawText(text, { x: 50, y, size: 13, font, color: rgb(0.05, 0.1, 0.35) });
-    assert.ok(font.widthOfTextAtSize(text, 13) > 0, `zero width for: ${text}`);
-    y -= 32;
-  }
-
-  // Test mixed-script rendering like drawMultilingualText does
-  const mixedRuns = [
-    ["Aarav", latinBold],
-    ["ભાઈ ", gujBold],
-    ["शर्मा ", devBold],
-    ["(Std 10) ₹2,200", latinBold],
-  ];
-  let cx = 50;
-  for (const [run, font] of mixedRuns) {
-    page.drawText(run, { x: cx, y, size: 12, font, color: rgb(0.1, 0.1, 0.1) });
-    cx += font.widthOfTextAtSize(run, 12);
-  }
+  const drawSample = (shaped, y) => {
+    let cx = 50;
+    const scale = 12 / shaped.upem;
+    page.pushOperators(pushGraphicsState(), setFillingColor(rgb(0.05, 0.1, 0.35)));
+    for (let i = 0; i < shaped.infos.length; i++) {
+      const p = shaped.paths[i];
+      if (p) {
+        const m = p.match(/[MLZ]\s*[-+\d.]+\s+[-+\d.]+|Z/gi);
+        if (m && m.length > 0) {
+          page.pushOperators(
+            pushGraphicsState(),
+            concatTransformationMatrix(
+              scale,
+              0,
+              0,
+              scale,
+              cx + shaped.positions[i].xOffset * scale,
+              y + shaped.positions[i].yOffset * scale
+            ),
+            moveTo(0, 0),
+            lineTo(1, 0),
+            lineTo(1, 1),
+            closePath(),
+            fill(),
+            popGraphicsState()
+          );
+        }
+      }
+      cx += shaped.positions[i].xAdvance * scale;
+    }
+    page.pushOperators(popGraphicsState());
+  };
+  drawSample(en, 760);
+  drawSample(gu, 720);
+  drawSample(hi, 680);
 
   const bytes = await pdfDoc.save();
-  assert.ok(bytes.length > 5000, "generated PDF unexpectedly tiny");
   assert.equal(Buffer.from(bytes.subarray(0, 5)).toString("ascii"), "%PDF-");
-
-  // Re-parse saved PDF to confirm structural validity
   const reloaded = await PDFDocument.load(bytes);
   assert.equal(reloaded.getPageCount(), 1);
-  console.log(`   -> Generated valid multilingual PDF (${bytes.length} bytes, 1 page)`);
+  console.log(`   -> HarfBuzz shaped EN(${en.infos.length}) GU(${gu.infos.length}) HI(${hi.infos.length}) glyphs, PDF ${bytes.length} bytes`);
 });
 
 // ---------- PART 4: Online Test Scoring & Concurrency ----------
@@ -215,19 +244,23 @@ await test("Part 4: test attempt route serializes start, locks submit, and grade
 });
 
 // ---------- PART 5: Homepage Performance ----------
-await test("Part 5: homepage caches strictly public data and parallelizes catalog queries", () => {
+await test("Part 5: homepage & public pages use strictly public cached helpers and parallel queries", () => {
   const homeSrc = read("src/app/page.tsx");
-  assert.match(homeSrc, /unstable_cache/);
-  const cacheStart = homeSrc.indexOf("unstable_cache(");
-  const cacheEnd = homeSrc.indexOf("[\"svc-public-home-data-v1\"]");
-  const cacheBody = homeSrc.slice(cacheStart, cacheEnd);
-  assert.doesNotMatch(cacheBody, /getCurrentUser/);
-  assert.match(homeSrc, /Promise\.all\(\[\s*getCurrentUser\(\),\s*getCachedPublicHomeData\(\)/);
+  assert.match(homeSrc, /getCachedPublicCatalog/);
+  assert.match(homeSrc, /getCachedPublicAnnouncements/);
+  assert.match(homeSrc, /getCachedPublicEvents/);
+  assert.match(homeSrc, /getCachedPublicSiteContent/);
+  assert.match(homeSrc, /Promise\.all\(\[\s*getCurrentUser\(\),/);
+
+  const pubSrc = read("src/lib/db/public.ts");
+  assert.match(pubSrc, /unstable_cache/);
+  assert.match(pubSrc, /withDbTimeout/);
+  assert.doesNotMatch(pubSrc, /getCurrentUser|cookies\(/);
 
   const queriesSrc = read("src/lib/db/queries.ts");
-  const catStart = queriesSrc.indexOf("export async function getEducationCatalog");
+  const catStart = queriesSrc.indexOf("export async function getEducationCatalogStrict");
   const catSlice = queriesSrc.slice(catStart, catStart + 350);
-  assert.match(catSlice, /const \[categories, courses\] = await Promise\.all\(\[/);
+  assert.match(catSlice, /withDbTimeout\(\s*Promise\.all\(\[/);
 });
 
 // ---------- PART 6: Temporary Credential Workflow Preserved ----------

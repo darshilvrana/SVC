@@ -1,4 +1,5 @@
-import { getSql, isDatabaseConfigured, toIsoStringSafe, toNumber } from "@/lib/db";
+import { unstable_cache } from "next/cache";
+import { getSql, isDatabaseConfigured, toIsoStringSafe, toNumber, withDbTimeout } from "@/lib/db";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary, SessionUser } from "@/lib/types";
 
 const DISCONTINUED_CATEGORY_ID = "cat-diploma";
@@ -55,13 +56,13 @@ export function computeFeeSummary(totalFees: number, confirmedPaid: number): Fee
   };
 }
 
-export async function getEducationCatalog(
+export async function getEducationCatalogStrict(
   includeInactive = false
 ): Promise<EducationCategoryItem[]> {
   if (!isDatabaseConfigured()) return [];
-  try {
-    const sql = getSql();
-    const [categories, courses] = await Promise.all([
+  const sql = getSql();
+  const [categories, courses] = await withDbTimeout(
+    Promise.all([
       includeInactive
         ? sql<
             {
@@ -156,40 +157,68 @@ export async function getEducationCatalog(
               AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
             ORDER BY c.sort_order ASC, c.name_en ASC
           `,
-    ]);
+    ]),
+    5000,
+    "education_catalog"
+  );
 
-    return categories.map((cat) => {
-      const icon: EducationCategoryItem["icon"] =
-        cat.icon === "school" || cat.icon === "commerce" ? cat.icon : "layers";
-      return {
-        id: cat.id,
-        slug: cat.slug,
-        name: { en: cat.name_en, gu: cat.name_gu, hi: cat.name_hi },
-        description: {
-          en: cat.description_en,
-          gu: cat.description_gu,
-          hi: cat.description_hi,
-        },
-        icon,
-        isSystem: true,
-        isActive: Boolean(cat.is_active),
-        courses: courses
-          .filter((c) => c.category_id === cat.id)
-          .map((c) => ({
-            id: c.id,
-            code: c.code,
-            name: { en: c.name_en, gu: c.name_gu, hi: c.name_hi },
-            description: {
-              en: c.description_en,
-              gu: c.description_gu,
-              hi: c.description_hi,
-            },
-            subjectsCount: Number.parseInt(c.subjects_count ?? "0", 10) || 0,
-            levelLabel: c.level_label,
-            isActive: Boolean(c.is_active),
-          })),
-      };
-    });
+  return categories.map((cat) => {
+    const icon: EducationCategoryItem["icon"] =
+      cat.icon === "school" || cat.icon === "commerce" ? cat.icon : "layers";
+    return {
+      id: cat.id,
+      slug: cat.slug,
+      name: { en: cat.name_en, gu: cat.name_gu, hi: cat.name_hi },
+      description: {
+        en: cat.description_en,
+        gu: cat.description_gu,
+        hi: cat.description_hi,
+      },
+      icon,
+      isSystem: true,
+      isActive: Boolean(cat.is_active),
+      courses: courses
+        .filter((c) => c.category_id === cat.id)
+        .map((c) => ({
+          id: c.id,
+          code: c.code,
+          name: { en: c.name_en, gu: c.name_gu, hi: c.name_hi },
+          description: {
+            en: c.description_en,
+            gu: c.description_gu,
+            hi: c.description_hi,
+          },
+          subjectsCount: Number.parseInt(c.subjects_count ?? "0", 10) || 0,
+          levelLabel: c.level_label,
+          isActive: Boolean(c.is_active),
+        })),
+    };
+  });
+}
+
+export async function getEducationCatalog(
+  includeInactive = false
+): Promise<EducationCategoryItem[]> {
+  try {
+    return await getEducationCatalogStrict(includeInactive);
+  } catch {
+    return [];
+  }
+}
+
+const cachedPublicCatalogLoader = unstable_cache(
+  () => getEducationCatalogStrict(false),
+  ["svc-public-catalog-v1"],
+  { revalidate: 60 }
+);
+
+/**
+ * Cached strictly public active education catalog (60s TTL).
+ * Rejects inside the inner loader on timeout/error so empty fallbacks are never cached.
+ */
+export async function getCachedPublicCatalog(): Promise<EducationCategoryItem[]> {
+  try {
+    return await cachedPublicCatalogLoader();
   } catch {
     return [];
   }

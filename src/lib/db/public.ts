@@ -1,5 +1,8 @@
-import { getSql, isDatabaseConfigured } from "@/lib/db";
+import { unstable_cache } from "next/cache";
+import { getSql, isDatabaseConfigured, withDbTimeout } from "@/lib/db";
 import type { LocalizedText } from "@/lib/types";
+
+const PUBLIC_QUERY_TIMEOUT_MS = 5000;
 
 export interface PublicSiteContentMap {
   heroTitle?: LocalizedText;
@@ -14,32 +17,57 @@ export interface PublicSiteContentMap {
   [key: string]: LocalizedText | undefined;
 }
 
-export async function getPublicSiteContent(): Promise<PublicSiteContentMap> {
+async function fetchPublicSiteContentStrict(): Promise<PublicSiteContentMap> {
   if (!isDatabaseConfigured()) return {};
-  try {
-    const sql = getSql();
-    const rows = await sql<
-      { key: string; value_en: string; value_gu: string; value_hi: string }[]
-    >`
+  const sql = getSql();
+  const rows = await withDbTimeout(
+    sql<{ key: string; value_en: string; value_gu: string; value_hi: string }[]>`
       SELECT key, value_en, value_gu, value_hi
       FROM site_content
       WHERE is_published = TRUE
-    `;
-    const map: PublicSiteContentMap = {};
-    for (const r of rows) {
-      map[r.key] = { en: r.value_en, gu: r.value_gu, hi: r.value_hi };
-    }
-    return map;
+    `,
+    PUBLIC_QUERY_TIMEOUT_MS,
+    "site_content"
+  );
+  const map: PublicSiteContentMap = {};
+  for (const r of rows) {
+    map[r.key] = { en: r.value_en, gu: r.value_gu, hi: r.value_hi };
+  }
+  return map;
+}
+
+export async function getPublicSiteContent(): Promise<PublicSiteContentMap> {
+  try {
+    return await fetchPublicSiteContentStrict();
   } catch {
     return {};
   }
 }
 
-export async function getPublicAnnouncements(limit = 30) {
-  if (!isDatabaseConfigured()) return [];
+const cachedSiteContentLoader = unstable_cache(
+  fetchPublicSiteContentStrict,
+  ["svc-public-site-content-v1"],
+  { revalidate: 60 }
+);
+
+/**
+ * Cached strictly public site content (60s TTL).
+ * Transient DB timeouts reject inside the inner loader so empty fallbacks
+ * are NEVER cached across requests. Never caches authenticated/session data.
+ */
+export async function getCachedPublicSiteContent(): Promise<PublicSiteContentMap> {
   try {
-    const sql = getSql();
-    const rows = await sql<
+    return await cachedSiteContentLoader();
+  } catch {
+    return {};
+  }
+}
+
+async function fetchPublicAnnouncementsStrict(limit = 30) {
+  if (!isDatabaseConfigured()) return [];
+  const sql = getSql();
+  const rows = await withDbTimeout(
+    sql<
       {
         id: string;
         title_en: string;
@@ -60,22 +88,44 @@ export async function getPublicAnnouncements(limit = 30) {
         AND (expires_at IS NULL OR expires_at >= CURRENT_DATE)
       ORDER BY is_important DESC, published_at DESC
       LIMIT ${limit}
-    `;
-    return rows.map((r) => ({
-      ...r,
-      is_important: r.is_important ? 1 : 0,
-      published_at: new Date(r.published_at).toISOString(),
-    }));
+    `,
+    PUBLIC_QUERY_TIMEOUT_MS,
+    "public_announcements"
+  );
+  return rows.map((r) => ({
+    ...r,
+    is_important: r.is_important ? 1 : 0,
+    published_at: new Date(r.published_at).toISOString(),
+  }));
+}
+
+export async function getPublicAnnouncements(limit = 30) {
+  try {
+    return await fetchPublicAnnouncementsStrict(limit);
   } catch {
     return [];
   }
 }
 
-export async function getPublicEvents(limit = 30) {
-  if (!isDatabaseConfigured()) return [];
+const cachedAnnouncementsLoader = unstable_cache(
+  async (limit: number) => fetchPublicAnnouncementsStrict(limit),
+  ["svc-public-announcements-v1"],
+  { revalidate: 60 }
+);
+
+export async function getCachedPublicAnnouncements(limit = 30) {
   try {
-    const sql = getSql();
-    const rows = await sql<
+    return await cachedAnnouncementsLoader(limit);
+  } catch {
+    return [];
+  }
+}
+
+async function fetchPublicEventsStrict(limit = 30) {
+  if (!isDatabaseConfigured()) return [];
+  const sql = getSql();
+  const rows = await withDbTimeout(
+    sql<
       {
         id: string;
         title_en: string;
@@ -98,14 +148,36 @@ export async function getPublicEvents(limit = 30) {
         AND target_scope = 'ALL'
       ORDER BY event_date ASC
       LIMIT ${limit}
-    `;
-    return rows.map((r) => ({
-      ...r,
-      event_date:
-        r.event_date instanceof Date
-          ? r.event_date.toISOString().slice(0, 10)
-          : String(r.event_date).slice(0, 10),
-    }));
+    `,
+    PUBLIC_QUERY_TIMEOUT_MS,
+    "public_events"
+  );
+  return rows.map((r) => ({
+    ...r,
+    event_date:
+      r.event_date instanceof Date
+        ? r.event_date.toISOString().slice(0, 10)
+        : String(r.event_date).slice(0, 10),
+  }));
+}
+
+export async function getPublicEvents(limit = 30) {
+  try {
+    return await fetchPublicEventsStrict(limit);
+  } catch {
+    return [];
+  }
+}
+
+const cachedEventsLoader = unstable_cache(
+  async (limit: number) => fetchPublicEventsStrict(limit),
+  ["svc-public-events-v1"],
+  { revalidate: 60 }
+);
+
+export async function getCachedPublicEvents(limit = 30) {
+  try {
+    return await cachedEventsLoader(limit);
   } catch {
     return [];
   }

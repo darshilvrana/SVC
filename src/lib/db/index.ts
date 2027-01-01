@@ -37,7 +37,12 @@ export function getSql(): SqlClient {
     // Allow parallel Server Component queries without stalling on one socket
     max: Number(process.env.DATABASE_POOL_MAX ?? 10),
     idle_timeout: 20,
-    connect_timeout: 15,
+    // Fail fast on dead/half-closed cold sockets or stalled pool queues
+    connect_timeout: 6,
+    queue_timeout: 5,
+    // Driver-level ceiling (seconds) compatible with postgres.js v4 & PgBouncer
+    // (no unsupported startup session options like `-c statement_timeout=...`)
+    query_timeout: 12,
     max_lifetime: 60 * 5,
     ssl: useSsl ? "require" : false,
   });
@@ -45,6 +50,33 @@ export function getSql(): SqlClient {
   globalForPg.__svcPgSql = sql;
   globalForPg.__svcPgSqlVersion = POOL_VERSION;
   return sql;
+}
+
+/**
+ * Bounds waiting time for a read-only public database call so a stalled
+ * socket cannot hang a streamed Server Component.
+ *
+ * NOTE: Promise.race() stops waiting for the caller only; it does NOT
+ * forcibly cancel an in-flight PostgreSQL statement or abandon transactions.
+ * Driver-level bounds (connect_timeout=6s, queue_timeout=5s, query_timeout=12s)
+ * handle underlying connection cleanup. Use strictly on read-only public reads.
+ */
+export async function withDbTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs = 5000,
+  label = "db_query"
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`DB_TIMEOUT:${label}:${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 export async function runInTransaction<T>(
