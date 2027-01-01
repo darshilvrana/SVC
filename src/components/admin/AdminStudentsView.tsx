@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download, AlertCircle, Sparkles, UserCheck, Wallet } from "lucide-react";
+import { Plus, Search, Users, Copy, Check, Eye, ChevronLeft, ChevronRight, Download, AlertCircle, Sparkles, UserCheck, Wallet, KeyRound, Printer } from "lucide-react";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
 import type { EducationCategoryItem, FeeSummary } from "@/lib/types";
 import {
   DEFAULT_BRANCH,
@@ -14,7 +15,7 @@ import {
 import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatCurrencyINR, getInitials, sanitizePhoneDigits } from "@/lib/utils";
+import { formatCurrencyINR, getInitials, sanitizePercentageInput, sanitizePhoneDigits } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 
@@ -88,6 +89,8 @@ export function AdminStudentsView({
   const [items, setItems] = useState<StudentListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
+  const [activeTotal, setActiveTotal] = useState(0);
+  const [collectedTotal, setCollectedTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
 
@@ -95,6 +98,17 @@ export function AdminStudentsView({
   const [categoryId, setCategoryId] = useState("");
   const [courseId, setCourseId] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  type StudentSortKey = "code" | "name" | "course" | "batch" | "status" | "feeStatus";
+  const DEFAULT_STUDENT_SORT: SortState<StudentSortKey> = { key: "code", dir: "asc" };
+  const [sort, setSort] = useState<SortState<StudentSortKey>>(DEFAULT_STUDENT_SORT);
+
+  const [credsOpen, setCredsOpen] = useState(false);
+  const [credsLoading, setCredsLoading] = useState(false);
+  const [tempCredsList, setTempCredsList] = useState<
+    { studentCode: string; fullName: string; standard: string; username: string; temporaryPassword: string }[]
+  >([]);
+  const [credsWarning, setCredsWarning] = useState<string>("");
+  const [credsError, setCredsError] = useState<string | null>(null);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -189,6 +203,8 @@ export function AdminStudentsView({
       if (categoryId) sp.set("categoryId", categoryId);
       if (courseId) sp.set("courseId", courseId);
       if (statusFilter) sp.set("status", statusFilter);
+      sp.set("sort", sort.key);
+      sp.set("dir", sort.dir);
       sp.set("page", String(page));
       sp.set("pageSize", "15");
       const res = await fetch(`/api/admin/students?${sp.toString()}`);
@@ -196,13 +212,42 @@ export function AdminStudentsView({
       const data = await res.json();
       setItems(data.items ?? []);
       setTotal(data.total ?? 0);
+      setActiveTotal(typeof data.activeTotal === "number" ? data.activeTotal : 0);
+      setCollectedTotal(typeof data.collectedTotal === "number" ? data.collectedTotal : 0);
       setTotalPages(data.totalPages ?? 1);
     } catch {
       notify(t.p2.actionFailed, "error");
     } finally {
       setLoading(false);
     }
-  }, [q, categoryId, courseId, statusFilter, page, notify, t.p2.actionFailed]);
+  }, [q, categoryId, courseId, statusFilter, sort.key, sort.dir, page, notify, t.p2.actionFailed]);
+
+  function handleSort(key: StudentSortKey) {
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_STUDENT_SORT));
+    setPage(1);
+  }
+
+  async function openTempCredentials() {
+    setCredsOpen(true);
+    setCredsLoading(true);
+    setCredsError(null);
+    try {
+      const res = await fetch("/api/admin/students/temp-credentials", { cache: "no-store" });
+      if (!res.ok) {
+        setCredsError("Unable to load temporary credentials. Admin or Owner permission required.");
+        setTempCredsList([]);
+        return;
+      }
+      const data = await res.json();
+      setTempCredsList(Array.isArray(data.items) ? data.items : []);
+      setCredsWarning(data.warning || "");
+    } catch {
+      setCredsError("Network error while loading temporary credentials.");
+      setTempCredsList([]);
+    } finally {
+      setCredsLoading(false);
+    }
+  }
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -303,9 +348,6 @@ export function AdminStudentsView({
     return <Badge variant="danger">{t.common.inactive}</Badge>;
   };
 
-  const activeCount = items.filter((st) => st.status === "ACTIVE").length;
-  const collectedTotal = items.reduce((acc, st) => acc + (st.feeSummary.paidFees ?? 0), 0);
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -313,11 +355,15 @@ export function AdminStudentsView({
         subtitle={t.admin.studentsSubtitle}
         badge={
           <Badge variant="indigo">
-            {total} Total • {activeCount} Active
+            {total} Total • {activeTotal} Active
           </Badge>
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => void openTempCredentials()}>
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              <span>Temp Credentials</span>
+            </Button>
             <a
               href={`/api/admin/students/export?${new URLSearchParams({
                 ...(q.trim() ? { q: q.trim() } : {}),
@@ -354,10 +400,10 @@ export function AdminStudentsView({
         <Card className="p-4 border-t-2 border-t-[#059669] flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-[#065F46]">
-              Active (This Page)
+              Active Students
             </p>
             <p className="mt-1 text-2xl font-extrabold text-[#047857] tabular-nums">
-              {activeCount}
+              {activeTotal}
             </p>
           </div>
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D1FAE5] text-[#047857]">
@@ -367,7 +413,7 @@ export function AdminStudentsView({
         <Card accent="gold" className="p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">
-              Fees Collected (Page)
+              Total Fees Collected
             </p>
             <p className="mt-1 text-2xl font-extrabold text-[#B45309] tabular-nums">
               {formatCurrencyINR(collectedTotal, locale)}
@@ -454,13 +500,13 @@ export function AdminStudentsView({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
               <tr>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.studentId}</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.studentName}</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.course}</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.batch}</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.accountStatus}</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap">{t.admin.table.feeStatus}</th>
-                <th className="px-4 py-3 font-semibold whitespace-nowrap text-right">{t.admin.table.actions}</th>
+                <SortableHeader label={t.admin.table.studentId} sortKey="code" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.admin.table.studentName} sortKey="name" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.admin.table.course} sortKey="course" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.admin.table.batch} sortKey="batch" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.admin.table.accountStatus} sortKey="status" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.admin.table.feeStatus} sortKey="feeStatus" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <th scope="col" className="px-4 py-3 font-semibold whitespace-nowrap text-right">{t.admin.table.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
@@ -688,7 +734,7 @@ export function AdminStudentsView({
                 <Input
                   value={form.academicYear}
                   onChange={(e) => setForm({ ...form, academicYear: e.target.value })}
-                  placeholder="2025-26"
+                  placeholder="2026-27"
                 />
               </div>
               <div>
@@ -888,13 +934,14 @@ export function AdminStudentsView({
                   {t.admission.lastExamPercentage}
                 </label>
                 <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step="0.01"
-                  placeholder="0 – 100"
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={6}
+                  placeholder="0 – 100 (e.g., 85.50)"
                   value={form.lastExamPercentage}
-                  onChange={(e) => setForm({ ...form, lastExamPercentage: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, lastExamPercentage: sanitizePercentageInput(e.target.value) })
+                  }
                 />
               </div>
               <div>
@@ -959,6 +1006,83 @@ export function AdminStudentsView({
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Admin/Owner-Only Temporary Credentials Sheet */}
+      <Modal
+        open={credsOpen}
+        onClose={() => setCredsOpen(false)}
+        title="Temporary Student Credentials (2026–27)"
+        subtitle="Admin / Owner Only — Distribute privately and securely"
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl border border-[#F59E0B]/40 bg-[#FFFBEB] p-3 text-xs text-[#92400E] leading-relaxed">
+            <strong>Security Warning:</strong>{" "}
+            {credsWarning ||
+              "These are temporary passwords. Every student is forced to set a new password (8+ characters) on first login. Entries disappear automatically once changed."}
+          </div>
+
+          {credsError && (
+            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs font-medium text-[#991B1B]">
+              {credsError}
+            </div>
+          )}
+
+          {credsLoading ? (
+            <div className="py-8 text-center text-xs text-[#64748B]">{t.brand.loading}</div>
+          ) : tempCredsList.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[#64748B]">
+              No pending temporary credentials remain — all students have changed their passwords or no matching accounts exist.
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Badge variant="warning">{tempCredsList.length} pending password change</Badge>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+                    <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Print Sheet</span>
+                  </Button>
+                  <a
+                    href="/api/admin/students/temp-credentials?format=csv"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#0B1B5B] px-3 text-xs font-semibold text-white hover:bg-[#1E3A8A] svc-focus"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Download CSV</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="max-h-[50vh] overflow-auto rounded-xl border border-[#E2E8F0]">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
+                    <tr>
+                      <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Student ID</th>
+                      <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Student Name</th>
+                      <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Standard</th>
+                      <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Temp Password</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                    {tempCredsList.map((row) => (
+                      <tr key={row.studentCode}>
+                        <td className="px-3 py-2 font-mono font-bold text-[#0B1B5B] whitespace-nowrap">
+                          {row.studentCode}
+                        </td>
+                        <td className="px-3 py-2 font-medium text-[#0F172A]">{row.fullName}</td>
+                        <td className="px-3 py-2 text-[#475569] whitespace-nowrap">{row.standard}</td>
+                        <td className="px-3 py-2 font-mono font-semibold text-[#B45309] whitespace-nowrap">
+                          {row.temporaryPassword}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
       </Modal>
     </div>
   );

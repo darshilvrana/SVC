@@ -15,6 +15,7 @@ export default async function ReportCardPage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.mustChangePassword) redirect("/change-password");
 
   const { examId } = await params;
   const sp = await searchParams;

@@ -63,9 +63,11 @@ export async function POST(request: Request) {
       role: UserRole;
       status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
       preferred_locale: "en" | "gu" | "hi";
+      must_change_password: boolean;
     }[]
   >`
-    SELECT u.id, u.username, u.password_hash, u.full_name, u.role, u.status, u.preferred_locale
+    SELECT u.id, u.username, u.password_hash, u.full_name, u.role, u.status, u.preferred_locale,
+           COALESCE(u.must_change_password, FALSE) AS must_change_password
     FROM users u
     LEFT JOIN student_profiles sp ON sp.user_id = u.id
     WHERE LOWER(u.username) = ${username} OR LOWER(sp.student_code) = ${username}
@@ -94,8 +96,11 @@ export async function POST(request: Request) {
       fullName: user.full_name,
       role: user.role,
       preferredLocale: user.preferred_locale,
+      mustChangePassword: Boolean(user.must_change_password),
     },
-    redirectTo: resolveSafePostLoginRedirect(rawNext, user.role) ?? getPortalHome(user.role),
+    redirectTo: user.must_change_password
+      ? "/change-password"
+      : resolveSafePostLoginRedirect(rawNext, user.role) ?? getPortalHome(user.role),
   });
 
   response.cookies.set(LOCALE_COOKIE_NAME, user.preferred_locale, {

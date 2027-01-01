@@ -53,3 +53,47 @@ export function getInitials(name: string): string {
 export function sanitizePhoneDigits(value: string, maxDigits = 10): string {
   return value.replace(/\D/g, "").slice(0, maxDigits);
 }
+
+/**
+ * Sanitizes percentage inputs to 0–100 with at most 2 decimal places (e.g. 85.50).
+ * Rejects letters, negative signs, exponents, special characters, values > 100,
+ * and digits beyond the second decimal place.
+ */
+export function sanitizePercentageInput(raw: string): string {
+  if (!raw) return "";
+  // Keep only digits and decimal point
+  let cleaned = raw.replace(/[^0-9.]/g, "");
+  if (!cleaned) return "";
+
+  // Allow at most one decimal point
+  const firstDot = cleaned.indexOf(".");
+  let intPart = firstDot === -1 ? cleaned : cleaned.slice(0, firstDot);
+  let decPart = firstDot === -1 ? "" : cleaned.slice(firstDot + 1).replace(/\./g, "");
+
+  // Cap decimal part to 2 digits
+  decPart = decPart.slice(0, 2);
+
+  // Normalize leading zeros while preserving "0" and "0.xx"
+  if (intPart.length > 1) {
+    intPart = intPart.replace(/^0+/, "") || "0";
+  } else if (intPart === "" && firstDot !== -1) {
+    intPart = "0";
+  }
+
+  const intNum = Number(intPart);
+  if (!Number.isFinite(intNum)) return "";
+
+  // Enforce 0–100 ceiling
+  if (intNum > 100) {
+    return "100";
+  }
+  if (intNum === 100) {
+    if (firstDot !== -1) {
+      // Allow 100, 100., 100.0, 100.00 only
+      return `100.${"0".repeat(decPart.length)}`;
+    }
+    return "100";
+  }
+
+  return firstDot !== -1 ? `${intPart}.${decPart}` : intPart;
+}

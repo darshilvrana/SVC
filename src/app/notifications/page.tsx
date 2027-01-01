@@ -8,6 +8,7 @@ import { NotificationCenterView } from "@/components/shared/NotificationCenterVi
 export default async function NotificationsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=%2Fnotifications");
+  if (user.mustChangePassword) redirect("/change-password");
 
   const sql = getSql();
   const schemaReady = await isAdvancedNotificationsReady(sql);

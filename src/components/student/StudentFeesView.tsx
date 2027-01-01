@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Printer, Wallet, CheckCircle2, Clock, Sparkles } from "lucide-react";
 import type { FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { formatCurrencyINR, formatDate } from "@/lib/utils";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import {
   Badge,
   Card,
@@ -25,6 +27,22 @@ export function StudentFeesView({
 }) {
   const { t, locale } = useI18n();
   const inst = feeSummary.installmentState ?? null;
+  type SPaySortKey = "paidAt" | "description" | "paymentMethod" | "status" | "amount";
+  const DEFAULT_SPAY_SORT: SortState<SPaySortKey> = { key: "paidAt", dir: "desc" };
+  const [sort, setSort] = useState<SortState<SPaySortKey>>(DEFAULT_SPAY_SORT);
+  const sortedPayments = useMemo(
+    () =>
+      sortRows(payments, sort, {
+        paidAt: { type: "date", get: (p) => p.paidAt },
+        description: { type: "text", get: (p) => p.description },
+        paymentMethod: { type: "text", get: (p) => p.paymentMethod },
+        status: { type: "text", get: (p) => p.status },
+        amount: { type: "number", get: (p) => p.amount },
+      }),
+    [payments, sort]
+  );
+  const handleSort = (key: SPaySortKey) =>
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_SPAY_SORT));
 
   const statusLabel =
     feeSummary.status === "PAID"
@@ -321,17 +339,17 @@ export function StudentFeesView({
             <table className="w-full text-left text-xs">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
                 <tr>
-                  <th className="px-4 py-3.5 font-bold">{t.common.date}</th>
-                  <th className="px-4 py-3.5 font-bold">{t.common.description}</th>
-                  <th className="px-4 py-3.5 font-bold">{t.installmentFees.paymentMode}</th>
-                  <th className="px-4 py-3.5 font-bold">{t.p2.fees.method}</th>
-                  <th className="px-4 py-3.5 font-bold">{t.common.status}</th>
-                  <th className="px-4 py-3.5 font-bold text-right">{t.p2.fees.amount}</th>
-                  <th className="px-4 py-3.5 font-bold text-right">{t.installmentFees.receiptPrefix}</th>
+                  <SortableHeader label={t.common.date} sortKey="paidAt" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.common.description} sortKey="description" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <th scope="col" className="px-4 py-3.5 font-bold">{t.installmentFees.paymentMode}</th>
+                  <SortableHeader label={t.p2.fees.method} sortKey="paymentMethod" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.common.status} sortKey="status" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.p2.fees.amount} sortKey="amount" sort={sort} onSort={handleSort} align="right" className="px-4 py-3.5" />
+                  <th scope="col" className="px-4 py-3.5 font-bold text-right">{t.installmentFees.receiptPrefix}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {payments.map((p) => (
+                {sortedPayments.map((p) => (
                   <tr key={p.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
                     <td className="px-4 py-3.5 whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
                     <td className="px-4 py-3.5 font-semibold text-[#0F172A]">

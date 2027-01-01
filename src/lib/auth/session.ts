@@ -118,6 +118,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
       role: UserRole;
       status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
       preferred_locale: Locale;
+      must_change_password: boolean;
       phone: string | null;
       email: string | null;
       last_login_at: Date | string | null;
@@ -139,6 +140,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   >`
     SELECT
       u.id, u.username, u.full_name, u.role, u.status, u.preferred_locale,
+      u.must_change_password,
       u.phone, u.email, u.last_login_at,
       s.id AS session_id, s.expires_at,
       sp.student_code, sp.category_id, sp.course_id, sp.batch_id,
@@ -170,6 +172,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     role: row.role,
     status: row.status,
     preferredLocale: row.preferred_locale,
+    mustChangePassword: Boolean(row.must_change_password),
     studentCode: row.student_code,
     categoryId: row.category_id,
     courseId: row.course_id,
@@ -202,6 +205,9 @@ export async function requireRole(
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
+  }
+  if (user.mustChangePassword) {
+    redirect("/change-password");
   }
   const allowedList = Array.isArray(allowed) ? allowed : [allowed];
   // Backward-compatible: OWNER always satisfies ADMIN portal checks

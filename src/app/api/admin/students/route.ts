@@ -31,7 +31,8 @@ export async function GET(request: Request) {
   const feeStatus = (searchParams.get("feeStatus") ?? "").trim();
   const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const pageSize = Math.min(100, Math.max(5, Number.parseInt(searchParams.get("pageSize") ?? "20", 10) || 20));
-  const sort = searchParams.get("sort") ?? "newest";
+  const sort = (searchParams.get("sort") ?? "code").trim();
+  const dir = (searchParams.get("dir") ?? "asc").trim().toLowerCase() === "desc" ? "desc" : "asc";
 
   const sql = getSql();
   const [allRows, feePayments] = await Promise.all([
@@ -224,7 +225,44 @@ export async function GET(request: Request) {
     })
     .filter((item) => (!feeStatus ? true : item.feeSummary.status === feeStatus));
 
+  const dirFactor = dir === "asc" ? 1 : -1;
+  const naturalCmp = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+  const textCmp = new Intl.Collator("en", { sensitivity: "base" });
+
+  enriched.sort((a, b) => {
+    let cmp = 0;
+    if (sort === "name") {
+      cmp = textCmp.compare(a.fullName, b.fullName);
+    } else if (sort === "course") {
+      const av = a.courseName ?? "";
+      const bv = b.courseName ?? "";
+      if (!av && bv) return 1;
+      if (av && !bv) return -1;
+      cmp = naturalCmp.compare(av, bv);
+    } else if (sort === "batch") {
+      const av = a.batchName ?? "";
+      const bv = b.batchName ?? "";
+      if (!av && bv) return 1;
+      if (av && !bv) return -1;
+      cmp = naturalCmp.compare(av, bv);
+    } else if (sort === "status") {
+      cmp = textCmp.compare(a.status, b.status);
+    } else if (sort === "feeStatus") {
+      cmp = textCmp.compare(a.feeSummary.status, b.feeSummary.status);
+      if (cmp === 0) cmp = a.feeSummary.remainingFees - b.feeSummary.remainingFees;
+    } else if (sort === "newest" || sort === "created") {
+      cmp = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+    } else {
+      // Default: natural/numeric Student ID order (SVC-2026-0001, ..., SVC-2026-0009, SVC-2026-0010...)
+      cmp = naturalCmp.compare(a.studentCode, b.studentCode);
+    }
+    if (cmp !== 0) return cmp * dirFactor;
+    return naturalCmp.compare(a.studentCode, b.studentCode);
+  });
+
   const total = enriched.length;
+  const activeTotal = enriched.filter((item) => item.status === "ACTIVE").length;
+  const collectedTotal = enriched.reduce((acc, item) => acc + (item.feeSummary.paidFees ?? 0), 0);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * pageSize;
@@ -232,6 +270,8 @@ export async function GET(request: Request) {
   return NextResponse.json({
     items: enriched.slice(start, start + pageSize),
     total,
+    activeTotal,
+    collectedTotal,
     page: safePage,
     pageSize,
     totalPages,

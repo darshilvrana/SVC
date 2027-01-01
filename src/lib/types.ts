@@ -31,6 +31,7 @@ export interface SessionUser {
   role: UserRole;
   status: AccountStatus;
   preferredLocale: Locale;
+  mustChangePassword?: boolean;
   studentCode: string | null;
   categoryId: string | null;
   courseId: string | null;

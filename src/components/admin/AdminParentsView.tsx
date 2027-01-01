@@ -20,6 +20,8 @@ import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getInitials, sanitizePhoneDigits } from "@/lib/utils";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 
@@ -39,6 +41,9 @@ export function AdminParentsView({ initialItems }: { initialItems: ParentRow[] }
   const { notify } = useToast();
   const [items, setItems] = useState<ParentRow[]>(initialItems);
   const [search, setSearch] = useState("");
+  type ParentSortKey = "fullName" | "relationLabel" | "linkedCount" | "status";
+  const DEFAULT_PARENT_SORT: SortState<ParentSortKey> = { key: "fullName", dir: "asc" };
+  const [sort, setSort] = useState<SortState<ParentSortKey>>(DEFAULT_PARENT_SORT);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -61,15 +66,25 @@ export function AdminParentsView({ initialItems }: { initialItems: ParentRow[] }
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (p) =>
-        p.fullName.toLowerCase().includes(q) ||
-        p.username.toLowerCase().includes(q) ||
-        (p.phone ?? "").toLowerCase().includes(q) ||
-        (p.relationLabel ?? "").toLowerCase().includes(q)
-    );
-  }, [items, search]);
+    const list = !q
+      ? items
+      : items.filter(
+          (p) =>
+            p.fullName.toLowerCase().includes(q) ||
+            p.username.toLowerCase().includes(q) ||
+            (p.phone ?? "").toLowerCase().includes(q) ||
+            (p.relationLabel ?? "").toLowerCase().includes(q)
+        );
+    return sortRows(list, sort, {
+      fullName: { type: "text", get: (r) => r.fullName },
+      relationLabel: { type: "text", get: (r) => r.relationLabel },
+      linkedCount: { type: "number", get: (r) => r.linkedCount },
+      status: { type: "text", get: (r) => r.status },
+    });
+  }, [items, search, sort]);
+
+  const handleSort = (key: ParentSortKey) =>
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_PARENT_SORT));
 
   async function refresh() {
     const res = await fetch("/api/admin/parents");
@@ -239,12 +254,12 @@ export function AdminParentsView({ initialItems }: { initialItems: ParentRow[] }
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 <tr>
-                  <th className="px-4 py-3">{t.common.name}</th>
-                  <th className="px-4 py-3 hidden md:table-cell">Contact</th>
-                  <th className="px-4 py-3 hidden sm:table-cell">{t.stage3.parents.relationLabel}</th>
-                  <th className="px-4 py-3">{t.stage3.parents.linkedChildren}</th>
-                  <th className="px-4 py-3">{t.common.status}</th>
-                  <th className="px-4 py-3 text-right">{t.common.actions}</th>
+                  <SortableHeader label={t.common.name} sortKey="fullName" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                  <th scope="col" className="px-4 py-3 hidden md:table-cell">Contact</th>
+                  <SortableHeader label={t.stage3.parents.relationLabel} sortKey="relationLabel" sort={sort} onSort={handleSort} className="px-4 py-3 hidden sm:table-cell" />
+                  <SortableHeader label={t.stage3.parents.linkedChildren} sortKey="linkedCount" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                  <SortableHeader label={t.common.status} sortKey="status" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                  <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">

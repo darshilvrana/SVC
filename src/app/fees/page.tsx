@@ -20,7 +20,7 @@ export default async function PublicFeesPage() {
 
   const sql = getSql();
 
-  // Primary source: official GOPIPURA 2025-26 installment fee catalog
+  // Primary source: official GOPIPURA active academic year installment fee catalog
   let branchFees: BranchFeeStructureItem[] = [];
   try {
     branchFees = await listBranchFeeStructures(sql, {

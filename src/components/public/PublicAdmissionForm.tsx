@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
+import { sanitizePercentageInput } from "@/lib/utils";
 import { Badge, Button, Card, Input, PageHeader } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/Select";
 
@@ -336,14 +337,15 @@ export function PublicAdmissionForm({ courses }: { courses: CourseOption[] }) {
                     <span>{t.admission.lastExamPercentage} *</span>
                   </label>
                   <Input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
                     required
-                    min={0}
-                    max={100}
-                    step="0.01"
-                    placeholder="0 – 100"
+                    maxLength={6}
+                    placeholder="0 – 100 (e.g., 85.50)"
                     value={form.lastExamPercentage}
-                    onChange={(e) => setForm({ ...form, lastExamPercentage: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, lastExamPercentage: sanitizePercentageInput(e.target.value) })
+                    }
                   />
                 </div>
 

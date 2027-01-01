@@ -5,6 +5,8 @@ import { Search, Users, X } from "lucide-react";
 import type { TeacherAssignmentItem } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { cn, getInitials } from "@/lib/utils";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import { Badge, Card, EmptyState, Input, PageHeader, TableShell } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/Select";
 
@@ -37,6 +39,9 @@ export function TeacherStudentsView({
   const [q, setQ] = useState("");
   const [courseFilter, setCourseFilter] = useState(initialCourseId);
   const [band, setBand] = useState<AttendanceBand>("ALL");
+  type TStudentSortKey = "studentCode" | "fullName" | "courseName" | "batchName" | "attendancePercent";
+  const DEFAULT_TS_SORT: SortState<TStudentSortKey> = { key: "studentCode", dir: "asc" };
+  const [sort, setSort] = useState<SortState<TStudentSortKey>>(DEFAULT_TS_SORT);
 
   const courseOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -55,7 +60,7 @@ export function TeacherStudentsView({
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return initialStudents.filter((s) => {
+    const list = initialStudents.filter((s) => {
       if (courseFilter && s.courseId !== courseFilter) return false;
       if (band === "GOOD" && !(s.attendancePercent !== null && s.attendancePercent >= 75)) return false;
       if (band === "LOW" && !(s.attendancePercent !== null && s.attendancePercent < 75)) return false;
@@ -65,7 +70,17 @@ export function TeacherStudentsView({
         s.studentCode.toLowerCase().includes(query)
       );
     });
-  }, [initialStudents, q, courseFilter, band]);
+    return sortRows(list, sort, {
+      studentCode: { type: "natural", get: (r) => r.studentCode },
+      fullName: { type: "text", get: (r) => r.fullName },
+      courseName: { type: "natural", get: (r) => r.courseName },
+      batchName: { type: "natural", get: (r) => r.batchName },
+      attendancePercent: { type: "number", get: (r) => r.attendancePercent },
+    });
+  }, [initialStudents, q, courseFilter, band, sort]);
+
+  const handleSort = (key: TStudentSortKey) =>
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_TS_SORT));
 
   const badgeVariant = (pct: number | null) =>
     pct !== null && pct >= 75 ? "success" : pct !== null ? "warning" : "neutral";
@@ -201,11 +216,11 @@ export function TeacherStudentsView({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 <tr>
-                  <th className="px-4 py-3.5">{t.common.studentId}</th>
-                  <th className="px-4 py-3.5">{t.common.name}</th>
-                  <th className="px-4 py-3.5">{t.common.course}</th>
-                  <th className="px-4 py-3.5">{t.common.batch}</th>
-                  <th className="px-4 py-3.5 text-right">{t.stage2.teacherPortal.attendancePercent}</th>
+                  <SortableHeader label={t.common.studentId} sortKey="studentCode" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.common.name} sortKey="fullName" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.common.course} sortKey="courseName" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.common.batch} sortKey="batchName" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.stage2.teacherPortal.attendancePercent} sortKey="attendancePercent" sort={sort} onSort={handleSort} align="right" className="px-4 py-3.5" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">

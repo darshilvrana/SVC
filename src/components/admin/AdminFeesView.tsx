@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import {
   Plus,
   Search,
@@ -71,6 +73,43 @@ export function AdminFeesView({
   });
   const [accounts, setAccounts] = useState<AccountRow[]>([]);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
+  type AccountSortKey = "student" | "classLabel" | "totalFees" | "paidFees" | "remainingFees" | "status";
+  type PaymentSortKey = "paid_at" | "student_name" | "description" | "payment_method" | "status" | "amount";
+  const DEFAULT_ACC_SORT: SortState<AccountSortKey> = { key: "student", dir: "asc" };
+  const DEFAULT_PAY_SORT: SortState<PaymentSortKey> = { key: "paid_at", dir: "desc" };
+  const [accSort, setAccSort] = useState<SortState<AccountSortKey>>(DEFAULT_ACC_SORT);
+  const [paySort, setPaySort] = useState<SortState<PaymentSortKey>>(DEFAULT_PAY_SORT);
+
+  const sortedAccounts = useMemo(
+    () =>
+      sortRows(accounts, accSort, {
+        student: { type: "natural", get: (a) => a.studentCode },
+        classLabel: { type: "natural", get: (a) => a.classLabel ?? a.courseName },
+        totalFees: { type: "number", get: (a) => a.summary.totalFees },
+        paidFees: { type: "number", get: (a) => a.summary.paidFees },
+        remainingFees: { type: "number", get: (a) => a.summary.remainingFees },
+        status: { type: "text", get: (a) => a.summary.status },
+      }),
+    [accounts, accSort]
+  );
+
+  const sortedPayments = useMemo(
+    () =>
+      sortRows(payments, paySort, {
+        paid_at: { type: "date", get: (p) => p.paid_at },
+        student_name: { type: "text", get: (p) => p.student_name },
+        description: { type: "text", get: (p) => p.description },
+        payment_method: { type: "text", get: (p) => p.payment_method },
+        status: { type: "text", get: (p) => p.status },
+        amount: { type: "number", get: (p) => p.amount },
+      }),
+    [payments, paySort]
+  );
+
+  const handleAccSort = (key: AccountSortKey) =>
+    setAccSort((prev) => cycleSortState(prev, key, DEFAULT_ACC_SORT));
+  const handlePaySort = (key: PaymentSortKey) =>
+    setPaySort((prev) => cycleSortState(prev, key, DEFAULT_PAY_SORT));
   const [filterOptions, setFilterOptions] = useState<{
     academicYears: string[];
     classLabels: string[];
@@ -582,19 +621,19 @@ export function AdminFeesView({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
               <tr>
-                <th className="px-4 py-3 font-semibold">{t.p2.fees.studentColumn}</th>
-                <th className="px-4 py-3 font-semibold">{t.installmentFees.classLabel}</th>
-                <th className="px-4 py-3 font-semibold">{t.installmentFees.installmentBreakdown}</th>
-                <th className="px-4 py-3 font-semibold">{t.student.totalFees}</th>
-                <th className="px-4 py-3 font-semibold">{t.student.paidFees}</th>
-                <th className="px-4 py-3 font-semibold">{t.student.remainingFees}</th>
-                <th className="px-4 py-3 font-semibold">{t.common.status}</th>
-                <th className="px-4 py-3 font-semibold text-right">{t.common.actions}</th>
+                <SortableHeader label={t.p2.fees.studentColumn} sortKey="student" sort={accSort} onSort={handleAccSort} className="px-4 py-3" />
+                <SortableHeader label={t.installmentFees.classLabel} sortKey="classLabel" sort={accSort} onSort={handleAccSort} className="px-4 py-3" />
+                <th scope="col" className="px-4 py-3 font-semibold">{t.installmentFees.installmentBreakdown}</th>
+                <SortableHeader label={t.student.totalFees} sortKey="totalFees" sort={accSort} onSort={handleAccSort} className="px-4 py-3" />
+                <SortableHeader label={t.student.paidFees} sortKey="paidFees" sort={accSort} onSort={handleAccSort} className="px-4 py-3" />
+                <SortableHeader label={t.student.remainingFees} sortKey="remainingFees" sort={accSort} onSort={handleAccSort} className="px-4 py-3" />
+                <SortableHeader label={t.common.status} sortKey="status" sort={accSort} onSort={handleAccSort} className="px-4 py-3" />
+                <th scope="col" className="px-4 py-3 font-semibold text-right">{t.common.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               {!loading &&
-                accounts.map((a) => {
+                sortedAccounts.map((a) => {
                   const inst = a.summary.installmentState;
                   return (
                     <tr key={a.studentUserId} className="hover:bg-[#F8FAFC]">
@@ -795,18 +834,18 @@ export function AdminFeesView({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
               <tr>
-                <th className="px-4 py-2.5 font-semibold">{t.p2.fees.dateColumn}</th>
-                <th className="px-4 py-2.5 font-semibold">{t.p2.fees.studentColumn}</th>
-                <th className="px-4 py-2.5 font-semibold">{t.common.description}</th>
-                <th className="px-4 py-2.5 font-semibold">{t.installmentFees.paymentMode}</th>
-                <th className="px-4 py-2.5 font-semibold">{t.p2.fees.method}</th>
-                <th className="px-4 py-2.5 font-semibold">{t.common.status}</th>
-                <th className="px-4 py-2.5 font-semibold text-right">{t.p2.fees.amount}</th>
-                <th className="px-4 py-2.5 font-semibold text-right">{t.common.actions}</th>
+                <SortableHeader label={t.p2.fees.dateColumn} sortKey="paid_at" sort={paySort} onSort={handlePaySort} className="px-4 py-2.5" />
+                <SortableHeader label={t.p2.fees.studentColumn} sortKey="student_name" sort={paySort} onSort={handlePaySort} className="px-4 py-2.5" />
+                <SortableHeader label={t.common.description} sortKey="description" sort={paySort} onSort={handlePaySort} className="px-4 py-2.5" />
+                <th scope="col" className="px-4 py-2.5 font-semibold">{t.installmentFees.paymentMode}</th>
+                <SortableHeader label={t.p2.fees.method} sortKey="payment_method" sort={paySort} onSort={handlePaySort} className="px-4 py-2.5" />
+                <SortableHeader label={t.common.status} sortKey="status" sort={paySort} onSort={handlePaySort} className="px-4 py-2.5" />
+                <SortableHeader label={t.p2.fees.amount} sortKey="amount" sort={paySort} onSort={handlePaySort} align="right" className="px-4 py-2.5" />
+                <th scope="col" className="px-4 py-2.5 font-semibold text-right">{t.common.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {payments.map((p) => (
+              {sortedPayments.map((p) => (
                 <tr key={p.id}>
                   <td className="px-4 py-2.5 whitespace-nowrap">{formatDate(p.paid_at, locale)}</td>
                   <td className="px-4 py-2.5 font-semibold whitespace-nowrap">{p.student_name}</td>

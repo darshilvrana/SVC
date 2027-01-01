@@ -31,5 +31,6 @@ export const config = {
     "/report-cards/:path*",
     "/receipts/:path*",
     "/notifications",
+    "/change-password",
   ],
 };

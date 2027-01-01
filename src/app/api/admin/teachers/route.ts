@@ -20,6 +20,8 @@ export async function GET(request: Request) {
   const result = await listTeachers({
     q: searchParams.get("q") ?? "",
     status: searchParams.get("status") ?? "",
+    sort: searchParams.get("sort") ?? "code",
+    dir: searchParams.get("dir") ?? "asc",
     page: Number.parseInt(searchParams.get("page") ?? "1", 10) || 1,
     pageSize: Number.parseInt(searchParams.get("pageSize") ?? "20", 10) || 20,
   });

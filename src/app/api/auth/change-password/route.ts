@@ -1,9 +1,15 @@
 import crypto from "node:crypto";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth/session";
+import {
+  getCurrentUser,
+  invalidateSessionCacheByUserId,
+  SESSION_COOKIE_NAME,
+} from "@/lib/auth/session";
+import { getPortalHome } from "@/lib/auth/permissions";
 import { runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { hashPassword, hashSessionToken, verifyPassword } from "@/lib/auth/password";
 import { changePasswordSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
@@ -27,6 +33,14 @@ export async function POST(request: Request) {
     );
   }
 
+  if (parsed.data.newPassword === parsed.data.currentPassword) {
+    return NextResponse.json({ error: "newPasswordSameAsOld" }, { status: 400 });
+  }
+
+  const cookieStore = await cookies();
+  const currentToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  const currentTokenHash = currentToken ? hashSessionToken(currentToken) : null;
+
   try {
     await runInTransaction(async (tx) => {
       const rows = await tx<{ password_hash: string }[]>`
@@ -38,8 +52,23 @@ export async function POST(request: Request) {
       }
       const newHash = hashPassword(parsed.data.newPassword);
       await tx`
-        UPDATE users SET password_hash = ${newHash}, updated_at = NOW() WHERE id = ${user.id}
+        UPDATE users
+        SET password_hash = ${newHash},
+            must_change_password = FALSE,
+            updated_at = NOW()
+        WHERE id = ${user.id}
       `;
+
+      // Invalidate all OTHER active sessions for this user
+      if (currentTokenHash) {
+        await tx`
+          DELETE FROM sessions
+          WHERE user_id = ${user.id} AND token_hash <> ${currentTokenHash}
+        `;
+      } else {
+        await tx`DELETE FROM sessions WHERE user_id = ${user.id}`;
+      }
+
       await writeAuditLog(tx, {
         actorUserId: user.id,
         action: "PASSWORD_CHANGED",
@@ -47,6 +76,7 @@ export async function POST(request: Request) {
         entityId: user.id || crypto.randomUUID(),
       });
     });
+    invalidateSessionCacheByUserId(user.id);
   } catch (err) {
     if (err instanceof Error && err.message === "WRONG_PASSWORD") {
       return NextResponse.json({ error: "currentPasswordIncorrect" }, { status: 400 });
@@ -54,5 +84,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "updateFailed" }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    redirectTo: getPortalHome(user.role),
+  });
 }

@@ -22,6 +22,7 @@ import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { getInitials, sanitizePhoneDigits } from "@/lib/utils";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 import type { TeacherListItem } from "@/lib/db/teachers";
@@ -37,6 +38,9 @@ export function AdminTeachersView() {
   const [totalPages, setTotalPages] = useState(1);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  type TeacherSortKey = "code" | "name" | "specialization" | "assignments" | "status";
+  const DEFAULT_TEACHER_SORT: SortState<TeacherSortKey> = { key: "code", dir: "asc" };
+  const [sort, setSort] = useState<SortState<TeacherSortKey>>(DEFAULT_TEACHER_SORT);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,6 +72,8 @@ export function AdminTeachersView() {
       const sp = new URLSearchParams();
       if (q.trim()) sp.set("q", q.trim());
       if (statusFilter) sp.set("status", statusFilter);
+      sp.set("sort", sort.key);
+      sp.set("dir", sort.dir);
       sp.set("page", String(page));
       sp.set("pageSize", "15");
       const res = await fetch(`/api/admin/teachers?${sp.toString()}`);
@@ -81,7 +87,12 @@ export function AdminTeachersView() {
     } finally {
       setLoading(false);
     }
-  }, [q, statusFilter, page, notify, t.p2.actionFailed]);
+  }, [q, statusFilter, sort.key, sort.dir, page, notify, t.p2.actionFailed]);
+
+  const handleSort = (key: TeacherSortKey) => {
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_TEACHER_SORT));
+    setPage(1);
+  };
 
   useEffect(() => {
     const id = window.setTimeout(() => void loadTeachers(), 180);
@@ -278,12 +289,12 @@ export function AdminTeachersView() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 <tr>
-                  <th className="px-4 py-3">{t.stage2.teachers.employeeCode}</th>
-                  <th className="px-4 py-3">{t.common.name}</th>
-                  <th className="px-4 py-3 hidden md:table-cell">{t.stage2.teachers.specialization}</th>
-                  <th className="px-4 py-3 hidden sm:table-cell">{t.stage2.teachers.assignmentsCount}</th>
-                  <th className="px-4 py-3">{t.common.status}</th>
-                  <th className="px-4 py-3 text-right">{t.common.actions}</th>
+                  <SortableHeader label={t.stage2.teachers.employeeCode} sortKey="code" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                  <SortableHeader label={t.common.name} sortKey="name" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                  <SortableHeader label={t.stage2.teachers.specialization} sortKey="specialization" sort={sort} onSort={handleSort} className="px-4 py-3 hidden md:table-cell" />
+                  <SortableHeader label={t.stage2.teachers.assignmentsCount} sortKey="assignments" sort={sort} onSort={handleSort} className="px-4 py-3 hidden sm:table-cell" />
+                  <SortableHeader label={t.common.status} sortKey="status" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                  <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">

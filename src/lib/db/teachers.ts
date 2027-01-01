@@ -51,6 +51,8 @@ export interface TeacherDetail {
 export async function listTeachers(params: {
   q?: string;
   status?: string;
+  sort?: string;
+  dir?: string;
   page?: number;
   pageSize?: number;
 }): Promise<{
@@ -109,7 +111,12 @@ export async function listTeachers(params: {
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * pageSize;
 
-  const items: TeacherListItem[] = rows.slice(start, start + pageSize).map((r) => ({
+  const sort = (params.sort ?? "code").trim();
+  const dirFactor = (params.dir ?? "asc").toLowerCase() === "desc" ? -1 : 1;
+  const naturalCmp = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+  const textCmp = new Intl.Collator("en", { sensitivity: "base" });
+
+  const allItems: TeacherListItem[] = rows.map((r) => ({
     id: r.id,
     username: r.username,
     fullName: r.full_name,
@@ -123,6 +130,29 @@ export async function listTeachers(params: {
     lastLoginAt: r.last_login_at ? toIsoStringSafe(r.last_login_at) : null,
     assignmentCount: Number.parseInt(r.assignment_count, 10) || 0,
   }));
+
+  allItems.sort((a, b) => {
+    let cmp = 0;
+    if (sort === "name") {
+      cmp = textCmp.compare(a.fullName, b.fullName);
+    } else if (sort === "specialization") {
+      const av = a.specialization ?? "";
+      const bv = b.specialization ?? "";
+      if (!av && bv) return 1;
+      if (av && !bv) return -1;
+      cmp = textCmp.compare(av, bv);
+    } else if (sort === "assignments") {
+      cmp = a.assignmentCount - b.assignmentCount;
+    } else if (sort === "status") {
+      cmp = textCmp.compare(a.status, b.status);
+    } else {
+      cmp = naturalCmp.compare(a.employeeCode, b.employeeCode);
+    }
+    if (cmp !== 0) return cmp * dirFactor;
+    return naturalCmp.compare(a.employeeCode, b.employeeCode);
+  });
+
+  const items = allItems.slice(start, start + pageSize);
 
   return { items, total, page: safePage, pageSize, totalPages };
 }

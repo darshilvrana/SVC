@@ -14,6 +14,8 @@ import { fromPaise, toPaise } from "@/lib/finance";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 import { formatCurrencyINR } from "@/lib/utils";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import { Badge, Button, Card, Input, PageHeader } from "@/components/ui/primitives";
 
 export function AdminFeeStructuresView({
@@ -27,6 +29,16 @@ export function AdminFeeStructuresView({
   const [items, setItems] = useState<BranchFeeStructureItem[]>(initialFees);
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | AcademicCategory>("ALL");
   const [saving, setSaving] = useState(false);
+  type FeeStructSortKey =
+    | "academicCategory"
+    | "classLabel"
+    | "firstInstallmentAmount"
+    | "secondInstallmentAmount"
+    | "totalAmount"
+    | "fullPaymentAmount"
+    | "isActive";
+  const DEFAULT_FS_SORT: SortState<FeeStructSortKey> = { key: "classLabel", dir: "asc" };
+  const [sort, setSort] = useState<SortState<FeeStructSortKey> | null>(null);
 
   const [form, setForm] = useState({
     branch: DEFAULT_BRANCH,
@@ -126,9 +138,23 @@ export function AdminFeeStructuresView({
     }
   }
 
-  const filteredItems = items.filter((row) =>
-    categoryFilter === "ALL" ? true : row.academicCategory === categoryFilter
-  );
+  const filteredItems = useMemo(() => {
+    const list = items.filter((row) =>
+      categoryFilter === "ALL" ? true : row.academicCategory === categoryFilter
+    );
+    return sortRows(list, sort, {
+      academicCategory: { type: "text", get: (r) => r.academicCategory },
+      classLabel: { type: "number", get: (r) => r.sortOrder },
+      firstInstallmentAmount: { type: "number", get: (r) => r.firstInstallmentAmount },
+      secondInstallmentAmount: { type: "number", get: (r) => r.secondInstallmentAmount },
+      totalAmount: { type: "number", get: (r) => r.totalAmount },
+      fullPaymentAmount: { type: "number", get: (r) => r.fullPaymentAmount },
+      isActive: { type: "number", get: (r) => (r.isActive ? 1 : 0) },
+    });
+  }, [items, categoryFilter, sort]);
+
+  const handleSort = (key: FeeStructSortKey) =>
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_FS_SORT));
 
   return (
     <div className="space-y-6">
@@ -185,7 +211,7 @@ export function AdminFeeStructuresView({
               <Input
                 value={form.academicYear}
                 onChange={(e) => setForm({ ...form, academicYear: e.target.value })}
-                placeholder="2025-26"
+                placeholder="2026-27"
                 required
               />
             </div>
@@ -347,16 +373,14 @@ export function AdminFeeStructuresView({
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
               <tr>
-                <th className="px-4 py-3">{t.installmentFees.academicCategory}</th>
-                <th className="px-4 py-3">{t.installmentFees.classLabel}</th>
-                <th className="px-4 py-3 text-right">{t.installmentFees.firstInstallment}</th>
-                <th className="px-4 py-3 text-right">{t.installmentFees.secondInstallment}</th>
-                <th className="px-4 py-3 text-right">{t.installmentFees.normalTotal}</th>
-                <th className="px-4 py-3 text-right text-[#065F46]">
-                  {t.installmentFees.discountedFullFee}
-                </th>
-                <th className="px-4 py-3">{t.common.status}</th>
-                <th className="px-4 py-3 text-right">{t.common.actions}</th>
+                <SortableHeader label={t.installmentFees.academicCategory} sortKey="academicCategory" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.installmentFees.classLabel} sortKey="classLabel" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <SortableHeader label={t.installmentFees.firstInstallment} sortKey="firstInstallmentAmount" sort={sort} onSort={handleSort} align="right" className="px-4 py-3" />
+                <SortableHeader label={t.installmentFees.secondInstallment} sortKey="secondInstallmentAmount" sort={sort} onSort={handleSort} align="right" className="px-4 py-3" />
+                <SortableHeader label={t.installmentFees.normalTotal} sortKey="totalAmount" sort={sort} onSort={handleSort} align="right" className="px-4 py-3" />
+                <SortableHeader label={t.installmentFees.discountedFullFee} sortKey="fullPaymentAmount" sort={sort} onSort={handleSort} align="right" className="px-4 py-3 text-[#065F46]" />
+                <SortableHeader label={t.common.status} sortKey="isActive" sort={sort} onSort={handleSort} className="px-4 py-3" />
+                <th scope="col" className="px-4 py-3 text-right">{t.common.actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">

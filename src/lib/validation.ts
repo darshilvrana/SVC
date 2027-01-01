@@ -31,7 +31,10 @@ export const admissionApplicationSchema = z.object({
     .number()
     .finite()
     .min(0, "invalidPercentage")
-    .max(100, "invalidPercentage"),
+    .max(100, "invalidPercentage")
+    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+      message: "invalidPercentage",
+    }),
   parentOccupation: z.string().trim().min(2, "parentOccupationRequired").max(120),
   // Honeypot anti-spam field — bots fill it, humans leave it blank
   website: z.string().max(0).optional().default(""),
@@ -60,7 +63,14 @@ export const createStudentSchema = z
       .union([
         z.literal(""),
         z.null(),
-        z.coerce.number().min(0, "invalidPercentage").max(100, "invalidPercentage"),
+        z.coerce
+        .number()
+        .finite()
+        .min(0, "invalidPercentage")
+        .max(100, "invalidPercentage")
+        .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+          message: "invalidPercentage",
+        }),
       ])
       .optional(),
     parentOccupation: z.string().trim().max(120).optional().or(z.literal("")),
@@ -71,7 +81,7 @@ export const createStudentSchema = z
     branch: z.string().trim().max(40).optional().or(z.literal("")),
     academicCategory: z.enum(["STANDARD", "COLLEGE"]).optional().or(z.literal("")),
     classLabel: z.string().trim().max(24).optional().or(z.literal("")),
-    academicYear: z.string().trim().min(4).max(20).default("2025-26"),
+    academicYear: z.string().trim().min(4).max(20).default("2026-27"),
     joinedAt: z.string().trim().optional().or(z.literal("")),
     notes: z.string().trim().max(500).optional().or(z.literal("")),
     totalFees: z.coerce.number().int().min(0).max(10_000_000).optional(),
@@ -101,7 +111,14 @@ export const updateStudentSchema = z.object({
     .union([
       z.literal(""),
       z.null(),
-      z.coerce.number().min(0, "invalidPercentage").max(100, "invalidPercentage"),
+      z.coerce
+        .number()
+        .finite()
+        .min(0, "invalidPercentage")
+        .max(100, "invalidPercentage")
+        .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+          message: "invalidPercentage",
+        }),
     ])
     .optional(),
   parentOccupation: z.string().trim().max(120).optional().or(z.literal("")),
@@ -129,7 +146,7 @@ export const setTotalFeesSchema = z.object({
 export const createPaymentSchema = z
   .object({
     studentUserId: z.string().trim().min(1),
-    academicYear: z.string().trim().min(4).max(20).default("2025-26"),
+    academicYear: z.string().trim().min(4).max(20).default("2026-27"),
     amount: z.coerce
       .number()
       .positive()

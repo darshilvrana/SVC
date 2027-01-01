@@ -230,7 +230,7 @@ export async function getStudentFeeDetails(userId: string): Promise<{
   if (!account) {
     return {
       summary: computeFeeSummary(0, 0),
-      academicYear: "2025-26",
+      academicYear: "2026-27",
       accountId: null,
       payments: [],
     };

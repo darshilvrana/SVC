@@ -4,6 +4,8 @@ import React, { useMemo, useState } from "react";
 import { Search, ShieldCheck, X } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { cn, formatDate } from "@/lib/utils";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import { Badge, Card, EmptyState, Input, PageHeader, TableShell } from "@/components/ui/primitives";
 
 interface AuditRow {
@@ -19,6 +21,9 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
   const { t, locale } = useI18n();
   const [query, setQuery] = useState("");
   const [entityFilter, setEntityFilter] = useState("ALL");
+  type AuditSortKey = "action" | "entity_type" | "actor_name" | "created_at";
+  const DEFAULT_AUDIT_SORT: SortState<AuditSortKey> = { key: "created_at", dir: "desc" };
+  const [sort, setSort] = useState<SortState<AuditSortKey>>(DEFAULT_AUDIT_SORT);
 
   const entityTypes = useMemo(() => {
     const map = new Map<string, number>();
@@ -30,7 +35,7 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return items.filter((a) => {
+    const list = items.filter((a) => {
       if (entityFilter !== "ALL" && a.entity_type !== entityFilter) return false;
       if (!q) return true;
       return (
@@ -40,7 +45,16 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
         (a.actor_name || "").toLowerCase().includes(q)
       );
     });
-  }, [items, query, entityFilter]);
+    return sortRows(list, sort, {
+      action: { type: "text", get: (r) => r.action },
+      entity_type: { type: "text", get: (r) => r.entity_type },
+      actor_name: { type: "text", get: (r) => r.actor_name },
+      created_at: { type: "date", get: (r) => r.created_at },
+    });
+  }, [items, query, entityFilter, sort]);
+
+  const handleSort = (key: AuditSortKey) =>
+    setSort((prev) => cycleSortState(prev, key, DEFAULT_AUDIT_SORT));
 
   return (
     <div className="space-y-5 animate-svc-enter">
@@ -156,10 +170,10 @@ export function AdminAuditView({ items }: { items: AuditRow[] }) {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#475569]">
                 <tr>
-                  <th className="px-4 py-3.5">Action</th>
-                  <th className="px-4 py-3.5">Entity</th>
-                  <th className="px-4 py-3.5">Actor</th>
-                  <th className="px-4 py-3.5 text-right">{t.common.date}</th>
+                  <SortableHeader label="Action" sortKey="action" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label="Entity" sortKey="entity_type" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label="Actor" sortKey="actor_name" sort={sort} onSort={handleSort} className="px-4 py-3.5" />
+                  <SortableHeader label={t.common.date} sortKey="created_at" sort={sort} onSort={handleSort} align="right" className="px-4 py-3.5" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">

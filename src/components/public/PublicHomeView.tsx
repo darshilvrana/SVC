@@ -305,7 +305,15 @@ export function PublicHomeView({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div
+          className={`grid grid-cols-1 gap-6 ${
+            categories.length === 2
+              ? "md:grid-cols-2"
+              : categories.length >= 3
+              ? "md:grid-cols-3"
+              : "md:grid-cols-1"
+          }`}
+        >
           {categories.map((cat, idx) => {
             const Icon = CAT_ICON[cat.icon] ?? GraduationCap;
             const style = CAT_STYLE[cat.slug] ?? {
@@ -313,33 +321,35 @@ export function PublicHomeView({
               radial: "radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 72%)",
               iconBg: "from-[#0B1B5B] to-[#1D3B94]",
             };
+            const previewCourses = cat.courses.slice(0, 6);
+            const remainingCount = Math.max(0, cat.courses.length - previewCourses.length);
             return (
               <Link
                 key={cat.id}
                 href={`/courses?category=${cat.slug}`}
-                className="group svc-card-artistic flex h-full flex-col justify-between p-6 svc-focus"
+                className="group svc-card-artistic flex h-full flex-col justify-between overflow-hidden rounded-2xl p-6 sm:p-7 svc-focus"
               >
                 {/* Top Gradient Hairline */}
                 <span
-                  className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${style.bar}`}
+                  className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${style.bar}`}
                   aria-hidden="true"
                 />
                 {/* GPU-free Radial Corner Aura */}
                 <span
-                  className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+                  className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full opacity-90 transition-opacity duration-300 group-hover:opacity-100"
                   style={{ background: style.radial }}
                   aria-hidden="true"
                 />
 
-                <div className="relative z-10 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="relative z-10 space-y-5">
+                  <div className="flex items-center justify-between gap-3">
                     <div
-                      className={`flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br ${style.iconBg} text-[#F4B400] shadow-[0_8px_18px_-6px_rgba(11,27,91,0.45)] transition-transform duration-300 group-hover:scale-105`}
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${style.iconBg} text-[#F4B400] ring-1 ring-white/15 shadow-[0_10px_22px_-8px_rgba(11,27,91,0.48)] transition-transform duration-300 group-hover:scale-105`}
                     >
                       <Icon className="h-6 w-6" aria-hidden="true" />
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="svc-num text-xs font-black text-[#CBD5E1] transition-colors group-hover:text-[#F4B400]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="svc-num text-sm font-black text-[#CBD5E1] transition-colors group-hover:text-[#F4B400]">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <Badge variant="gold">
@@ -349,13 +359,31 @@ export function PublicHomeView({
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-extrabold tracking-tight text-[#0B1B5B] transition-colors group-hover:text-[#1D4ED8]">
+                    <h3 className="text-xl font-extrabold tracking-tight text-[#0B1B5B] transition-colors group-hover:text-[#1D4ED8]">
                       {cat.name[locale] || cat.name.en}
                     </h3>
                     <p className="mt-2 text-sm leading-relaxed text-[#64748B]">
                       {cat.description[locale] || cat.description.en}
                     </p>
                   </div>
+
+                  {previewCourses.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {previewCourses.map((co) => (
+                        <span
+                          key={co.id}
+                          className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-semibold text-[#334155] transition-colors group-hover:border-[#0B1B5B]/20 group-hover:bg-white"
+                        >
+                          {co.levelLabel || co.name[locale] || co.name.en}
+                        </span>
+                      ))}
+                      {remainingCount > 0 && (
+                        <span className="inline-flex items-center rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-bold text-[#B45309]">
+                          +{remainingCount} more
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="relative z-10 mt-6 flex items-center justify-between border-t border-[#E2E8F0]/80 pt-4 text-xs font-bold text-[#0B1B5B]">

@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { SortableHeader, cycleSortState, type SortState } from "@/components/ui/SortableHeader";
+import { sortRows } from "@/lib/table-sort";
 import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check, Phone, Mail, ClipboardCheck, Edit3, RotateCcw, Printer } from "lucide-react";
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatCurrencyINR, formatDate, getInitials, sanitizePhoneDigits } from "@/lib/utils";
+import { formatCurrencyINR, formatDate, getInitials, sanitizePercentageInput, sanitizePhoneDigits } from "@/lib/utils";
 import { BackPill, Badge, Button, Card, Input, ProgressBar } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
@@ -75,6 +77,22 @@ export function AdminStudentDetailView({
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"overview" | "fees" | "attendance" | "account">("overview");
   const [saving, setSaving] = useState(false);
+  type DetailPaySortKey = "paidAt" | "description" | "paymentMethod" | "status" | "amount";
+  const DEFAULT_DETAIL_PAY_SORT: SortState<DetailPaySortKey> = { key: "paidAt", dir: "desc" };
+  const [paySort, setPaySort] = useState<SortState<DetailPaySortKey>>(DEFAULT_DETAIL_PAY_SORT);
+  const sortedStudentPayments = useMemo(
+    () =>
+      sortRows(data?.fees.payments ?? [], paySort, {
+        paidAt: { type: "date", get: (p) => p.paidAt },
+        description: { type: "text", get: (p) => p.description },
+        paymentMethod: { type: "text", get: (p) => p.paymentMethod },
+        status: { type: "text", get: (p) => p.status },
+        amount: { type: "number", get: (p) => p.amount },
+      }),
+    [data?.fees.payments, paySort]
+  );
+  const handlePaySort = (key: DetailPaySortKey) =>
+    setPaySort((prev) => cycleSortState(prev, key, DEFAULT_DETAIL_PAY_SORT));
 
   const [editForm, setEditForm] = useState({
     fullName: "",
@@ -639,12 +657,17 @@ export function AdminStudentDetailView({
                 {t.admission.lastExamPercentage}
               </label>
               <Input
-                type="number"
-                min={0}
-                max={100}
-                step="0.01"
+                type="text"
+                inputMode="decimal"
+                maxLength={6}
+                placeholder="0 – 100 (e.g., 85.50)"
                 value={editForm.lastExamPercentage}
-                onChange={(e) => setEditForm({ ...editForm, lastExamPercentage: e.target.value })}
+                onChange={(e) =>
+                  setEditForm({
+                    ...editForm,
+                    lastExamPercentage: sanitizePercentageInput(e.target.value),
+                  })
+                }
               />
             </div>
             <div>
@@ -721,16 +744,16 @@ export function AdminStudentDetailView({
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">{t.common.date}</th>
-                    <th className="px-4 py-3 font-semibold">{t.common.description}</th>
-                    <th className="px-4 py-3 font-semibold">{t.p2.fees.method}</th>
-                    <th className="px-4 py-3 font-semibold">{t.common.status}</th>
-                    <th className="px-4 py-3 font-semibold text-right">{t.p2.fees.amount}</th>
-                    <th className="px-4 py-3 font-semibold text-right">{t.common.actions}</th>
+                    <SortableHeader label={t.common.date} sortKey="paidAt" sort={paySort} onSort={handlePaySort} className="px-4 py-3" />
+                    <SortableHeader label={t.common.description} sortKey="description" sort={paySort} onSort={handlePaySort} className="px-4 py-3" />
+                    <SortableHeader label={t.p2.fees.method} sortKey="paymentMethod" sort={paySort} onSort={handlePaySort} className="px-4 py-3" />
+                    <SortableHeader label={t.common.status} sortKey="status" sort={paySort} onSort={handlePaySort} className="px-4 py-3" />
+                    <SortableHeader label={t.p2.fees.amount} sortKey="amount" sort={paySort} onSort={handlePaySort} align="right" className="px-4 py-3" />
+                    <th scope="col" className="px-4 py-3 font-semibold text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {fees.payments.map((p) => {
+                  {sortedStudentPayments.map((p) => {
                     const reversed = p.reversedAmount ?? 0;
                     const reversible = Math.max(0, p.amount - reversed);
                     const fullyReversed = p.status === "CONFIRMED" && reversible <= 0 && reversed > 0;

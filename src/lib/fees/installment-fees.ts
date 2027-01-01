@@ -12,7 +12,7 @@ export type InstallmentFeeStatus =
   | "PAID";
 
 export const DEFAULT_BRANCH = "GOPIPURA";
-export const DEFAULT_FEE_ACADEMIC_YEAR = "2025-26";
+export const DEFAULT_FEE_ACADEMIC_YEAR = "2026-27";
 
 export const STANDARD_CLASSES = [
   "Sr. KG",
