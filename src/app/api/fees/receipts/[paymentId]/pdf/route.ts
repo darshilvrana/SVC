@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 import { requireApiUser } from "@/lib/auth/guards";
 import { getSql, toIsoStringSafe, toNumber } from "@/lib/db";
 import { isParentLinkedToStudent } from "@/lib/db/stage3";
+import { createSvcPdfFonts, drawMultilingualText, truncatePdfText } from "@/lib/pdf-fonts";
 
 function formatInrPlain(amount: number): string {
   const formatted = new Intl.NumberFormat("en-IN", {
@@ -90,14 +91,13 @@ export async function GET(
       ? "2nd Installment"
       : null;
 
-  // Build crisp A4 PDF using pdf-lib
+  // Build crisp A4 PDF using pdf-lib with embedded SIL-OFL Noto Sans Unicode fonts
+  // (full English, Gujarati, and Devanagari/Hindi coverage — zero WinAnsi 500 crashes)
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([595.28, 841.89]); // A4 points
   const { width, height } = page.getSize();
 
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+  const fonts = createSvcPdfFonts(pdfDoc);
 
   const indigo = rgb(0.043, 0.106, 0.357); // #0B1B5B
   const gold = rgb(0.957, 0.706, 0); // #F4B400
@@ -105,6 +105,15 @@ export async function GET(
   const ink = rgb(0.059, 0.09, 0.165); // #0F172A
   const border = rgb(0.886, 0.91, 0.941); // #E2E8F0
   const softGoldBg = rgb(1, 0.984, 0.922); // #FFFBEB
+
+  const drawText = (
+    text: string,
+    x: number,
+    yPos: number,
+    size: number,
+    color: ReturnType<typeof rgb>,
+    bold = false
+  ) => drawMultilingualText(page, text, { x, y: yPos, size, color, fonts, bold });
 
   // Outer frame
   page.drawRectangle({
@@ -132,44 +141,21 @@ export async function GET(
     color: gold,
   });
 
-  page.drawText("Shree Vidhya Coaching Classes (SVC)", {
-    x: 64,
-    y: height - 80,
-    size: 18,
-    font: fontBold,
-    color: rgb(1, 1, 1),
-  });
-  page.drawText("Learn  |  Grow  |  Excel", {
-    x: 64,
-    y: height - 100,
-    size: 10,
-    font: fontBold,
-    color: gold,
-  });
-  page.drawText('"Knowledge is the best wealth which cannot be stolen by anyone."', {
-    x: 64,
-    y: height - 122,
-    size: 9.5,
-    font: fontItalic,
-    color: rgb(0.88, 0.91, 1),
-  });
+  await drawText("Shree Vidhya Coaching Classes (SVC)", 64, height - 80, 18, rgb(1, 1, 1), true);
+  await drawText("Learn  |  Grow  |  Excel", 64, height - 100, 10, gold, true);
+  await drawText(
+    '"Knowledge is the best wealth which cannot be stolen by anyone."',
+    64,
+    height - 122,
+    9.5,
+    rgb(0.88, 0.91, 1),
+    false
+  );
 
   // Receipt title + Receipt No.
   let y = height - 190;
-  page.drawText("OFFICIAL FEE PAYMENT RECEIPT", {
-    x: 64,
-    y,
-    size: 14,
-    font: fontBold,
-    color: indigo,
-  });
-  page.drawText(`Receipt No.: ${receiptNo}`, {
-    x: width - 260,
-    y,
-    size: 11,
-    font: fontBold,
-    color: ink,
-  });
+  await drawText("OFFICIAL FEE PAYMENT RECEIPT", 64, y, 14, indigo, true);
+  await drawText(`Receipt No.: ${receiptNo}`, width - 260, y, 11, ink, true);
 
   y -= 18;
   page.drawLine({
@@ -179,42 +165,30 @@ export async function GET(
     color: border,
   });
 
-  // Key-value helper
-  const drawField = (label: string, value: string, xPos: number, yPos: number) => {
-    page.drawText(label.toUpperCase(), {
-      x: xPos,
-      y: yPos,
-      size: 8,
-      font: fontBold,
-      color: slate,
-    });
-    page.drawText(value.slice(0, 48), {
-      x: xPos,
-      y: yPos - 16,
-      size: 11.5,
-      font: fontBold,
-      color: ink,
-    });
+  // Key-value helper (Unicode-safe truncation + multilingual script rendering)
+  const drawField = async (label: string, value: string, xPos: number, yPos: number) => {
+    await drawText(label.toUpperCase(), xPos, yPos, 8, slate, true);
+    await drawText(truncatePdfText(value, 48), xPos, yPos - 16, 11.5, ink, true);
   };
 
   y -= 34;
-  drawField("Student Name", row.student_name, 64, y);
-  drawField("Student ID", row.student_code, 315, y);
+  await drawField("Student Name", row.student_name, 64, y);
+  await drawField("Student ID", row.student_code, 315, y);
 
   y -= 48;
-  drawField("Standard", standardText + (row.batch_name ? ` (${row.batch_name})` : ""), 64, y);
-  drawField("Date", paymentDate, 315, y);
+  await drawField("Standard", standardText + (row.batch_name ? ` (${row.batch_name})` : ""), 64, y);
+  await drawField("Date", paymentDate, 315, y);
 
   y -= 48;
-  drawField("Payment Mode", row.payment_method, 64, y);
-  drawField("Reference No.", row.reference_no || "-", 315, y);
+  await drawField("Payment Mode", row.payment_method, 64, y);
+  await drawField("Reference No.", row.reference_no || "-", 315, y);
 
   y -= 48;
-  drawField("Academic Year", row.academic_year, 64, y);
+  await drawField("Academic Year", row.academic_year, 64, y);
   if (planText) {
-    drawField("Payment Plan", planText, 315, y);
+    await drawField("Payment Plan", planText, 315, y);
   } else {
-    drawField("Status", row.status, 315, y);
+    await drawField("Status", row.status, 315, y);
   }
 
   // Highlighted Received Amount box
@@ -228,37 +202,27 @@ export async function GET(
     borderColor: gold,
     borderWidth: 1.5,
   });
-  page.drawText("RECEIVED AMOUNT", {
-    x: 84,
-    y: y + 46,
-    size: 9,
-    font: fontBold,
-    color: slate,
-  });
-  page.drawText(amountText, {
-    x: 84,
-    y: y + 18,
-    size: 22,
-    font: fontBold,
-    color: indigo,
-  });
-  page.drawText(`Status: ${row.status}`, {
-    x: width - 210,
-    y: y + 28,
-    size: 11,
-    font: fontBold,
-    color: row.status === "CONFIRMED" ? rgb(0.02, 0.47, 0.34) : rgb(0.71, 0.33, 0.04),
-  });
+  await drawText("RECEIVED AMOUNT", 84, y + 46, 9, slate, true);
+  await drawText(amountText, 84, y + 18, 22, indigo, true);
+  await drawText(
+    `Status: ${row.status}`,
+    width - 210,
+    y + 28,
+    11,
+    row.status === "CONFIRMED" ? rgb(0.02, 0.47, 0.34) : rgb(0.71, 0.33, 0.04),
+    true
+  );
 
   // Description
   y -= 36;
-  page.drawText(`Description: ${row.description || "Tuition Fee Payment"}`.slice(0, 95), {
-    x: 64,
+  await drawText(
+    truncatePdfText(`Description: ${row.description || "Tuition Fee Payment"}`, 95),
+    64,
     y,
-    size: 10,
-    font: fontRegular,
-    color: ink,
-  });
+    10,
+    ink,
+    false
+  );
 
   // Dedicated Signature Box
   const sigY = 120;
@@ -278,28 +242,17 @@ export async function GET(
     borderWidth: 1,
     color: rgb(0.98, 0.985, 0.995),
   });
-  page.drawText("Signature", {
-    x: width - 178,
-    y: sigY - 28,
-    size: 9.5,
-    font: fontBold,
-    color: indigo,
-  });
-  page.drawText("Authorized Signatory - SVC", {
-    x: width - 224,
-    y: sigY - 42,
-    size: 8.5,
-    font: fontRegular,
-    color: slate,
-  });
+  await drawText("Signature", width - 178, sigY - 28, 9.5, indigo, true);
+  await drawText("Authorized Signatory - SVC", width - 224, sigY - 42, 8.5, slate, false);
 
-  page.drawText(`Generated on ${new Date().toISOString().slice(0, 10)} | Computer-verified receipt`, {
-    x: 64,
-    y: 58,
-    size: 8,
-    font: fontRegular,
-    color: slate,
-  });
+  await drawText(
+    `Generated on ${new Date().toISOString().slice(0, 10)} | Computer-verified receipt`,
+    64,
+    58,
+    8,
+    slate,
+    false
+  );
 
   const pdfBytes = await pdfDoc.save();
   const safeFile = receiptNo.replace(/[^A-Za-z0-9_-]/g, "_");

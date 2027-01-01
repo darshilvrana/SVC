@@ -1,0 +1,11 @@
+Shree Vidhya Coaching Classes (SVC) - Embedded PDF Fonts
+
+The TrueType font files in this directory are unmodified static weights from
+Google Fonts (Noto project):
+- NotoSans-Regular.ttf, NotoSans-Bold.ttf
+- NotoSansGujarati-Regular.ttf, NotoSansGujarati-Bold.ttf
+- NotoSansDevanagari-Regular.ttf, NotoSansDevanagari-Bold.ttf
+
+License: SIL Open Font License, Version 1.1 (OFL-1.1)
+Copyright: Google LLC (https://github.com/notofonts)
+Full license text: https://openfontlicense.org/open-font-license-official-text/

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
+import { isAdminRole } from "@/lib/auth/permissions";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
+import { getTeacherAssignments, matchesTeacherAssignment } from "@/lib/db/teachers";
 import {
   createSignedMaterialUrl,
   deleteMaterialFile,
@@ -28,9 +30,10 @@ export async function GET(
       category_id: string | null;
       course_id: string | null;
       batch_id: string | null;
+      uploaded_by: string | null;
     }[]
   >`
-    SELECT id, file_name, storage_key, mime_type, is_published, category_id, course_id, batch_id
+    SELECT id, file_name, storage_key, mime_type, is_published, category_id, course_id, batch_id, uploaded_by
     FROM study_materials WHERE id = ${id} LIMIT 1
   `;
 
@@ -39,15 +42,47 @@ export async function GET(
     return NextResponse.json({ error: "notFound" }, { status: 404 });
   }
 
-  if (auth.user.role === "STUDENT") {
-    const allowed =
+  let allowed = false;
+  if (isAdminRole(auth.user.role)) {
+    allowed = true;
+  } else if (auth.user.role === "STUDENT") {
+    allowed =
       row.is_published &&
       (!row.category_id || row.category_id === auth.user.categoryId) &&
       (!row.course_id || row.course_id === auth.user.courseId) &&
       (!row.batch_id || row.batch_id === auth.user.batchId);
-    if (!allowed) {
-      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  } else if (auth.user.role === "TEACHER") {
+    if (row.uploaded_by && row.uploaded_by === auth.user.id) {
+      allowed = true;
+    } else if (row.is_published) {
+      if (!row.course_id) {
+        allowed = true;
+      } else {
+        const assignments = await getTeacherAssignments(auth.user.id, true);
+        allowed = matchesTeacherAssignment(assignments, row.course_id, row.batch_id);
+      }
     }
+  } else if (auth.user.role === "PARENT") {
+    if (row.is_published) {
+      const linkedChildren = await sql<
+        { category_id: string | null; course_id: string | null; batch_id: string | null }[]
+      >`
+        SELECT sp.category_id, sp.course_id, sp.batch_id
+        FROM parent_student_links l
+        JOIN student_profiles sp ON sp.user_id = l.student_user_id
+        WHERE l.parent_user_id = ${auth.user.id} AND l.is_verified = TRUE
+      `;
+      allowed = linkedChildren.some(
+        (child) =>
+          (!row.category_id || row.category_id === child.category_id) &&
+          (!row.course_id || row.course_id === child.course_id) &&
+          (!row.batch_id || row.batch_id === child.batch_id)
+      );
+    }
+  }
+
+  if (!allowed) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   // Supabase private storage: issue short-lived signed URL after authorization

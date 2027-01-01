@@ -1,9 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireApiAdmin, requireApiUser } from "@/lib/auth/guards";
+import { isAdminRole } from "@/lib/auth/permissions";
 import { getSql, runInTransaction } from "@/lib/db";
 import { writeAuditLog } from "@/lib/db/audit";
 import { emitModuleEventNotification } from "@/lib/db/notifications";
+import { getTeacherAssignments, matchesTeacherAssignment } from "@/lib/db/teachers";
 import {
   ALLOWED_MATERIAL_MIME_TYPES,
   MAX_MATERIAL_BYTES,
@@ -20,7 +22,7 @@ export async function GET(request: Request) {
   const subjectId = (searchParams.get("subjectId") ?? "").trim();
 
   const sql = getSql();
-  if (auth.user.role === "ADMIN") {
+  if (isAdminRole(auth.user.role)) {
     const rows = await sql`
       SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
              m.category_id, m.course_id, m.subject_id, m.batch_id,
@@ -36,6 +38,78 @@ export async function GET(request: Request) {
     return NextResponse.json({
       items: rows.map((r) => ({ ...r, is_published: r.is_published ? 1 : 0 })),
     });
+  }
+
+  if (auth.user.role === "TEACHER") {
+    const assignments = await getTeacherAssignments(auth.user.id, true);
+    const rows = await sql<
+      {
+        id: string;
+        category_id: string | null;
+        course_id: string | null;
+        batch_id: string | null;
+        is_published: boolean;
+        uploaded_by: string | null;
+      }[]
+    >`
+      SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
+             m.category_id, m.course_id, m.subject_id, m.batch_id,
+             m.file_name, m.mime_type, m.file_size, m.is_published, m.uploaded_by, m.created_at,
+             c.name_en AS course_name, s.name_en AS subject_name
+      FROM study_materials m
+      LEFT JOIN courses c ON c.id = m.course_id
+      LEFT JOIN subjects s ON s.id = m.subject_id
+      WHERE (${subjectId} = '' OR m.subject_id = ${subjectId})
+      ORDER BY m.created_at DESC
+    `;
+    const items = rows.filter((m) => {
+      if (m.uploaded_by && m.uploaded_by === auth.user.id) return true;
+      if (!m.is_published) return false;
+      if (!m.course_id) return true;
+      return matchesTeacherAssignment(assignments, m.course_id, m.batch_id);
+    });
+    return NextResponse.json({ items });
+  }
+
+  if (auth.user.role === "PARENT") {
+    const linkedChildren = await sql<
+      { category_id: string | null; course_id: string | null; batch_id: string | null }[]
+    >`
+      SELECT sp.category_id, sp.course_id, sp.batch_id
+      FROM parent_student_links l
+      JOIN student_profiles sp ON sp.user_id = l.student_user_id
+      WHERE l.parent_user_id = ${auth.user.id} AND l.is_verified = TRUE
+    `;
+    if (linkedChildren.length === 0) {
+      return NextResponse.json({ items: [] });
+    }
+    const rows = await sql<
+      { category_id: string | null; course_id: string | null; batch_id: string | null }[]
+    >`
+      SELECT m.id, m.title_en, m.title_gu, m.title_hi, m.description_en,
+             m.category_id, m.course_id, m.subject_id, m.batch_id,
+             m.file_name, m.mime_type, m.file_size, m.created_at,
+             c.name_en AS course_name, s.name_en AS subject_name
+      FROM study_materials m
+      LEFT JOIN courses c ON c.id = m.course_id
+      LEFT JOIN subjects s ON s.id = m.subject_id
+      WHERE m.is_published = TRUE
+        AND (${subjectId} = '' OR m.subject_id = ${subjectId})
+      ORDER BY m.created_at DESC
+    `;
+    const items = rows.filter((m) =>
+      linkedChildren.some(
+        (child) =>
+          (!m.category_id || m.category_id === child.category_id) &&
+          (!m.course_id || m.course_id === child.course_id) &&
+          (!m.batch_id || m.batch_id === child.batch_id)
+      )
+    );
+    return NextResponse.json({ items });
+  }
+
+  if (auth.user.role !== "STUDENT") {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 
   const rows = await sql`

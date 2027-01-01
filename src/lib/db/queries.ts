@@ -61,101 +61,102 @@ export async function getEducationCatalog(
   if (!isDatabaseConfigured()) return [];
   try {
     const sql = getSql();
-    const categories = includeInactive
-      ? await sql<
-          {
-            id: string;
-            slug: string;
-            name_en: string;
-            name_gu: string;
-            name_hi: string;
-            description_en: string;
-            description_gu: string;
-            description_hi: string;
-            icon: string;
-            is_active: boolean;
-          }[]
-        >`
-          SELECT id, slug, name_en, name_gu, name_hi, description_en, description_gu, description_hi, icon, is_active
-          FROM education_categories
-          WHERE id <> ${DISCONTINUED_CATEGORY_ID}
-            AND LOWER(slug) <> ${DISCONTINUED_CATEGORY_SLUG}
-          ORDER BY sort_order ASC, name_en ASC
-        `
-      : await sql<
-          {
-            id: string;
-            slug: string;
-            name_en: string;
-            name_gu: string;
-            name_hi: string;
-            description_en: string;
-            description_gu: string;
-            description_hi: string;
-            icon: string;
-            is_active: boolean;
-          }[]
-        >`
-          SELECT id, slug, name_en, name_gu, name_hi, description_en, description_gu, description_hi, icon, is_active
-          FROM education_categories
-          WHERE is_active = TRUE
-            AND id <> ${DISCONTINUED_CATEGORY_ID}
-            AND LOWER(slug) <> ${DISCONTINUED_CATEGORY_SLUG}
-          ORDER BY sort_order ASC, name_en ASC
-        `;
-
-    const courses = includeInactive
-      ? await sql<
-          {
-            id: string;
-            category_id: string;
-            code: string;
-            name_en: string;
-            name_gu: string;
-            name_hi: string;
-            description_en: string;
-            description_gu: string;
-            description_hi: string;
-            level_label: string;
-            is_active: boolean;
-            subjects_count: string;
-          }[]
-        >`
-          SELECT c.id, c.category_id, c.code, c.name_en, c.name_gu, c.name_hi,
-                 c.description_en, c.description_gu, c.description_hi, c.level_label, c.is_active,
-                 (SELECT COUNT(*)::text FROM subjects s WHERE s.course_id = c.id AND s.is_active = TRUE) AS subjects_count
-          FROM courses c
-          JOIN education_categories ec ON ec.id = c.category_id
-          WHERE ec.id <> ${DISCONTINUED_CATEGORY_ID}
-            AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
-          ORDER BY c.sort_order ASC, c.name_en ASC
-        `
-      : await sql<
-          {
-            id: string;
-            category_id: string;
-            code: string;
-            name_en: string;
-            name_gu: string;
-            name_hi: string;
-            description_en: string;
-            description_gu: string;
-            description_hi: string;
-            level_label: string;
-            is_active: boolean;
-            subjects_count: string;
-          }[]
-        >`
-          SELECT c.id, c.category_id, c.code, c.name_en, c.name_gu, c.name_hi,
-                 c.description_en, c.description_gu, c.description_hi, c.level_label, c.is_active,
-                 (SELECT COUNT(*)::text FROM subjects s WHERE s.course_id = c.id AND s.is_active = TRUE) AS subjects_count
-          FROM courses c
-          JOIN education_categories ec ON ec.id = c.category_id
-          WHERE c.is_active = TRUE
-            AND ec.id <> ${DISCONTINUED_CATEGORY_ID}
-            AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
-          ORDER BY c.sort_order ASC, c.name_en ASC
-        `;
+    const [categories, courses] = await Promise.all([
+      includeInactive
+        ? sql<
+            {
+              id: string;
+              slug: string;
+              name_en: string;
+              name_gu: string;
+              name_hi: string;
+              description_en: string;
+              description_gu: string;
+              description_hi: string;
+              icon: string;
+              is_active: boolean;
+            }[]
+          >`
+            SELECT id, slug, name_en, name_gu, name_hi, description_en, description_gu, description_hi, icon, is_active
+            FROM education_categories
+            WHERE id <> ${DISCONTINUED_CATEGORY_ID}
+              AND LOWER(slug) <> ${DISCONTINUED_CATEGORY_SLUG}
+            ORDER BY sort_order ASC, name_en ASC
+          `
+        : sql<
+            {
+              id: string;
+              slug: string;
+              name_en: string;
+              name_gu: string;
+              name_hi: string;
+              description_en: string;
+              description_gu: string;
+              description_hi: string;
+              icon: string;
+              is_active: boolean;
+            }[]
+          >`
+            SELECT id, slug, name_en, name_gu, name_hi, description_en, description_gu, description_hi, icon, is_active
+            FROM education_categories
+            WHERE is_active = TRUE
+              AND id <> ${DISCONTINUED_CATEGORY_ID}
+              AND LOWER(slug) <> ${DISCONTINUED_CATEGORY_SLUG}
+            ORDER BY sort_order ASC, name_en ASC
+          `,
+      includeInactive
+        ? sql<
+            {
+              id: string;
+              category_id: string;
+              code: string;
+              name_en: string;
+              name_gu: string;
+              name_hi: string;
+              description_en: string;
+              description_gu: string;
+              description_hi: string;
+              level_label: string;
+              is_active: boolean;
+              subjects_count: string;
+            }[]
+          >`
+            SELECT c.id, c.category_id, c.code, c.name_en, c.name_gu, c.name_hi,
+                   c.description_en, c.description_gu, c.description_hi, c.level_label, c.is_active,
+                   (SELECT COUNT(*)::text FROM subjects s WHERE s.course_id = c.id AND s.is_active = TRUE) AS subjects_count
+            FROM courses c
+            JOIN education_categories ec ON ec.id = c.category_id
+            WHERE ec.id <> ${DISCONTINUED_CATEGORY_ID}
+              AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
+            ORDER BY c.sort_order ASC, c.name_en ASC
+          `
+        : sql<
+            {
+              id: string;
+              category_id: string;
+              code: string;
+              name_en: string;
+              name_gu: string;
+              name_hi: string;
+              description_en: string;
+              description_gu: string;
+              description_hi: string;
+              level_label: string;
+              is_active: boolean;
+              subjects_count: string;
+            }[]
+          >`
+            SELECT c.id, c.category_id, c.code, c.name_en, c.name_gu, c.name_hi,
+                   c.description_en, c.description_gu, c.description_hi, c.level_label, c.is_active,
+                   (SELECT COUNT(*)::text FROM subjects s WHERE s.course_id = c.id AND s.is_active = TRUE) AS subjects_count
+            FROM courses c
+            JOIN education_categories ec ON ec.id = c.category_id
+            WHERE c.is_active = TRUE
+              AND ec.id <> ${DISCONTINUED_CATEGORY_ID}
+              AND LOWER(ec.slug) <> ${DISCONTINUED_CATEGORY_SLUG}
+            ORDER BY c.sort_order ASC, c.name_en ASC
+          `,
+    ]);
 
     return categories.map((cat) => {
       const icon: EducationCategoryItem["icon"] =

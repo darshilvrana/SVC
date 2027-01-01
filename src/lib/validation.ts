@@ -178,15 +178,40 @@ export const createPaymentSchema = z
     }
   );
 
-export const updatePaymentSchema = z.object({
-  amount: z.coerce.number().int().min(1).max(10_000_000).optional(),
-  description: z.string().trim().min(2).max(240).optional(),
-  paymentMethod: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]).optional(),
-  referenceNo: z.string().trim().max(80).optional().or(z.literal("")),
-  status: z.enum(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED", "VOIDED"]).optional(),
-  paidAt: z.string().trim().optional(),
-  editReason: z.string().trim().min(2).max(240),
-});
+export const updatePaymentSchema = z
+  .object({
+    amount: z.coerce
+      .number()
+      .positive()
+      .max(10_000_000)
+      .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+        message: "maxTwoDecimals",
+      })
+      .optional(),
+    description: z.string().trim().min(2).max(240).optional(),
+    paymentMethod: z.enum(["CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "OTHER"]).optional(),
+    referenceNo: z.string().trim().max(80).optional().or(z.literal("")),
+    status: z.enum(["PENDING", "CONFIRMED", "REJECTED", "REFUNDED", "VOIDED"]).optional(),
+    paidAt: z.string().trim().optional(),
+    paymentPlanType: z.enum(["INSTALLMENT", "FULL_PAYMENT"]).optional(),
+    installmentNumber: z.coerce.number().int().min(1).max(2).optional().nullable(),
+    editReason: z.string().trim().min(2).max(240),
+  })
+  .refine(
+    (d) => {
+      if (d.paymentPlanType === "INSTALLMENT") {
+        return d.installmentNumber === 1 || d.installmentNumber === 2;
+      }
+      if (d.paymentPlanType === "FULL_PAYMENT") {
+        return d.installmentNumber === undefined || d.installmentNumber === null;
+      }
+      return true;
+    },
+    {
+      message: "installmentNumberMismatch",
+      path: ["installmentNumber"],
+    }
+  );
 
 /* ---------- Academic Catalog ---------- */
 export const createCourseSchema = z.object({

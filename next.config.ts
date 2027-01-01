@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  serverExternalPackages: ["fontkit"],
+  outputFileTracingIncludes: {
+    "/api/fees/receipts/[paymentId]/pdf": ["./src/assets/fonts/**/*"],
+  },
   experimental: {
     staleTimes: {
       dynamic: 30,
