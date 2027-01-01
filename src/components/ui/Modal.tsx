@@ -25,6 +25,11 @@ export function Modal({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -37,18 +42,20 @@ export function Modal({
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // Move focus into the dialog panel safely
+    // Move focus into the dialog once when opened (never steal focus on re-renders)
     const raf = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       if (!panel) return;
-      const firstFocusable = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (firstFocusable ?? panel).focus();
+      // Avoid stealing focus if a descendant already received focus
+      if (panel.contains(document.activeElement) && document.activeElement !== panel) return;
+      const autoFocusEl = panel.querySelector<HTMLElement>("[data-autofocus]");
+      (autoFocusEl ?? panel).focus({ preventScroll: true });
     });
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === "Tab" && panelRef.current) {
@@ -75,7 +82,7 @@ export function Modal({
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

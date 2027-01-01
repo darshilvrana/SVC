@@ -38,6 +38,43 @@ interface BatchOption {
   academic_year: string;
 }
 
+function resolveFeeSelectionFromCourse(
+  category: { slug?: string; name?: { en?: string } } | undefined,
+  course: { code?: string; name?: { en?: string }; levelLabel?: string } | undefined
+): { academicCategory: AcademicCategory; classLabel: string } | null {
+  const catText = `${category?.slug ?? ""} ${category?.name?.en ?? ""}`.toLowerCase();
+  const isCollegeCat = catText.includes("college") || catText.includes("b.com") || catText.includes("bcom");
+
+  if (!course) {
+    return isCollegeCat ? { academicCategory: "COLLEGE", classLabel: "" } : null;
+  }
+
+  const text = `${course.levelLabel ?? ""} ${course.code ?? ""} ${course.name?.en ?? ""}`.toLowerCase();
+
+  if (/\bsr\.?\s*kg\b|\bsrkg\b/.test(text)) {
+    return { academicCategory: "STANDARD", classLabel: "Sr. KG" };
+  }
+  if (isCollegeCat || /\b(b\.?\s*com|college|semester|sem)\b/.test(text)) {
+    if (/\bf\.?\s*y\.?\b|\bfirst\s+year\b|\bsem\s*[12]\b/.test(text)) {
+      return { academicCategory: "COLLEGE", classLabel: "F.Y." };
+    }
+    if (/\bs\.?\s*y\.?\b|\bsecond\s+year\b|\bsem\s*[34]\b/.test(text)) {
+      return { academicCategory: "COLLEGE", classLabel: "S.Y." };
+    }
+    if (/\bt\.?\s*y\.?\b|\bthird\s+year\b|\bsem\s*[56]\b/.test(text)) {
+      return { academicCategory: "COLLEGE", classLabel: "T.Y." };
+    }
+    return { academicCategory: "COLLEGE", classLabel: "" };
+  }
+
+  const stdMatch = text.match(/\b(?:standard|std|class)[\s\-_]*([1-9]|1[0-2])\b/) ?? text.match(/^\s*([1-9]|1[0-2])\s*$/);
+  if (stdMatch?.[1]) {
+    return { academicCategory: "STANDARD", classLabel: stdMatch[1] };
+  }
+
+  return null;
+}
+
 export function AdminStudentsView({
   categories = [],
   batches = [],
@@ -572,7 +609,19 @@ export function AdminStudentsView({
             </label>
             <Select
               value={form.categoryId}
-              onChange={(e) => setForm({ ...form, categoryId: e.target.value, courseId: "", batchId: "" })}
+              onChange={(e) => {
+                const nextCategoryId = e.target.value;
+                const matchedCategory = categories.find((c) => c.id === nextCategoryId);
+                const resolved = resolveFeeSelectionFromCourse(matchedCategory, undefined);
+                setForm((prev) => ({
+                  ...prev,
+                  categoryId: nextCategoryId,
+                  courseId: "",
+                  batchId: "",
+                  academicCategory: resolved?.academicCategory ?? "STANDARD",
+                  classLabel: "",
+                }));
+              }}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
             >
               <option value="">{t.p2.selectOption}</option>
@@ -587,7 +636,25 @@ export function AdminStudentsView({
             </label>
             <Select
               value={form.courseId}
-              onChange={(e) => setForm({ ...form, courseId: e.target.value, batchId: "" })}
+              onChange={(e) => {
+                const nextCourseId = e.target.value;
+                const matchedCourse = allCourses.find((c) => c.id === nextCourseId);
+                const matchedCategory = categories.find(
+                  (c) => c.id === (matchedCourse?.categoryId || form.categoryId)
+                );
+                const resolved = resolveFeeSelectionFromCourse(matchedCategory, matchedCourse);
+                setForm((prev) => ({
+                  ...prev,
+                  courseId: nextCourseId,
+                  batchId: "",
+                  ...(resolved
+                    ? {
+                        academicCategory: resolved.academicCategory,
+                        classLabel: resolved.classLabel,
+                      }
+                    : {}),
+                }));
+              }}
               className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm svc-focus"
             >
               <option value="">{t.p2.selectOption}</option>
