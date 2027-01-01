@@ -374,7 +374,7 @@ export function PublicHomeView({
                           key={co.id}
                           className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-semibold text-[#334155] transition-colors group-hover:border-[#0B1B5B]/20 group-hover:bg-white"
                         >
-                          {co.levelLabel || co.name[locale] || co.name.en}
+                          {co.name[locale] || co.name.en}
                         </span>
                       ))}
                       {remainingCount > 0 && (
