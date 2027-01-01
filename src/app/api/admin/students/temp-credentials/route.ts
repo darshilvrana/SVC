@@ -83,7 +83,7 @@ export async function GET(request: Request) {
 
   if (format === "csv") {
     const csv = buildCsv(
-      ["Student ID", "Student Name", "Standard", "Username", "Temporary Password (Change On First Login)"],
+      ["Student ID", "Student Name", "Standard", "Username", "Temporary Password (Change in Settings)"],
       items.map((item) => [
         item.studentCode,
         item.fullName,
@@ -108,7 +108,7 @@ export async function GET(request: Request) {
       items,
       pendingCount: items.length,
       warning:
-        "These are temporary passwords. Students are required to set a new password (8+ characters) on first login. Entries disappear automatically once changed.",
+        "These are temporary passwords. Students can sign in normally and are encouraged to change their password through Student Settings → Change Password. Entries disappear automatically once changed.",
     },
     { headers: { "Cache-Control": "no-store, private", Pragma: "no-cache" } }
   );

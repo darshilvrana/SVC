@@ -8,15 +8,14 @@ export default async function ChangePasswordPage() {
   if (!user) {
     redirect("/login?next=%2Fchange-password");
   }
-  if (!user.mustChangePassword) {
-    redirect(getPortalHome(user.role));
-  }
 
   return (
     <ChangePasswordGate
       fullName={user.fullName}
       username={user.username}
       studentCode={user.studentCode}
+      portalHome={getPortalHome(user.role)}
+      isTempPassword={Boolean(user.mustChangePassword)}
     />
   );
 }

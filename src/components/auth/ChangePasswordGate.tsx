@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, KeyRound, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, KeyRound, LogOut, ShieldCheck } from "lucide-react";
 import { SvcLogo } from "@/components/brand/SvcLogo";
 import { Button, Input } from "@/components/ui/primitives";
 
@@ -10,10 +11,14 @@ export function ChangePasswordGate({
   fullName,
   username,
   studentCode,
+  portalHome = "/student",
+  isTempPassword = false,
 }: {
   fullName: string;
   username: string;
   studentCode: string | null;
+  portalHome?: string;
+  isTempPassword?: boolean;
 }) {
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -86,10 +91,13 @@ export function ChangePasswordGate({
           <span className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FEF3C7] text-[#B45309]">
             <KeyRound className="h-6 w-6" aria-hidden="true" />
           </span>
-          <h1 className="text-xl font-extrabold text-[#0B1B5B]">Set Your New Password</h1>
+          <h1 className="text-xl font-extrabold text-[#0B1B5B]">Change Your Password</h1>
           <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">
-            Welcome, <span className="font-semibold text-[#0F172A]">{fullName}</span>
-            {studentCode ? ` (${studentCode})` : ` (${username})`}. For your security, please replace your temporary password before opening your portal.
+            Signed in as <span className="font-semibold text-[#0F172A]">{fullName}</span>
+            {studentCode ? ` (${studentCode})` : ` (${username})`}.{" "}
+            {isTempPassword
+              ? "You are currently using a temporary password. You may set a new password now or anytime from Settings → Change Password."
+              : "Enter your current password and choose a new password (min. 8 characters)."}
           </p>
         </div>
 
@@ -178,7 +186,14 @@ export function ChangePasswordGate({
           </Button>
         </form>
 
-        <div className="mt-5 border-t border-[#E2E8F0] pt-4 text-center">
+        <div className="mt-5 flex items-center justify-between border-t border-[#E2E8F0] pt-4">
+          <Link
+            href={portalHome}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1B5B] hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to Dashboard</span>
+          </Link>
           <button
             type="button"
             onClick={() => void handleLogout()}

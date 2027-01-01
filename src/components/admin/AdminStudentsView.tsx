@@ -1020,7 +1020,7 @@ export function AdminStudentsView({
           <div className="rounded-xl border border-[#F59E0B]/40 bg-[#FFFBEB] p-3 text-xs text-[#92400E] leading-relaxed">
             <strong>Security Warning:</strong>{" "}
             {credsWarning ||
-              "These are temporary passwords. Every student is forced to set a new password (8+ characters) on first login. Entries disappear automatically once changed."}
+              "These are temporary passwords. Students can sign in normally and are encouraged to change their password through Student Settings → Change Password. Entries disappear automatically once changed."}
           </div>
 
           {credsError && (
@@ -1038,7 +1038,7 @@ export function AdminStudentsView({
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Badge variant="warning">{tempCredsList.length} pending password change</Badge>
+                <Badge variant="warning">{tempCredsList.length} still using temporary password</Badge>
                 <div className="flex items-center gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
                     <Printer className="h-3.5 w-3.5" aria-hidden="true" />

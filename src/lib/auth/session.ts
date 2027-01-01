@@ -206,9 +206,6 @@ export async function requireRole(
   if (!user) {
     redirect("/login");
   }
-  if (user.mustChangePassword) {
-    redirect("/change-password");
-  }
   const allowedList = Array.isArray(allowed) ? allowed : [allowed];
   // Backward-compatible: OWNER always satisfies ADMIN portal checks
   const isAuthorized =

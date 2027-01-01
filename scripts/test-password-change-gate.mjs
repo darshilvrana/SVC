@@ -12,73 +12,77 @@ function check(name, fn) {
   console.log(`PASS [${passed}]: ${name}`);
 }
 
-console.log("=== SVC Mandatory Password-Change Security Hardening Suite ===");
+console.log("=== SVC Optional Temporary-Password Workflow Suite ===");
 
 const guards = read("src/lib/auth/guards.ts");
 const session = read("src/lib/auth/session.ts");
 const loginRoute = read("src/app/api/auth/login/route.ts");
 const changePwdRoute = read("src/app/api/auth/change-password/route.ts");
-const logoutRoute = read("src/app/api/auth/logout/route.ts");
 const studentLayout = read("src/app/student/layout.tsx");
+const studentSettings = read("src/components/student/StudentSettingsView.tsx");
+const passwordForm = read("src/components/auth/PasswordChangeForm.tsx");
 const changePwdPage = read("src/app/change-password/page.tsx");
 const notificationsPage = read("src/app/notifications/page.tsx");
 const receiptPage = read("src/app/receipts/[paymentId]/page.tsx");
 const reportCardPage = read("src/app/report-cards/[examId]/page.tsx");
 const tempCredsRoute = read("src/app/api/admin/students/temp-credentials/route.ts");
-const middleware = read("src/middleware.ts");
+const adminStudents = read("src/components/admin/AdminStudentsView.tsx");
 
-check("requireApiUser enforces 401 for unauth and 403 passwordChangeRequired for flagged users", () => {
+check("Unauthenticated users remain blocked (401 in guards, /login redirect in session)", () => {
   assert.match(guards, /if \(!user\)[\s\S]*status:\s*401/);
-  assert.match(
-    guards,
-    /if \(user\.mustChangePassword\)[\s\S]*error:\s*"passwordChangeRequired"[\s\S]*status:\s*403/
-  );
-  // Confirm shared guards delegate through requireApiUser
-  assert.match(guards, /export async function requireApiRole[\s\S]*requireApiUser\(\)/);
-  assert.match(guards, /export async function requireApiPermission[\s\S]*requireApiUser\(\)/);
-  assert.match(guards, /export async function requireApiAdmin[\s\S]*requireApiUser\(\)/);
-  assert.match(guards, /export async function requireApiStudent[\s\S]*requireApiRole\(\["STUDENT"\]\)/);
-  assert.match(guards, /export async function requireApiTeacher[\s\S]*requireApiRole\(\["TEACHER"\]\)/);
+  assert.match(session, /if \(!user\)\s*\{\s*redirect\("\/login"\);/);
+  assert.match(guards, /isAdminRole\(res\.user\.role\)/);
+  assert.match(guards, /hasPermission\(res\.user\.role,\s*permission\)/);
 });
 
-check("Password-change and logout endpoints stay accessible while flagged", () => {
-  assert.match(changePwdRoute, /getCurrentUser\(\)/);
-  assert.doesNotMatch(changePwdRoute, /requireApiUser\(\)/);
-  assert.match(logoutRoute, /getCurrentUser\(\)/);
-  assert.doesNotMatch(logoutRoute, /requireApiUser\(\)/);
+check("Temporary-password students are NOT blocked from dashboard, APIs, or standalone pages", () => {
+  assert.doesNotMatch(guards, /passwordChangeRequired/);
+  assert.doesNotMatch(guards, /mustChangePassword/);
+  assert.doesNotMatch(session, /redirect\("\/change-password"\)/);
+  assert.doesNotMatch(loginRoute, /\?\s*"\/change-password"/);
+  assert.doesNotMatch(studentLayout, /mustChangePassword/);
+  assert.doesNotMatch(notificationsPage, /mustChangePassword/);
+  assert.doesNotMatch(receiptPage, /mustChangePassword/);
+  assert.doesNotMatch(reportCardPage, /mustChangePassword/);
 });
 
-check("change-password clears must_change_password, blocks same password, and revokes other sessions", () => {
+check("must_change_password flag is preserved in login & session tracking", () => {
+  assert.match(session, /must_change_password/);
+  assert.match(session, /mustChangePassword:\s*Boolean\(row\.must_change_password\)/);
+  assert.match(loginRoute, /mustChangePassword:\s*Boolean\(user\.must_change_password\)/);
+});
+
+check("Student Settings exposes PasswordChangeForm with validation & show/hide toggles", () => {
+  assert.match(studentSettings, /<PasswordChangeForm\s*\/>/);
+  assert.match(passwordForm, /\/api\/auth\/change-password/);
+  assert.match(passwordForm, /newPassword\.length\s*<\s*8/);
+  assert.match(passwordForm, /newPassword\s*!==\s*confirmPassword/);
+  assert.match(passwordForm, /showCurrent/);
+  assert.match(passwordForm, /showNew/);
+  assert.match(passwordForm, /showConfirm/);
+});
+
+check("change-password API clears must_change_password, revokes other sessions & invalidates cache", () => {
   assert.match(changePwdRoute, /must_change_password\s*=\s*FALSE/);
   assert.match(changePwdRoute, /newPasswordSameAsOld/);
   assert.match(changePwdRoute, /DELETE FROM sessions/);
   assert.match(changePwdRoute, /invalidateSessionCacheByUserId\(user\.id\)/);
 });
 
-check("login redirects flagged accounts directly to /change-password", () => {
-  assert.match(loginRoute, /must_change_password/);
-  assert.match(loginRoute, /user\.must_change_password\s*\?\s*"\/change-password"/);
+check("Standalone /change-password page remains accessible to authenticated users", () => {
+  assert.match(changePwdPage, /if \(!user\)\s*\{\s*redirect\("\/login\?next=%2Fchange-password"\);/);
+  assert.doesNotMatch(changePwdPage, /if \(!user\.mustChangePassword\)/);
 });
 
-check("requireRole and all standalone authenticated pages redirect flagged users to /change-password", () => {
-  assert.match(session, /export async function requireRole[\s\S]*if \(user\.mustChangePassword\)\s*\{\s*redirect\("\/change-password"\);/);
-  assert.match(studentLayout, /mustChangePassword/);
-  assert.match(notificationsPage, /if \(user\.mustChangePassword\)\s*redirect\("\/change-password"\);/);
-  assert.match(receiptPage, /if \(user\.mustChangePassword\)\s*redirect\("\/change-password"\);/);
-  assert.match(reportCardPage, /if \(user\.mustChangePassword\)\s*redirect\("\/change-password"\);/);
-});
-
-check("/change-password page is protected by middleware and redirects unflagged users home", () => {
-  assert.match(middleware, /"\/change-password"/);
-  assert.match(changePwdPage, /if \(!user\.mustChangePassword\)/);
-  assert.match(changePwdPage, /getPortalHome\(user\.role\)/);
-});
-
-check("Temp credentials endpoint remains strictly ADMIN/OWNER-only with no-store headers", () => {
+check("Admin Temp Credentials stays strictly ADMIN/OWNER-only with updated optional wording", () => {
   assert.match(tempCredsRoute, /requireApiAdmin\(\)/);
   assert.match(tempCredsRoute, /must_change_password.*=\s*TRUE/);
   assert.match(tempCredsRoute, /verifyPassword\(candidate,\s*r\.password_hash\)/);
   assert.match(tempCredsRoute, /no-store,\s*private/);
+  assert.match(tempCredsRoute, /Student Settings → Change Password/);
+  assert.doesNotMatch(tempCredsRoute, /required to set a new password/i);
+  assert.match(adminStudents, /Student Settings → Change Password/);
+  assert.doesNotMatch(adminStudents, /forced to set a new password/i);
 });
 
-console.log(`\nALL ${passed}/${passed} PASSWORD-CHANGE GATE SECURITY CHECKS PASSED!`);
+console.log(`\nALL ${passed}/${passed} OPTIONAL TEMPORARY-PASSWORD CHECKS PASSED!`);

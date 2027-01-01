@@ -17,7 +17,6 @@ export default async function PaymentReceiptPage({
 }) {
   const [user, locale] = await Promise.all([getCurrentUser(), getRequestLocale()]);
   if (!user) redirect("/login");
-  if (user.mustChangePassword) redirect("/change-password");
   const t = getDictionary(locale);
 
   const { paymentId } = await params;

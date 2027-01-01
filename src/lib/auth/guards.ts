@@ -15,12 +15,6 @@ export async function requireApiUser(): Promise<
       error: NextResponse.json({ error: "unauthorized" }, { status: 401 }),
     };
   }
-  if (user.mustChangePassword) {
-    return {
-      user: null,
-      error: NextResponse.json({ error: "passwordChangeRequired" }, { status: 403 }),
-    };
-  }
   return { user, error: null };
 }
 

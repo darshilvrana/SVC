@@ -98,9 +98,7 @@ export async function POST(request: Request) {
       preferredLocale: user.preferred_locale,
       mustChangePassword: Boolean(user.must_change_password),
     },
-    redirectTo: user.must_change_password
-      ? "/change-password"
-      : resolveSafePostLoginRedirect(rawNext, user.role) ?? getPortalHome(user.role),
+    redirectTo: resolveSafePostLoginRedirect(rawNext, user.role) ?? getPortalHome(user.role),
   });
 
   response.cookies.set(LOCALE_COOKIE_NAME, user.preferred_locale, {
