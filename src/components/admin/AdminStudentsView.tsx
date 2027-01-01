@@ -14,7 +14,7 @@ import {
 import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatCurrencyINR, getInitials } from "@/lib/utils";
+import { formatCurrencyINR, getInitials, sanitizePhoneDigits } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 
@@ -697,13 +697,15 @@ export function AdminStudentsView({
                 </label>
                 <Select
                   value={form.academicCategory}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextCat = e.target.value as AcademicCategory;
+                    const nextClasses = getClassesForCategory(nextCat);
                     setForm({
                       ...form,
-                      academicCategory: e.target.value as AcademicCategory,
-                      classLabel: "",
-                    })
-                  }
+                      academicCategory: nextCat,
+                      classLabel: nextClasses[0] ?? "",
+                    });
+                  }}
                   className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#0F172A] svc-focus"
                 >
                   <option value="STANDARD">{t.installmentFees.standardCategory}</option>
@@ -804,8 +806,13 @@ export function AdminStudentsView({
               {t.student.phone}
             </label>
             <Input
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={10}
+              placeholder="10-digit mobile number"
               value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              onChange={(e) => setForm({ ...form, phone: sanitizePhoneDigits(e.target.value) })}
             />
           </div>
           <div>
@@ -832,8 +839,13 @@ export function AdminStudentsView({
               {t.p2.students.guardianPhone}
             </label>
             <Input
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={10}
+              placeholder="10-digit mobile number"
               value={form.guardianPhone}
-              onChange={(e) => setForm({ ...form, guardianPhone: e.target.value })}
+              onChange={(e) => setForm({ ...form, guardianPhone: sanitizePhoneDigits(e.target.value) })}
             />
           </div>
 

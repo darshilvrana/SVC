@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import type { UserRole } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
-import { formatDate, getInitials } from "@/lib/utils";
+import { formatDate, getInitials, sanitizePhoneDigits } from "@/lib/utils";
 import { LanguageSelector } from "@/components/brand/LanguageSelector";
 import { PasswordChangeForm } from "@/components/auth/PasswordChangeForm";
 import {
@@ -317,10 +317,12 @@ export function AdminSettingsView({
                 />
                 <Input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 XXXXX XXXXX"
-                  maxLength={25}
+                  onChange={(e) => setPhone(sanitizePhoneDigits(e.target.value))}
+                  placeholder="10-digit mobile number"
+                  maxLength={10}
                   className="pl-9"
                 />
               </div>

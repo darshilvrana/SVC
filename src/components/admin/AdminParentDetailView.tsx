@@ -22,7 +22,7 @@ import { Select } from "@/components/ui/Select";
 import type { LinkedChildSummary } from "@/lib/db/stage3";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getInitials } from "@/lib/utils";
+import { getInitials, sanitizePhoneDigits } from "@/lib/utils";
 import { BackPill, Badge, Button, Card, Input } from "@/components/ui/primitives";
 
 interface StudentOpt {
@@ -368,8 +368,12 @@ export function AdminParentDetailView({
                 <label className="mb-1.5 block text-xs font-semibold text-[#334155]">Phone</label>
                 <Input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={10}
+                  placeholder="10-digit mobile number"
                   value={profileForm.phone}
-                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                  onChange={(e) => setProfileForm({ ...profileForm, phone: sanitizePhoneDigits(e.target.value) })}
                 />
               </div>
               <div>

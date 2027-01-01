@@ -19,7 +19,7 @@ import {
 import { Select } from "@/components/ui/Select";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getInitials } from "@/lib/utils";
+import { getInitials, sanitizePhoneDigits } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 
@@ -452,9 +452,12 @@ export function AdminParentsView({ initialItems }: { initialItems: ParentRow[] }
                 </label>
                 <Input
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={10}
                   placeholder="10-digit mobile number"
                   value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  onChange={(e) => setForm({ ...form, phone: sanitizePhoneDigits(e.target.value) })}
                 />
               </div>
 

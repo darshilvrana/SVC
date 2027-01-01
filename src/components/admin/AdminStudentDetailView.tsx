@@ -6,7 +6,7 @@ import { KeyRound, ShieldAlert, Wallet, Plus, Copy, Check, Phone, Mail, Clipboar
 import type { EducationCategoryItem, FeePaymentItem, FeeSummary } from "@/lib/types";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatCurrencyINR, formatDate, getInitials } from "@/lib/utils";
+import { formatCurrencyINR, formatDate, getInitials, sanitizePhoneDigits } from "@/lib/utils";
 import { BackPill, Badge, Button, Card, Input, ProgressBar } from "@/components/ui/primitives";
 import { Modal } from "@/components/ui/Modal";
 import { cn } from "@/lib/utils";
@@ -531,8 +531,13 @@ export function AdminStudentDetailView({
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.student.phone}</label>
               <Input
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={10}
+                placeholder="10-digit mobile number"
                 value={editForm.phone}
-                onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                onChange={(e) => setEditForm({ ...editForm, phone: sanitizePhoneDigits(e.target.value) })}
               />
             </div>
             <div>
@@ -594,8 +599,13 @@ export function AdminStudentDetailView({
             <div>
               <label className="mb-1 block text-xs font-semibold">{t.p2.students.guardianPhone}</label>
               <Input
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={10}
+                placeholder="10-digit mobile number"
                 value={editForm.guardianPhone}
-                onChange={(e) => setEditForm({ ...editForm, guardianPhone: e.target.value })}
+                onChange={(e) => setEditForm({ ...editForm, guardianPhone: sanitizePhoneDigits(e.target.value) })}
               />
             </div>
             <div className="sm:col-span-2">

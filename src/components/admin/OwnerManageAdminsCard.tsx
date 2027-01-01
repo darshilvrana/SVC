@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { formatDate } from "@/lib/utils";
+import { formatDate, sanitizePhoneDigits } from "@/lib/utils";
 import { Badge, Button, Card, EmptyState, Input } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/Select";
 
@@ -302,9 +302,13 @@ export function OwnerManageAdminsCard({
                         <div className="relative">
                           <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
                           <Input
+                            type="tel"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="10-digit mobile number"
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            maxLength={25}
+                            onChange={(e) => setPhone(sanitizePhoneDigits(e.target.value))}
+                            maxLength={10}
                             className="pl-9"
                           />
                         </div>

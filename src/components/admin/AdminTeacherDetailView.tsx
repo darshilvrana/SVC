@@ -6,7 +6,7 @@ import { Trash2, KeyRound, Plus, Archive, Save, GraduationCap, Phone, Mail, Shie
 import type { TeacherDetail } from "@/lib/db/teachers";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getInitials } from "@/lib/utils";
+import { getInitials, sanitizePhoneDigits } from "@/lib/utils";
 import { BackPill, Badge, Button, Card, Input } from "@/components/ui/primitives";
 import { Select } from "@/components/ui/Select";
 
@@ -339,8 +339,13 @@ export function AdminTeacherDetailView({
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#334155]">Phone</label>
                 <Input
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={10}
+                  placeholder="10-digit mobile number"
                   value={profile.phone}
-                  onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                  onChange={(e) => setProfile({ ...profile, phone: sanitizePhoneDigits(e.target.value) })}
                 />
               </div>
               <div>

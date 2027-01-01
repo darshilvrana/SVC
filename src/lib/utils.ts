@@ -45,3 +45,11 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+/**
+ * Strips all non-digit characters (alphabets, spaces, special symbols) and caps length.
+ * Used on phone number inputs across all panels so only digits can be entered.
+ */
+export function sanitizePhoneDigits(value: string, maxDigits = 10): string {
+  return value.replace(/\D/g, "").slice(0, maxDigits);
+}
